@@ -738,6 +738,14 @@ def generated_document_sections(catalog: dict[str, Any]) -> dict[Path, dict[str,
         host_skills.append("")
     for path in (REPO_ROOT / "GEMINI.md", REPO_ROOT / ".cursor/rules/volcengine-skills.mdc"):
         documents[path] = {"skill-catalog": "\n".join(host_skills).strip()}
+
+    llms_skills = [
+        f"- [{skill['name']}](./{(Path(skill['path']) / 'SKILL.md').as_posix()}): "
+        f"{markdown_cell(skill['summary'])}"
+        for plugin in catalog["plugins"]
+        for skill in plugin["skills"]
+    ]
+    documents[REPO_ROOT / "llms.txt"] = {"llms-skills": "\n".join(llms_skills)}
     return documents
 
 

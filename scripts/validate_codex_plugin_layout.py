@@ -410,6 +410,43 @@ def validate_installation_docs(core_skills: set[str]) -> None:
                 error(f"{relative(opencode_doc)} is missing: {expected}")
 
 
+def readme_heading_levels(text: str) -> list[int]:
+    levels: list[int] = []
+    fence = None
+    for line in text.splitlines():
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if marker:
+            token = marker.group(1)
+            if fence is None:
+                fence = token
+            elif token[0] == fence[0] and len(token) >= len(fence):
+                fence = None
+            continue
+        if fence is None:
+            heading = re.match(r"^(#{1,6})\s+\S", line)
+            if heading:
+                levels.append(len(heading.group(1)))
+    return levels
+
+
+def validate_readme_parity() -> None:
+    """The Chinese and English README must keep the same section structure."""
+    paths = (REPO_ROOT / "README.md", REPO_ROOT / "README_en.md")
+    level_lists = []
+    for path in paths:
+        try:
+            level_lists.append(readme_heading_levels(path.read_text(encoding="utf-8")))
+        except FileNotFoundError:
+            error(f"missing installation document: {relative(path)}")
+            return
+    zh_levels, en_levels = level_lists
+    if zh_levels != en_levels:
+        error(
+            "README.md and README_en.md heading structures differ: "
+            f"zh={zh_levels}, en={en_levels}; structural changes must land in both files"
+        )
+
+
 def validate_core_hooks() -> None:
     payload = load_json(REPO_ROOT / "hooks" / "hooks.json")
     if not payload:
@@ -501,7 +538,10 @@ def repository_markdown_files() -> list[Path]:
     return sorted({
         REPO_ROOT / name
         for name in listed.stdout.split("\0")
-        if Path(name).suffix.lower() in {".md", ".mdc"}
+        if (
+            Path(name).suffix.lower() in {".md", ".mdc"}
+            or Path(name).name == "llms.txt"
+        )
         and (REPO_ROOT / name).is_file()
     })
 
@@ -678,6 +718,7 @@ def main() -> None:
         name for name, skill in skill_map.items() if skill.get("plugin") == CORE_PLUGIN
     }
     validate_installation_docs(core_skills)
+    validate_readme_parity()
     validate_core_hooks()
     validate_hardcoded_lists(set(skill_map), set(plugin_map))
     validate_markdown_links(repository_markdown_files())

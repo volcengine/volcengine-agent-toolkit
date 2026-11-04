@@ -1,13 +1,6 @@
 # volcengine-agent-toolkit
 
----
-[![Volcengine SKILL & CLI Survey](img_new.png)](https://www.volcengine.com/survey/q/v2/7662656599489085475/q36U8r81/5ffc/channel=doc)
-
-To improve your experience with Volcengine skill, we invite you to participate in our [Survey with Prizes](https://www.volcengine.com/survey/q/v2/7662656599489085475/q36U8r81/5ffc/channel=doc) .
-
----
-
-**English** | [简体中文](./README.md)
+**English** | [简体中文](./README.md) | [llms.txt](./llms.txt) (machine-readable entry point for AI agents)
 
 A skill marketplace maintained by the Volcengine team for AI coding agents including Claude Code,
 Codex, OpenCode, Cursor, and Gemini CLI. Only the core plugin is installed by default. Optional
@@ -286,6 +279,16 @@ community rules. Describe usage issues, their impact, and suggested improvements
 Maintainers will directly close issues containing personal attacks, harassment, discrimination,
 or other community-rule violations. Use official Volcengine support for private
 troubleshooting or urgent recovery.
+
+<details>
+<summary>Volcengine SKILL & CLI Survey with prizes</summary>
+
+[![Volcengine SKILL & CLI Survey](img_new.png)](https://www.volcengine.com/survey/q/v2/7662656599489085475/q36U8r81/5ffc/channel=doc)
+
+To improve your experience with Volcengine skills, we invite you to participate in our
+[Survey with Prizes](https://www.volcengine.com/survey/q/v2/7662656599489085475/q36U8r81/5ffc/channel=doc).
+
+</details>
 
 ## Directory Structure
 

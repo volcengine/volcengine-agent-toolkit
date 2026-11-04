@@ -1,0 +1,76 @@
+# Volcengine Agent Toolkit
+
+> Official skills marketplace maintained by the Volcengine team for AI coding agents
+> (Claude Code, Codex, OpenCode, Cursor, Gemini CLI). The six core skills are installed
+> once; the built-in `volcengine-find-skills` skill discovers and installs product-domain
+> skills on demand, so the full plugin never needs to be installed.
+
+## Install
+
+Codex (installs the default core plugin):
+
+```bash
+codex plugin marketplace add volcengine/volcengine-agent-toolkit
+codex plugin add volcengine-core@volcengine-skills
+```
+
+Generic skills CLI (installs the six core skills only):
+
+```bash
+npx skills add volcengine/volcengine-agent-toolkit \
+  --global --yes --copy --full-depth \
+  --skill volcengine-cli volcengine-troubleshooting volcengine-knowledge-search \
+  volcengine-find-skills volcengine-feedback volcengine-billing-and-cost-management
+```
+
+After the core skills are present, ask for a product-domain skill (for example
+"install volcengine-tosutil") and `volcengine-find-skills` resolves and installs it
+directly; the product plugins are never installed wholesale.
+
+## Source layout
+
+Each skill exists as an authoritative maintained source and a generated copy. Read and
+edit the sources; regenerate the copies with `python3 scripts/sync_plugins.py`.
+
+- Core skills are maintained under [skills/core/](./skills/core/); their generated copies
+  live under `plugins/volcengine-core/skills/`.
+- Product-domain skills are maintained under `plugins/volcengine-<domain>/skills/`; their
+  generated copies live under [skills/specialized/](./skills/specialized/).
+
+## Skills
+
+Authoritative source paths, one entry per skill. The list between the markers
+is generated from `skills/core/volcengine-find-skills/references/catalog.json` by
+`scripts/sync_plugins.py`; do not edit it by hand.
+
+<!-- BEGIN GENERATED: llms-skills -->
+- [volcengine-billing-and-cost-management](./skills/core/volcengine-billing-and-cost-management/SKILL.md): Query and analyze bills, cost changes and account balances; reconcile charges and verify payment ownership, packages and coupons.
+- [volcengine-cli](./skills/core/volcengine-cli/SKILL.md): Manage Volcengine resources with ve; route TOS, Ark and TLS tasks to their product skills and run them through ve tosutil, ve arkcli and ve volclog.
+- [volcengine-troubleshooting](./skills/core/volcengine-troubleshooting/SKILL.md): Diagnose Volcengine errors, resource health, quotas, metrics, and OpenAPI failures.
+- [volcengine-knowledge-search](./skills/core/volcengine-knowledge-search/SKILL.md): Search and fetch official Volcengine documentation with ve docs search/fetch, without login; also covers Volcengine Ark concept, usage and billing-rule questions.
+- [volcengine-find-skills](./skills/core/volcengine-find-skills/SKILL.md): List all Volcengine skills so an agent can select and install missing capabilities.
+- [volcengine-feedback](./skills/core/volcengine-feedback/SKILL.md): Draft and submit voluntary, redacted GitHub feedback on usage issues, capability needs, practical scenarios, and successful workflows without blocking the main task.
+- [volcengine-ark](./plugins/volcengine-ark/skills/volcengine-ark/SKILL.md): Use Volcengine Ark through ve arkcli: look up and choose models, check model prices, activate models, manage API Keys and endpoints, run test calls and generation, and query usage and Ark bills.
+- [volcengine-tosutil](./plugins/volcengine-storage/skills/volcengine-tosutil/SKILL.md): Manage TOS buckets and objects with the tosutil command-line tool.
+- [volcengine-tls](./plugins/volcengine-storage/skills/volcengine-tls/SKILL.md): Operate Volcengine TLS log service with volclog: contract-first discover/describe/exec, log search, analysis, ingest, export, and error recovery.
+- [volcengine-tls-logcollector](./plugins/volcengine-storage/skills/volcengine-tls-logcollector/SKILL.md): Design, validate, deploy, and troubleshoot TLS LogCollector collection on Linux hosts or Kubernetes through volclog.
+- [volcengine-db-supabase](./plugins/volcengine-database/skills/volcengine-db-supabase/SKILL.md): Manage Volcengine AI-native BaaS Supabase workspaces, SQL, Auth, Realtime, and Edge Functions.
+- [volcengine-vefaas](./plugins/volcengine-containers-middleware/skills/volcengine-vefaas/SKILL.md): Deploy veFaaS applications and MCP servers, and manage functions, sandboxes, and OpenAPI calls through the vefaas CLI.
+- [volcengine-compliance](./plugins/volcengine-security/skills/volcengine-compliance/SKILL.md): Recommend compliance baselines, report posture, author custom Rego rules, and deliver Config events and snapshots to TOS, TLS, or SNS.
+- [volcengine-cloud-trail](./plugins/volcengine-security/skills/volcengine-cloud-trail/SKILL.md): Query CloudTrail audit logs and manage trails and backfill delivery tasks.
+- [volcengine-landing-zone](./plugins/volcengine-identity-access-control/skills/volcengine-landing-zone/SKILL.md): Consult, set up, and manage Volcengine landing zones and account baselines, and deploy solutions or blueprints.
+- [volcengine-force-conference](./plugins/volcengine-service-support/skills/volcengine-force-conference/SKILL.md): Support current Volcengine FORCE conference discovery, personalized forum planning, ticket and subscription queries, forum subscription changes, and post-event summary availability.
+- [volcengine-sale](./plugins/volcengine-service-support/skills/volcengine-sale/SKILL.md): Orchestrate Volcengine product transactions: purchase, price enquiry, and unsubscribe.
+- [volcengine-prepare](./plugins/volcengine-service-support/skills/volcengine-prepare/SKILL.md): Analyze a repository and recommend ECS, VKE, or veFaaS deployment shapes.
+- [volcengine-deploy](./plugins/volcengine-service-support/skills/volcengine-deploy/SKILL.md): Deploy a local directory or Git repository to Volcengine.
+- [volcengine-iac](./plugins/volcengine-service-support/skills/volcengine-iac/SKILL.md): Manage Volcengine infrastructure with Terraform and infrastructure as code.
+- [volcengine-api](./plugins/volcengine-service-support/skills/volcengine-api/SKILL.md): Query Volcengine API specifications, parameters, errors, and response structures.
+- [volcengine-sdk-generator](./plugins/volcengine-service-support/skills/volcengine-sdk-generator/SKILL.md): Generate accurate, runnable Volcengine SDK examples in supported languages.
+<!-- END GENERATED: llms-skills -->
+
+## Docs
+
+- [中文说明](./README.md) | [English README](./README_en.md)
+- [Contributing guide](./CONTRIBUTING.md)
+- In-site documentation: the canonical docs.volcengine.com URL for the Agent Toolkit
+  catalog will be added here once the in-site canonical-address decision lands.
