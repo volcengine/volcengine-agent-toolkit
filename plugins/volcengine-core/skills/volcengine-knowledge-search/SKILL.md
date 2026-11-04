@@ -25,6 +25,8 @@ metadata:
       - name: VE_SKILL_NAME
         required: true
         description: Resolved from the active skill's frontmatter name; documentation operations owned by this skill use volcengine-knowledge-search
+x-generated-from: skills/core/volcengine-knowledge-search/SKILL.md
+x-generated: true
 ---
 
 # volcengine-knowledge-search 火山引擎文档检索

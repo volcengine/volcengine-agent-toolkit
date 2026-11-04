@@ -12,6 +12,8 @@ description: >
   schemas, pagination, or API comparisons, hand off to volcengine-api. If they need CLI-based
   operations, hand off to volcengine-cli.
 license: MIT
+x-generated-from: plugins/volcengine-service-support/skills/volcengine-sdk-generator/SKILL.md
+x-generated: true
 ---
 
 # Volcengine SDK Generator

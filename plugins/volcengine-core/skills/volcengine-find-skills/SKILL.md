@@ -22,6 +22,8 @@ metadata:
       - name: VOLCENGINE_TOOLKIT_DIR
         required: false
         description: Local directory that holds the downloaded toolkit package; defaults to ~/.volcengine/agent-toolkit
+x-generated-from: skills/core/volcengine-find-skills/SKILL.md
+x-generated: true
 ---
 
 # Volcengine Skills Finder

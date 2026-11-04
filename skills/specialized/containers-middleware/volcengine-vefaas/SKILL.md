@@ -10,6 +10,8 @@ description: >-
   to Volcengine without choosing ECS / VKE / veFaaS, prefer `volcengine-prepare` or `volcengine-deploy` skill when
   installed; otherwise this skill handles the veFaaS deployment directly after checking that veFaaS fits.
 license: Apache-2.0
+x-generated-from: plugins/volcengine-containers-middleware/skills/volcengine-vefaas/SKILL.md
+x-generated: true
 ---
 
 # volcengine-vefaas

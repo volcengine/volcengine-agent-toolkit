@@ -44,6 +44,8 @@ CORE_HOOK_FILES = (
 )
 NAME_RE = re.compile(r"^volcengine-[a-z0-9]+(?:-[a-z0-9]+)*$")
 CORE_PLUGIN = "volcengine-core"
+GENERATED_MARKER_KEY = "x-generated"
+GENERATED_FROM_KEY = "x-generated-from"
 
 
 def json_text(value: Any) -> str:
@@ -441,6 +443,73 @@ def tree_hashes(root: Path) -> dict[str, str]:
     }
 
 
+def front_matter(text: str) -> str | None:
+    if not text.startswith("---\n"):
+        return None
+    closing = text.find("\n---\n", 4)
+    if closing == -1:
+        return None
+    return text[4:closing]
+
+
+def has_generated_marker(text: str) -> bool:
+    matter = front_matter(text)
+    if matter is None:
+        return False
+    keys = {
+        line.split(":", 1)[0].strip()
+        for line in matter.splitlines()
+        if ":" in line
+    }
+    return GENERATED_MARKER_KEY in keys or GENERATED_FROM_KEY in keys
+
+
+def inject_generated_marker(text: str, source_skill_path: str) -> str:
+    """Add x-generated source markers to a generated SKILL.md front matter."""
+    matter = front_matter(text)
+    if matter is None:
+        raise ValueError(
+            f"generated SKILL.md requires a YAML front matter (source: {source_skill_path})"
+        )
+    if has_generated_marker(text):
+        raise ValueError(
+            f"refusing to re-mark a generated SKILL.md (source: {source_skill_path})"
+        )
+    closing = text.find("\n---\n", 4)
+    marker = (
+        f"{GENERATED_FROM_KEY}: {source_skill_path}\n{GENERATED_MARKER_KEY}: true\n"
+    )
+    return text[: closing + 1] + marker + text[closing + 1 :]
+
+
+def generated_copy_hashes(source_root: Path, source_skill_path: str) -> dict[str, str]:
+    """Hashes of a generated skill tree: byte-identical to the authoritative
+    source except SKILL.md, whose front matter carries the source markers."""
+    hashes: dict[str, str] = {}
+    for path in sorted(source_root.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(source_root).as_posix()
+        if path.name == "SKILL.md":
+            rendered = inject_generated_marker(
+                path.read_text(encoding="utf-8"), source_skill_path
+            ).encode("utf-8")
+            hashes[relative] = hashlib.sha256(rendered).hexdigest()
+        else:
+            hashes[relative] = file_hash(path)
+    return hashes
+
+
+def assert_source_unmarked(source_skill_md: Path) -> None:
+    if source_skill_md.is_file() and has_generated_marker(
+        source_skill_md.read_text(encoding="utf-8")
+    ):
+        raise ValueError(
+            "authoritative SKILL.md must not carry generated markers: "
+            f"{source_skill_md.relative_to(REPO_ROOT)}"
+        )
+
+
 def sync_core_skill_tree(
     catalog: dict[str, Any], check: bool, mismatches: list[str]
 ) -> None:
@@ -461,7 +530,17 @@ def sync_core_skill_tree(
         for skill in plugin["skills"]:
             source = REPO_ROOT / skill["path"]
             target = destination / skill["name"]
-            if tree_hashes(source) != tree_hashes(target):
+            source_skill_md = source / "SKILL.md"
+            if source_skill_md.is_file() and has_generated_marker(
+                source_skill_md.read_text(encoding="utf-8")
+            ):
+                mismatches.append(
+                    f"authoritative SKILL.md must not carry generated markers: "
+                    f"{source_skill_md.relative_to(REPO_ROOT)}"
+                )
+                continue
+            expected = generated_copy_hashes(source, f"{skill['path']}/SKILL.md")
+            if expected != tree_hashes(target):
                 mismatches.append(
                     f"{target.relative_to(REPO_ROOT)} is not synced from {skill['path']}"
                 )
@@ -487,6 +566,13 @@ def sync_core_skill_tree(
         ):
             raise ValueError(f"unsafe skill destination: {target}")
         shutil.copytree(source, target)
+        skill_md = target / "SKILL.md"
+        skill_md.write_text(
+            inject_generated_marker(
+                skill_md.read_text(encoding="utf-8"), f"{skill['path']}/SKILL.md"
+            ),
+            encoding="utf-8",
+        )
     if destination.exists():
         shutil.rmtree(destination)
     temporary.rename(destination)
@@ -549,13 +635,16 @@ def sync_specialized_skill_tree(
                 or any(path.is_symlink() for path in source.rglob("*"))
             ):
                 raise ValueError(f"invalid specialized source: {skill['path']}")
+            assert_source_unmarked(source / "SKILL.md")
             sources[relative.relative_to("skills/specialized")] = source
 
     if check:
         expected_files = {
             (relative / name).as_posix(): digest
             for relative, source in sources.items()
-            for name, digest in tree_hashes(source).items()
+            for name, digest in generated_copy_hashes(
+                source, (source / "SKILL.md").relative_to(REPO_ROOT).as_posix()
+            ).items()
         }
         actual_files = tree_hashes(destination)
         for name in sorted(expected_files.keys() | actual_files.keys()):
@@ -585,7 +674,16 @@ def sync_specialized_skill_tree(
         temporary = Path(staging) / "specialized"
         temporary.mkdir()
         for relative, source in sources.items():
-            shutil.copytree(source, temporary / relative)
+            target_tree = temporary / relative
+            shutil.copytree(source, target_tree)
+            skill_md = target_tree / "SKILL.md"
+            skill_md.write_text(
+                inject_generated_marker(
+                    (source / "SKILL.md").read_text(encoding="utf-8"),
+                    (source / "SKILL.md").relative_to(REPO_ROOT).as_posix(),
+                ),
+                encoding="utf-8",
+            )
         if destination.exists():
             shutil.rmtree(destination)
         temporary.rename(destination)

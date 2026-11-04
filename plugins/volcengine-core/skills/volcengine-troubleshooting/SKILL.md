@@ -17,6 +17,8 @@ metadata:
         - name: VOLCENGINE_REGION
           required: false
           description: Default region; falls back to cn-beijing if unset
+x-generated-from: skills/core/volcengine-troubleshooting/SKILL.md
+x-generated: true
 ---
 
 # VolcEngine Troubleshooting

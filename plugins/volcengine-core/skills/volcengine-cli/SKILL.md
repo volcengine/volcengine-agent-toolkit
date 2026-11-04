@@ -62,6 +62,8 @@ metadata:
         required: false
       - name: VE_LOGIN_URL_TIMEOUT
         required: false
+x-generated-from: skills/core/volcengine-cli/SKILL.md
+x-generated: true
 ---
 
 # Volcengine CLI Skill

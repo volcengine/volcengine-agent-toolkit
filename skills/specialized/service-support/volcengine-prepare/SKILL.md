@@ -24,6 +24,8 @@ metadata:
       - name: VOLCENGINE_REGION
         required: false
         description: Default region; falls back to cn-beijing if unset
+x-generated-from: plugins/volcengine-service-support/skills/volcengine-prepare/SKILL.md
+x-generated: true
 ---
 
 # Volcengine Prepare Skill
