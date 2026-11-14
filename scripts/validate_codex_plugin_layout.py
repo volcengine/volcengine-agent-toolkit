@@ -447,6 +447,46 @@ def validate_readme_parity() -> None:
         )
 
 
+def validate_llms_txt(catalog: dict[str, Any]) -> None:
+    """llms.txt must list every catalog skill once, pointing at maintained sources."""
+    path = REPO_ROOT / "llms.txt"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        error(f"missing machine-readable entry point: {relative(path)}")
+        return
+
+    expected = [
+        f"./{(Path(skill['path']) / 'SKILL.md').as_posix()}"
+        for plugin in catalog["plugins"]
+        for skill in plugin["skills"]
+    ]
+    begin = text.find("<!-- BEGIN GENERATED: llms-skills -->")
+    end = text.find("<!-- END GENERATED: llms-skills -->")
+    if begin == -1 or end == -1 or end < begin:
+        error("llms.txt is missing the llms-skills generated section markers")
+        return
+    section = text[begin:end]
+    links = re.findall(r"\]\((\./[^)]+)\)", section)
+    if len(links) != len(expected):
+        error(
+            f"llms.txt lists {len(links)} skills but the catalog has {len(expected)}"
+        )
+    if len(links) != len(set(links)):
+        error("llms.txt contains duplicate skill entries")
+    if set(links) != set(expected):
+        error(
+            "llms.txt skill paths must match the authoritative catalog sources; "
+            "generated copies (skills/specialized, plugins/volcengine-core) are forbidden"
+        )
+    hardcoded_total = re.search(r"\((\d+)\s+total\)", text)
+    if hardcoded_total and int(hardcoded_total.group(1)) != len(expected):
+        error(
+            f"llms.txt hardcoded total {hardcoded_total.group(1)} does not match "
+            f"the catalog skill count {len(expected)}"
+        )
+
+
 def validate_core_hooks() -> None:
     payload = load_json(REPO_ROOT / "hooks" / "hooks.json")
     if not payload:
@@ -719,6 +759,7 @@ def main() -> None:
     }
     validate_installation_docs(core_skills)
     validate_readme_parity()
+    validate_llms_txt(catalog)
     validate_core_hooks()
     validate_hardcoded_lists(set(skill_map), set(plugin_map))
     validate_markdown_links(repository_markdown_files())
