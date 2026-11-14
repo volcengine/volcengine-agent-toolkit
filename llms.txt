@@ -7,14 +7,29 @@
 
 ## Install
 
-Codex (installs the default core plugin):
+One-command installer (probes GitHub first, falls back to the Volcengine CDN when GitHub is
+unreachable; both paths install the same content):
+
+```bash
+# macOS, Linux, WSL, Git Bash (--agent accepts comma-separated hosts: claude,codex,gemini,...)
+curl -fsSL https://cloudcache.volccdn.com/ve/skills/install.sh | sh -s -- --agent claude
+```
+
+```powershell
+# Windows PowerShell
+& ([scriptblock]::Create((irm https://cloudcache.volccdn.com/ve/skills/install.ps1))) -Agent claude
+```
+
+Direct GitHub access, per host:
+
+- Codex (installs the default core plugin):
 
 ```bash
 codex plugin marketplace add volcengine/volcengine-agent-toolkit
 codex plugin add volcengine-core@volcengine-skills
 ```
 
-Generic skills CLI (installs the six core skills only):
+- Generic skills CLI (installs the six core skills only):
 
 ```bash
 npx skills add volcengine/volcengine-agent-toolkit \

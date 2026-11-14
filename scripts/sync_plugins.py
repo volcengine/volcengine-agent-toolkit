@@ -713,10 +713,10 @@ def generated_document_sections(catalog: dict[str, Any]) -> dict[Path, dict[str,
             default = ("是" if chinese else "Yes") if plugin.get("default") else ("否" if chinese else "No")
             plugins.append(f"| `{plugin['name']}` | {domain} | {names} | {default} |")
             for skill in plugin["skills"]:
-                path = (
-                    Path(skill["path"]) if plugin.get("default")
-                    else specialized_skill_path(plugin["name"], skill["name"])
-                )
+                # README links always point at the authoritative source, never a
+                # generated specialized copy; skill["path"] is the source for both
+                # core and product-domain skills.
+                path = Path(skill["path"])
                 summary = markdown_cell(skill["summary_zh" if chinese else "summary"])
                 skills.append(
                     f"| [`{skill['name']}`](./{path.as_posix()}/SKILL.md) | `{plugin['name']}` | {summary} |"

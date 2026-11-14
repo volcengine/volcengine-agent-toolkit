@@ -271,7 +271,11 @@ class DocumentationSyncTest(unittest.TestCase):
         self.assertNotEqual(before, after)
         chinese = after[self.root / "README.md"]["skill-catalog"]
         self.assertIn("新的中文说明", chinese)
-        self.assertIn("./skills/specialized/database/volcengine-db-supabase/SKILL.md", chinese)
+        self.assertIn(
+            "./plugins/volcengine-database/skills/volcengine-db-supabase/SKILL.md",
+            chinese,
+        )
+        self.assertNotIn("./skills/specialized/", chinese)
         for name in ("README_en.md", "GEMINI.md", ".cursor/rules/volcengine-skills.mdc"):
             self.assertIn("New English summary", after[self.root / name]["skill-catalog"])
 
