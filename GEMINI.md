@@ -22,6 +22,7 @@ Optional catalogued skills:
 - `volcengine-tls-logcollector` — `volcengine-storage`; Design, validate, deploy, and troubleshoot TLS LogCollector collection on Linux hosts or Kubernetes through volclog.
 - `volcengine-bytehouse-answer` — `volcengine-database`; Answer ByteHouse CDW and CE product questions and search authorized knowledge bases.
 - `volcengine-bytehouse-diagnose` — `volcengine-database`; Investigate ByteHouse CDW query failures, slow workloads, ingestion problems, and cluster health.
+- `volcengine-bytehouse-query` — `volcengine-database`; Run read-only queries on authorized ByteHouse CDW data or generate SQL, including DDL, DML, and DCL drafts for review.
 - `volcengine-db-supabase` — `volcengine-database`; Manage Volcengine AI-native BaaS Supabase workspaces, SQL, Auth, Realtime, and Edge Functions.
 - `volcengine-rds-mysql` — `volcengine-database`; Operate Volcengine RDS MySQL with ve: inventory, backups and binlog, PITR, SSL/TDE, parameter prechecks, resizing, billing, and DBW slow logs, audit, and tickets.
 - `volcengine-redis` — `volcengine-database`; Inspect managed Redis, diagnose incidents with public metrics and logs, audit drift, and plan or execute authorized changes.

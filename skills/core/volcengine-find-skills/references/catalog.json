@@ -242,6 +242,21 @@
           ]
         },
         {
+          "name": "volcengine-bytehouse-query",
+          "path": "plugins/volcengine-database/skills/volcengine-bytehouse-query",
+          "summary": "Run read-only queries on authorized ByteHouse CDW data or generate SQL, including DDL, DML, and DCL drafts for review.",
+          "summary_zh": "通过自然语言执行有权限的 ByteHouse CDW 只读查询，或生成 SQL，包括供审阅的 DDL、DML 和 DCL 草稿。",
+          "keywords": [
+            "bytehouse",
+            "cdw",
+            "natural language",
+            "sql",
+            "text-to-sql",
+            "问数",
+            "只读 SQL"
+          ]
+        },
+        {
           "name": "volcengine-db-supabase",
           "path": "plugins/volcengine-database/skills/volcengine-db-supabase",
           "summary": "Manage Volcengine AI-native BaaS Supabase workspaces, SQL, Auth, Realtime, and Edge Functions.",
