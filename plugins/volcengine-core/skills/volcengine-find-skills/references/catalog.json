@@ -212,6 +212,21 @@
       "default_prompts": ["Create and configure a Volcengine Supabase workspace.", "Manage a Volcengine Mem0 project and its scoped memories."],
       "skills": [
         {
+          "name": "volcengine-bytehouse-answer",
+          "path": "plugins/volcengine-database/skills/volcengine-bytehouse-answer",
+          "summary": "Answer ByteHouse CDW and CE product questions and search authorized knowledge bases.",
+          "summary_zh": "解答 ByteHouse CDW 和 CE 产品使用问题，并检索用户有权访问的知识库。",
+          "keywords": [
+            "bytehouse",
+            "cdw",
+            "ce",
+            "product Q&A",
+            "knowledge base",
+            "问答",
+            "知识库"
+          ]
+        },
+        {
           "name": "volcengine-db-supabase",
           "path": "plugins/volcengine-database/skills/volcengine-db-supabase",
           "summary": "Manage Volcengine AI-native BaaS Supabase workspaces, SQL, Auth, Realtime, and Edge Functions.",
