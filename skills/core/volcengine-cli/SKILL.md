@@ -66,6 +66,8 @@ metadata:
 
 # Volcengine CLI Skill
 
+Read the [shared rules](references/agent-rules.md) unless already loaded.
+
 ## Credential safety (mandatory)
 
 `ve` finds its credentials by itself. You never need to see them, in whole or in part.
@@ -91,12 +93,12 @@ VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volc
 | `VE_CALLER_NAME` | Your own Agent product name (e.g. `codex`, `claude-code`). Write it directly; do not look at environment variables or host information. Names the Agent app, not a model, account or user. |
 | `VE_SKILL_NAME` | The frontmatter `name` of the Volcengine skill whose workflow runs the command; `volcengine-cli` when this skill owns it. |
 
-- Write the values yourself; never pass the placeholders or copy another Agent's name.
-- A tool call may start a fresh shell: repeat the prefix every time. In pipelines and `$(...)` it must reach the `ve` process itself.
+- Use actual values, never placeholders or another Agent's name.
+- Repeat the prefix in every tool call; in pipelines and `$(...)` it must reach the `ve` process itself.
 - These are assignments, not flags or request fields. Never add `VOLCENGINE_SAFETY_*` here.
 - `ve arkcli`: these three only, no `ARKCLI_*` variables. More cases: [references/env-vars.md](references/env-vars.md).
 
-**Next: `Product CLI routing` and `Native OpenAPI essentials`.** If you cannot see both headings below, your tool cut them out; before your first `ve` call run:
+If you cannot see `Product CLI routing` and `Native OpenAPI essentials` below, your tool cut them out; before your first `ve` call run:
 
 ```text
 sed -n '/^## Product CLI routing/,/^## References/p' <path-of-this-SKILL.md>

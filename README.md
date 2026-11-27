@@ -278,4 +278,4 @@ MIT，见 [LICENSE](./LICENSE)。
 
 ## 项目 Rules
 
-除 skill 外，推荐在客户项目中加入火山引擎规则文件 [`rules/volcengine-agent-rules.md`](rules/volcengine-agent-rules.md)，让 Agent 在每次会话中优先使用 skill、按证据确定目标、核实 API 细节。安装插件不会自动启用规则：把内容复制到 `CLAUDE.md`、`AGENTS.md`、`GEMINI.md` 或 `.cursor/rules/volcengine.mdc`，详见 [rules/README.md](rules/README.md)。
+安装并启用 Core Plugin 后，Agent 使用 `volcengine-cli`、`volcengine-knowledge-search`、`volcengine-find-skills` 或 `volcengine-troubleshooting` 时会收到读取[火山引擎通用规则](rules/volcengine-agent-rules.md)的指引，用户无需复制文件。Claude Code 和 Codex 在允许插件启动钩子时，也会在会话开始时收到适用于火山任务的读取提示。项目文件仍可用来约定团队自己的地域、审批和验收要求。各入口的生效条件见 [rules/README.md](rules/README.md)。

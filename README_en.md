@@ -325,4 +325,4 @@ MIT. See [LICENSE](./LICENSE).
 
 ## Project Rules
 
-Besides skills, add the recommended Volcengine rules file [`rules/volcengine-agent-rules.md`](rules/volcengine-agent-rules.md) to customer projects so the agent prefers skills, determines targets from evidence, and verifies API details in every session. Installing plugins does not enable the rules: copy the content into `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, or `.cursor/rules/volcengine.mdc`. See [rules/README.md](rules/README.md) (Chinese).
+`volcengine-cli`, `volcengine-knowledge-search`, `volcengine-find-skills` and `volcengine-troubleshooting` each direct the agent to a bundled copy of the [Volcengine rules](rules/volcengine-agent-rules.md). Claude Code and Codex also receive a short pointer at session start when plugin hooks are enabled and trusted. Project instruction files remain available for team-specific requirements. See [rules/README.md](rules/README.md) (Chinese) for the activation conditions.

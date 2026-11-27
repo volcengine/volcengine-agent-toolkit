@@ -31,6 +31,8 @@ metadata:
 
 # volcengine-knowledge-search 火山引擎文档检索
 
+首次为火山引擎问题取证或作答时，读取[通用 Agent 规则](references/agent-rules.md)。本次上下文已有规则时直接复用。
+
 通过 `ve docs search` 检索官方文档，通过 `ve docs fetch` 获取正文。请求、响应解析、正文清洗和分页由 CLI 处理；本 skill 负责场景判断、query 改写、二次检索和来源引用。
 
 ## CLI 调用约定

@@ -46,6 +46,14 @@ NAME_RE = re.compile(r"^volcengine-[a-z0-9]+(?:-[a-z0-9]+)*$")
 CORE_PLUGIN = "volcengine-core"
 GENERATED_MARKER_KEY = "x-generated"
 GENERATED_FROM_KEY = "x-generated-from"
+# Core skills that bundle the shared Agent rules and link them from SKILL.md.
+RULE_SKILLS = (
+    "volcengine-cli",
+    "volcengine-find-skills",
+    "volcengine-knowledge-search",
+    "volcengine-troubleshooting",
+)
+RULES_LINK = "](references/agent-rules.md)"
 
 
 def json_text(value: Any) -> str:
@@ -577,6 +585,16 @@ def assert_source_unmarked(source_skill_md: Path) -> None:
             "authoritative SKILL.md must not carry generated markers: "
             f"{source_skill_md.relative_to(REPO_ROOT)}"
         )
+def sync_copy(source: Path, target: Path, check: bool, mismatches: list[str]) -> None:
+    ensure_safe_output(target)
+    if check:
+        if not target.is_file() or file_hash(source) != file_hash(target):
+            mismatches.append(
+                f"{target.relative_to(REPO_ROOT)} is not synced from {source.relative_to(REPO_ROOT)}"
+            )
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
 
 
 def sync_core_skill_tree(
@@ -586,6 +604,28 @@ def sync_core_skill_tree(
     plugin_root = safe_plugin_root(CORE_PLUGIN)
     destination = plugin_root / "skills"
     expected_names = [skill["name"] for skill in plugin["skills"]]
+    # These skills also ship on their own through the skills CLI and the ve bundle.
+    rules = REPO_ROOT / "rules" / "volcengine-agent-rules.md"
+    unknown = set(RULE_SKILLS) - set(expected_names)
+    if unknown:
+        raise ValueError(f"RULE_SKILLS are not core skills: {sorted(unknown)}")
+    for skill in plugin["skills"]:
+        skill_root = REPO_ROOT / skill["path"]
+        references = skill_root / "references"
+        if references.is_symlink():
+            raise ValueError(f"skill references must not be a symlink: {references}")
+        bundled = skill["name"] in RULE_SKILLS
+        linked = RULES_LINK in (skill_root / "SKILL.md").read_text(encoding="utf-8")
+        if linked != bundled:
+            mismatches.append(
+                f"{skill['path']}/SKILL.md must {'' if bundled else 'not '}link references/agent-rules.md"
+            )
+        if bundled:
+            sync_copy(rules, references / "agent-rules.md", check, mismatches)
+        elif (references / "agent-rules.md").exists():
+            mismatches.append(
+                f"{skill['path']}/references/agent-rules.md is stale; only RULE_SKILLS bundle the rules"
+            )
     if check:
         actual_names = (
             sorted(path.name for path in destination.iterdir() if path.is_dir())
@@ -654,16 +694,7 @@ def sync_core_support(check: bool, mismatches: list[str]) -> None:
     }
     expected_files["assets/logo.svg"] = REPO_ROOT / "docs" / "logo.svg"
     for relative, source in expected_files.items():
-        target = core_root / relative
-        if check:
-            if not target.is_file() or file_hash(source) != file_hash(target):
-                mismatches.append(
-                    f"{target.relative_to(REPO_ROOT)} is not synced from {source.relative_to(REPO_ROOT)}"
-                )
-        else:
-            ensure_safe_output(target)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
+        sync_copy(source, core_root / relative, check, mismatches)
 
 
 def specialized_skill_path(plugin_name: str, skill_name: str) -> Path:

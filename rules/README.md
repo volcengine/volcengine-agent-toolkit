@@ -1,10 +1,17 @@
 # Rules
 
-大多数 AI coding agent 支持项目级规则文件，Agent 在每次会话中都会遵循其中的指令。[`volcengine-agent-rules.md`](./volcengine-agent-rules.md) 是推荐的火山引擎通用规则：优先使用已安装的 `volcengine-*` skill、按证据确定账号与地域、核实 API 细节而不猜测、优先沿用 IaC，并按证据报告完成程度。变更授权、凭证、部署、排障与费用等场景约束由对应 skill 描述。
+[`volcengine-agent-rules.md`](./volcengine-agent-rules.md) 是通用规则的维护源。运行 `python3 scripts/sync_plugins.py` 后，`volcengine-cli`、`volcengine-knowledge-search`、`volcengine-find-skills`、`volcengine-troubleshooting` 各带一份相同的 `references/agent-rules.md`，可随插件或单个 skill 离线使用。名单维护在同步脚本的 `RULE_SKILLS`。费用和反馈 skill 不带规则，它们通常与上述 skill 一起使用。插件升级后，新会话读取随包版本。
 
-安装插件或 skill 不会自动启用这些规则，需要把规则内容加入项目的规则文件。
+| 使用方式 | Agent 何时收到规则 |
+| --- | --- |
+| Codex、Claude Code 启用 Core Plugin | 宿主允许插件钩子时，`SessionStart` 给出一行按需读取提示，覆盖直接使用 MCP 的火山任务。能解析到插件安装目录时，提示里带规则文件的绝对路径。会话恢复、清空或压缩上下文后会再次提示。钩子需要 POSIX shell，原生 Windows 的 PowerShell 或 cmd 下只能走下一行的 skill 入口。Codex 用户可在 `/hooks` 审阅并信任钩子。 |
+| 使用上述四个 skill 之一（包括单独安装） | `SKILL.md` 指向本 skill 自带的规则，首次处理相关任务时读取，当前上下文已有正文时复用。此路径无需启动钩子。 |
+| Cursor 启用 Core Plugin | 插件只带遥测钩子，没有启动提示。选中上述四个 skill 之一后按上一行读取规则。直接调用 MCP、或只用到费用、反馈 skill 时收不到规则，需要时按下文放入项目规则。 |
+| 仅配置远程 MCP | 上述指引由插件和 skill 提供。直接连接服务的第三方客户端，需要由服务端通过 MCP 初始化响应的 `instructions` 提供指引，并按客户端验证。 |
 
-## 放在哪里
+## 需要项目级规则时放在哪里
+
+需要跨会话固定团队约定，或宿主缺少插件入口时，可把规则放入项目文件。手动复制的文本随项目维护。
 
 | Agent | 规则文件 | 位置 |
 | --- | --- | --- |

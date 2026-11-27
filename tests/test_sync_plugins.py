@@ -17,6 +17,33 @@ SYNC = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(SYNC)
 
 
+class RuleSkillBundlingTest(unittest.TestCase):
+    def check(self, rule_skills: tuple[str, ...]) -> list[str]:
+        catalog = json.loads(SYNC.CATALOG_PATH.read_text(encoding="utf-8"))
+        mismatches: list[str] = []
+        with mock.patch.object(SYNC, "RULE_SKILLS", rule_skills):
+            SYNC.sync_core_skill_tree(catalog, True, mismatches)
+        return mismatches
+
+    def test_current_rule_skills_are_synced(self) -> None:
+        self.assertEqual(self.check(SYNC.RULE_SKILLS), [])
+
+    def test_dropping_a_rule_skill_reports_link_and_stale_copy(self) -> None:
+        kept = tuple(name for name in SYNC.RULE_SKILLS if name != "volcengine-troubleshooting")
+        mismatches = self.check(kept)
+        self.assertTrue(any("volcengine-troubleshooting/SKILL.md must not link" in m for m in mismatches))
+        self.assertTrue(any("volcengine-troubleshooting/references/agent-rules.md is stale" in m for m in mismatches))
+
+    def test_adding_a_rule_skill_reports_missing_link_and_copy(self) -> None:
+        mismatches = self.check(SYNC.RULE_SKILLS + ("volcengine-feedback",))
+        self.assertTrue(any("volcengine-feedback/SKILL.md must link" in m for m in mismatches))
+        self.assertTrue(any("volcengine-feedback/references/agent-rules.md is not synced" in m for m in mismatches))
+
+    def test_unknown_rule_skill_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.check(("volcengine-not-a-core-skill",))
+
+
 class SyncCatalogSafetyTest(unittest.TestCase):
     def setUp(self) -> None:
         self.catalog = json.loads(SYNC.CATALOG_PATH.read_text(encoding="utf-8"))
