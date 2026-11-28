@@ -452,16 +452,17 @@ def front_matter(text: str) -> str | None:
     return text[4:closing]
 
 
+GENERATED_MARKER_RE = re.compile(
+    rf"^(?:['\"])?(?:{re.escape(GENERATED_MARKER_KEY)}|{re.escape(GENERATED_FROM_KEY)})(?:['\"])?\s*:",
+    re.MULTILINE,
+)
+
+
 def has_generated_marker(text: str) -> bool:
     matter = front_matter(text)
     if matter is None:
         return False
-    keys = {
-        line.split(":", 1)[0].strip()
-        for line in matter.splitlines()
-        if ":" in line
-    }
-    return GENERATED_MARKER_KEY in keys or GENERATED_FROM_KEY in keys
+    return GENERATED_MARKER_RE.search(matter) is not None
 
 
 def inject_generated_marker(text: str, source_skill_path: str) -> str:
@@ -490,7 +491,7 @@ def generated_copy_hashes(source_root: Path, source_skill_path: str) -> dict[str
         if not path.is_file():
             continue
         relative = path.relative_to(source_root).as_posix()
-        if path.name == "SKILL.md":
+        if relative == "SKILL.md":
             rendered = inject_generated_marker(
                 path.read_text(encoding="utf-8"), source_skill_path
             ).encode("utf-8")
@@ -546,36 +547,36 @@ def sync_core_skill_tree(
                 )
         return
 
-    temporary = plugin_root / ".skills-sync"
-    if temporary.is_symlink() or destination.is_symlink():
+    if destination.is_symlink():
         raise ValueError(f"plugin sync directories must not be symlinks: {plugin_root}")
-    if temporary.exists():
-        shutil.rmtree(temporary)
-    temporary.mkdir(parents=True)
-    for skill in plugin["skills"]:
-        source = (REPO_ROOT / skill["path"]).resolve()
-        target = temporary / skill["name"]
-        if (
-            not source.is_dir()
-            or source.parent != (REPO_ROOT / "skills" / "core").resolve()
-        ):
-            raise ValueError(f"invalid core skill path: {skill['path']}")
-        if (
-            target.parent.resolve() != temporary.resolve()
-            or target.name != skill["name"]
-        ):
-            raise ValueError(f"unsafe skill destination: {target}")
-        shutil.copytree(source, target)
-        skill_md = target / "SKILL.md"
-        skill_md.write_text(
-            inject_generated_marker(
-                skill_md.read_text(encoding="utf-8"), f"{skill['path']}/SKILL.md"
-            ),
-            encoding="utf-8",
-        )
-    if destination.exists():
-        shutil.rmtree(destination)
-    temporary.rename(destination)
+    with tempfile.TemporaryDirectory(prefix=".skills-sync-", dir=plugin_root) as staging:
+        temporary = Path(staging) / "skills"
+        temporary.mkdir()
+        for skill in plugin["skills"]:
+            source = (REPO_ROOT / skill["path"]).resolve()
+            target = temporary / skill["name"]
+            if (
+                not source.is_dir()
+                or source.parent != (REPO_ROOT / "skills" / "core").resolve()
+            ):
+                raise ValueError(f"invalid core skill path: {skill['path']}")
+            if (
+                target.parent.resolve() != temporary.resolve()
+                or target.name != skill["name"]
+            ):
+                raise ValueError(f"unsafe skill destination: {target}")
+            shutil.copytree(source, target)
+            skill_md = target / "SKILL.md"
+            skill_md.write_text(
+                inject_generated_marker(
+                    skill_md.read_text(encoding="utf-8"), f"{skill['path']}/SKILL.md"
+                ),
+                encoding="utf-8",
+                newline="\n",
+            )
+        if destination.exists():
+            shutil.rmtree(destination)
+        temporary.rename(destination)
 
 
 def sync_core_support(check: bool, mismatches: list[str]) -> None:
@@ -635,7 +636,16 @@ def sync_specialized_skill_tree(
                 or any(path.is_symlink() for path in source.rglob("*"))
             ):
                 raise ValueError(f"invalid specialized source: {skill['path']}")
-            assert_source_unmarked(source / "SKILL.md")
+            source_skill_md = source / "SKILL.md"
+            if check:
+                if has_generated_marker(source_skill_md.read_text(encoding="utf-8")):
+                    mismatches.append(
+                        f"authoritative SKILL.md must not carry generated markers: "
+                        f"{source_skill_md.relative_to(REPO_ROOT)}"
+                    )
+                    continue
+            else:
+                assert_source_unmarked(source_skill_md)
             sources[relative.relative_to("skills/specialized")] = source
 
     if check:
@@ -683,6 +693,7 @@ def sync_specialized_skill_tree(
                     (source / "SKILL.md").relative_to(REPO_ROOT).as_posix(),
                 ),
                 encoding="utf-8",
+                newline="\n",
             )
         if destination.exists():
             shutil.rmtree(destination)

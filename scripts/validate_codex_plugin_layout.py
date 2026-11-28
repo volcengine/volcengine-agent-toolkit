@@ -461,13 +461,18 @@ def validate_llms_txt(catalog: dict[str, Any]) -> None:
         for plugin in catalog["plugins"]
         for skill in plugin["skills"]
     ]
-    begin = text.find("<!-- BEGIN GENERATED: llms-skills -->")
-    end = text.find("<!-- END GENERATED: llms-skills -->")
-    if begin == -1 or end == -1 or end < begin:
-        error("llms.txt is missing the llms-skills generated section markers")
+    begin_marker = "<!-- BEGIN GENERATED: llms-skills -->"
+    end_marker = "<!-- END GENERATED: llms-skills -->"
+    if text.count(begin_marker) != 1 or text.count(end_marker) != 1:
+        error("llms.txt must contain exactly one pair of llms-skills generated section markers")
         return
-    section = text[begin:end]
-    links = re.findall(r"\]\((\./[^)]+)\)", section)
+    begin = text.find(begin_marker)
+    end = text.find(end_marker)
+    if end < begin:
+        error("llms.txt llms-skills generated section markers are out of order")
+        return
+    section = text[begin + len(begin_marker) : end]
+    links = re.findall(r"^- \[[^\]]+\]\(([^)]+)\):", section, re.MULTILINE)
     if len(links) != len(expected):
         error(
             f"llms.txt lists {len(links)} skills but the catalog has {len(expected)}"
@@ -479,12 +484,17 @@ def validate_llms_txt(catalog: dict[str, Any]) -> None:
             "llms.txt skill paths must match the authoritative catalog sources; "
             "generated copies (skills/specialized, plugins/volcengine-core) are forbidden"
         )
-    hardcoded_total = re.search(r"\((\d+)\s+total\)", text)
-    if hardcoded_total and int(hardcoded_total.group(1)) != len(expected):
-        error(
-            f"llms.txt hardcoded total {hardcoded_total.group(1)} does not match "
-            f"the catalog skill count {len(expected)}"
-        )
+    skills_heading = re.search(r"^## Skills\b", text, re.MULTILINE)
+    skills_scope = text[skills_heading.start() :] if skills_heading else text
+    next_heading = re.search(r"^## ", skills_scope[1:], re.MULTILINE)
+    if next_heading:
+        skills_scope = skills_scope[: next_heading.start() + 1]
+    for hardcoded_total in re.finditer(r"\((\d+)\s+total\)", skills_scope):
+        if int(hardcoded_total.group(1)) != len(expected):
+            error(
+                f"llms.txt hardcoded total {hardcoded_total.group(1)} does not match "
+                f"the catalog skill count {len(expected)}"
+            )
 
 
 def validate_core_hooks() -> None:

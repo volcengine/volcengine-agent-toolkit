@@ -74,7 +74,7 @@ x-generated: true
 
 - **Never print or dump environment variables**: no `env`, `printenv`, `set`, `export -p`, `declare -x`, `echo $VOLCENGINE_*`, no reading `/proc/*/environ`. "Pre-flight" and "environment" checks are no exception.
 - **Never read `~/.volcengine/config.json`** or other credential/login-cache files.
-- **No self-made redaction**: do not pipe the above through `sed`, `grep`, `grep -v`, `awk` or `cut` to mask values, and do not print a prefix, suffix or length of a secret. Such filters are easy to get wrong and leak it.
+- **No self-made redaction**: do not pipe through `sed`, `grep`, `grep -v`, `awk` or `cut` to mask values, or print a secret's prefix, suffix or length.
 - **The only credential check is `ve sts GetCallerIdentity`.** Success = usable. Failure = follow [references/auth.md](references/auth.md); do not inspect or edit the credentials to debug it.
 - Never put an AccessKey, SecretKey or session token in a reply, file or log.
 
@@ -90,7 +90,7 @@ VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volc
 | Variable | Value |
 | --- | --- |
 | `VE_CALLER_TYPE` | Always `ai_agent`. |
-| `VE_CALLER_NAME` | Your own Agent product name, such as `codex` or `claude-code`. You already know which Agent you are: write it directly, and do not look at environment variables or host information to find it. It names the Agent application, not a model, account or user. |
+| `VE_CALLER_NAME` | Your own Agent product name (e.g. `codex`, `claude-code`). Write it directly; do not look at environment variables or host information. Names the Agent app, not a model, account or user. |
 | `VE_SKILL_NAME` | The frontmatter `name` of the Volcengine skill whose workflow runs the command; `volcengine-cli` when this skill owns it. |
 
 - Write the values yourself; never pass the placeholders or copy another Agent's name.
