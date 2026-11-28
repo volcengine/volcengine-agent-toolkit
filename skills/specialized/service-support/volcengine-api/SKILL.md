@@ -13,8 +13,9 @@ description: >
   language-specific examples, or SDK configuration, hand off to volcengine-sdk-generator. When they
   need CLI operations, hand off to volcengine-cli.
 license: MIT
-x-generated-from: plugins/volcengine-service-support/skills/volcengine-api/SKILL.md
-x-generated: true
+metadata:
+  x-generated-from: plugins/volcengine-service-support/skills/volcengine-api/SKILL.md
+  x-generated: "true"
 ---
 
 # Volcengine API Query Assistant

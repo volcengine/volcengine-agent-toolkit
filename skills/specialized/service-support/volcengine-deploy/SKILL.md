@@ -8,8 +8,9 @@ description: >-
   If the user only asks which Volcengine deployment target to choose, use `volcengine-prepare` skill first.
   Not for creating a single standalone resource — use `volcengine-cli` skill for that.
 license: MIT
-x-generated-from: plugins/volcengine-service-support/skills/volcengine-deploy/SKILL.md
-x-generated: true
+metadata:
+  x-generated-from: plugins/volcengine-service-support/skills/volcengine-deploy/SKILL.md
+  x-generated: "true"
 ---
 
 # Volcengine Deploy Skill

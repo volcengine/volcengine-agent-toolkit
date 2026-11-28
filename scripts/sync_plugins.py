@@ -452,21 +452,42 @@ def front_matter(text: str) -> str | None:
     return text[4:closing]
 
 
-GENERATED_MARKER_RE = re.compile(
-    rf"^(?:['\"])?(?:{re.escape(GENERATED_MARKER_KEY)}|{re.escape(GENERATED_FROM_KEY)})(?:['\"])?\s*:",
-    re.MULTILINE,
+GENERATED_MARKER_TOP_RE = re.compile(
+    rf"^(?:['\"])?(?:{re.escape(GENERATED_MARKER_KEY)}|{re.escape(GENERATED_FROM_KEY)})(?:['\"])?\s*:"
 )
+GENERATED_MARKER_NESTED_RE = re.compile(
+    rf"^[ \t]+(?:['\"])?(?:{re.escape(GENERATED_MARKER_KEY)}|{re.escape(GENERATED_FROM_KEY)})(?:['\"])?\s*:"
+)
+METADATA_HEADER_RE = re.compile(r"^(?:['\"])?metadata(?:['\"])?\s*:(.*)$")
+TOP_LEVEL_KEY_RE = re.compile(r"^(?:['\"][^'\"]+['\"]|[A-Za-z0-9_.-]+)\s*:")
 
 
 def has_generated_marker(text: str) -> bool:
     matter = front_matter(text)
     if matter is None:
         return False
-    return GENERATED_MARKER_RE.search(matter) is not None
+    in_metadata = False
+    for line in matter.splitlines():
+        if GENERATED_MARKER_TOP_RE.match(line):
+            return True
+        if METADATA_HEADER_RE.match(line):
+            in_metadata = True
+            continue
+        if in_metadata:
+            if line == "" or line.startswith((" ", "\t")):
+                if GENERATED_MARKER_NESTED_RE.match(line):
+                    return True
+                continue
+            if line.startswith("#"):
+                continue
+            in_metadata = False
+        elif TOP_LEVEL_KEY_RE.match(line):
+            in_metadata = False
+    return False
 
 
 def inject_generated_marker(text: str, source_skill_path: str) -> str:
-    """Add x-generated source markers to a generated SKILL.md front matter."""
+    """Add x-generated source markers under metadata in a generated SKILL.md front matter."""
     matter = front_matter(text)
     if matter is None:
         raise ValueError(
@@ -477,10 +498,57 @@ def inject_generated_marker(text: str, source_skill_path: str) -> str:
             f"refusing to re-mark a generated SKILL.md (source: {source_skill_path})"
         )
     closing = text.find("\n---\n", 4)
-    marker = (
-        f"{GENERATED_FROM_KEY}: {source_skill_path}\n{GENERATED_MARKER_KEY}: true\n"
-    )
-    return text[: closing + 1] + marker + text[closing + 1 :]
+    lines = matter.splitlines()
+
+    meta_idx: int | None = None
+    meta_rest = ""
+    for idx, line in enumerate(lines):
+        match = METADATA_HEADER_RE.match(line)
+        if match:
+            meta_idx = idx
+            meta_rest = match.group(1).strip()
+            break
+
+    if meta_idx is not None:
+        if meta_rest and not meta_rest.startswith("#"):
+            if meta_rest == "{}":
+                lines[meta_idx] = "metadata:"
+            else:
+                raise ValueError(
+                    f"unsupported inline metadata mapping in SKILL.md (source: {source_skill_path})"
+                )
+        block_end = meta_idx + 1
+        child_indent: str | None = None
+        while block_end < len(lines):
+            candidate = lines[block_end]
+            if candidate == "" or candidate.startswith((" ", "\t")):
+                stripped = candidate.lstrip(" \t")
+                if child_indent is None and stripped and not stripped.startswith("#"):
+                    child_indent = candidate[: len(candidate) - len(stripped)]
+                block_end += 1
+                continue
+            if candidate.startswith("#"):
+                block_end += 1
+                continue
+            break
+        insert_at = block_end
+        while insert_at > meta_idx + 1 and lines[insert_at - 1] == "":
+            insert_at -= 1
+        indent = child_indent or "  "
+        marker_lines = [
+            f"{indent}{GENERATED_FROM_KEY}: {source_skill_path}",
+            f'{indent}{GENERATED_MARKER_KEY}: "true"',
+        ]
+        new_lines = lines[:insert_at] + marker_lines + lines[insert_at:]
+    else:
+        marker_lines = [
+            "metadata:",
+            f"  {GENERATED_FROM_KEY}: {source_skill_path}",
+            f'  {GENERATED_MARKER_KEY}: "true"',
+        ]
+        new_lines = lines + marker_lines
+
+    return "---\n" + "\n".join(new_lines) + "\n---\n" + text[closing + 5 :]
 
 
 def generated_copy_hashes(source_root: Path, source_skill_path: str) -> dict[str, str]:

@@ -30,8 +30,8 @@ metadata:
       - name: VOLCENGINE_REGION
         required: false
         description: Default region used by ve when the profile has none
-x-generated-from: plugins/volcengine-security/skills/volcengine-cloud-trail/SKILL.md
-x-generated: true
+  x-generated-from: plugins/volcengine-security/skills/volcengine-cloud-trail/SKILL.md
+  x-generated: "true"
 ---
 
 # 火山引擎操作审计

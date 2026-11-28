@@ -2,8 +2,9 @@
 name: volcengine-landing-zone
 description: Use when the user asks to analyze, consult, setup, manage, configure, or design a Volcengine Landing Zone, including organization, accounts, finance, identity, cloudtrail, or network infrastructure, or to deploy a solution/blueprint.
 allowed-tools: Bash, Read, Write
-x-generated-from: plugins/volcengine-identity-access-control/skills/volcengine-landing-zone/SKILL.md
-x-generated: true
+metadata:
+  x-generated-from: plugins/volcengine-identity-access-control/skills/volcengine-landing-zone/SKILL.md
+  x-generated: "true"
 ---
 
 # Volcengine Landing Zone

@@ -25,8 +25,8 @@ metadata:
       - name: VE_SKILL_NAME
         required: true
         description: Set to volcengine-force-conference while this skill owns the operation
-x-generated-from: plugins/volcengine-service-support/skills/volcengine-force-conference/SKILL.md
-x-generated: true
+  x-generated-from: plugins/volcengine-service-support/skills/volcengine-force-conference/SKILL.md
+  x-generated: "true"
 ---
 
 # FORCE 大会参会助手

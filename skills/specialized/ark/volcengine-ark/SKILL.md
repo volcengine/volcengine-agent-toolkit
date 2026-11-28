@@ -22,8 +22,8 @@ metadata:
       - kind: node
         package: "@volcengine/cli"
         bins: [ve]
-x-generated-from: plugins/volcengine-ark/skills/volcengine-ark/SKILL.md
-x-generated: true
+  x-generated-from: plugins/volcengine-ark/skills/volcengine-ark/SKILL.md
+  x-generated: "true"
 ---
 
 # Volcengine Ark (arkcli)

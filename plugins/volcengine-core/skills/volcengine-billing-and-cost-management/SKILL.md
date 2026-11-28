@@ -37,8 +37,8 @@ metadata:
       - name: VOLCENGINE_ENDPOINT
         required: false
         description: Existing authorized ve endpoint context; do not print its value or select another environment.
-x-generated-from: skills/core/volcengine-billing-and-cost-management/SKILL.md
-x-generated: true
+  x-generated-from: skills/core/volcengine-billing-and-cost-management/SKILL.md
+  x-generated: "true"
 ---
 
 # 火山引擎费用查询与分析

@@ -40,8 +40,8 @@ metadata:
     os:
       - darwin
       - linux
-x-generated-from: plugins/volcengine-database/skills/volcengine-db-supabase/SKILL.md
-x-generated: true
+  x-generated-from: plugins/volcengine-database/skills/volcengine-db-supabase/SKILL.md
+  x-generated: "true"
 ---
 
 # 火山引擎 AI 原生 BaaS 平台 · Supabase 版
