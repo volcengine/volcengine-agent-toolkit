@@ -361,6 +361,29 @@
           "keywords": ["sdk", "code generation", "示例代码", "python", "go", "java", "nodejs", "php"]
         }
       ]
+    },
+    {
+      "name": "volcengine-network",
+      "display_name": "Volcengine Network",
+      "domain": "网络",
+      "domain_en": "Network",
+      "default": false,
+      "description": "Operate and troubleshoot Volcengine networking products using product-specific workflows.",
+      "short_description": "Operate and troubleshoot Volcengine networking",
+      "keywords": ["network", "网络", "nat", "nat gateway", "公网NAT", "私网NAT"],
+      "default_prompts": [
+        "Diagnose a Volcengine NAT gateway connectivity issue.",
+        "Review NAT gateway SNAT and DNAT configuration."
+      ],
+      "skills": [
+        {
+          "name": "volcengine-nat-gateway",
+          "path": "plugins/volcengine-network/skills/volcengine-nat-gateway",
+          "summary": "Diagnose and operate public and private NAT gateways with scope-aware configuration and evidence checks.",
+          "summary_zh": "排查和运维公网、私网 NAT 网关，结合配置与证据核查 SNAT、DNAT、路由、模式和配额。",
+          "keywords": ["nat", "nat gateway", "公网NAT", "私网NAT", "snat", "dnat", "路由", "网关排障"]
+        }
+      ]
     }
   ]
 }
