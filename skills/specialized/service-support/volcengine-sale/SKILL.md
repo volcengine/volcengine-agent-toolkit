@@ -21,6 +21,8 @@ metadata:
       bins:
         - git
         - ve
+  x-generated-from: plugins/volcengine-service-support/skills/volcengine-sale/SKILL.md
+  x-generated: "true"
 ---
 
 # volcengine-sale

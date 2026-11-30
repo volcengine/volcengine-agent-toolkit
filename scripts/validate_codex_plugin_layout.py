@@ -410,6 +410,93 @@ def validate_installation_docs(core_skills: set[str]) -> None:
                 error(f"{relative(opencode_doc)} is missing: {expected}")
 
 
+def readme_heading_levels(text: str) -> list[int]:
+    levels: list[int] = []
+    fence = None
+    for line in text.splitlines():
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if marker:
+            token = marker.group(1)
+            if fence is None:
+                fence = token
+            elif token[0] == fence[0] and len(token) >= len(fence):
+                fence = None
+            continue
+        if fence is None:
+            heading = re.match(r"^(#{1,6})\s+\S", line)
+            if heading:
+                levels.append(len(heading.group(1)))
+    return levels
+
+
+def validate_readme_parity() -> None:
+    """The Chinese and English README must keep the same section structure."""
+    paths = (REPO_ROOT / "README.md", REPO_ROOT / "README_en.md")
+    level_lists = []
+    for path in paths:
+        try:
+            level_lists.append(readme_heading_levels(path.read_text(encoding="utf-8")))
+        except FileNotFoundError:
+            error(f"missing installation document: {relative(path)}")
+            return
+    zh_levels, en_levels = level_lists
+    if zh_levels != en_levels:
+        error(
+            "README.md and README_en.md heading structures differ: "
+            f"zh={zh_levels}, en={en_levels}; structural changes must land in both files"
+        )
+
+
+def validate_llms_txt(catalog: dict[str, Any]) -> None:
+    """llms.txt must list every catalog skill once, pointing at maintained sources."""
+    path = REPO_ROOT / "llms.txt"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        error(f"missing machine-readable entry point: {relative(path)}")
+        return
+
+    expected = [
+        f"./{(Path(skill['path']) / 'SKILL.md').as_posix()}"
+        for plugin in catalog["plugins"]
+        for skill in plugin["skills"]
+    ]
+    begin_marker = "<!-- BEGIN GENERATED: llms-skills -->"
+    end_marker = "<!-- END GENERATED: llms-skills -->"
+    if text.count(begin_marker) != 1 or text.count(end_marker) != 1:
+        error("llms.txt must contain exactly one pair of llms-skills generated section markers")
+        return
+    begin = text.find(begin_marker)
+    end = text.find(end_marker)
+    if end < begin:
+        error("llms.txt llms-skills generated section markers are out of order")
+        return
+    section = text[begin + len(begin_marker) : end]
+    links = re.findall(r"^- \[[^\]]+\]\(([^)]+)\):", section, re.MULTILINE)
+    if len(links) != len(expected):
+        error(
+            f"llms.txt lists {len(links)} skills but the catalog has {len(expected)}"
+        )
+    if len(links) != len(set(links)):
+        error("llms.txt contains duplicate skill entries")
+    if set(links) != set(expected):
+        error(
+            "llms.txt skill paths must match the authoritative catalog sources; "
+            "generated copies (skills/specialized, plugins/volcengine-core) are forbidden"
+        )
+    skills_heading = re.search(r"^## Skills\b", text, re.MULTILINE)
+    skills_scope = text[skills_heading.start() :] if skills_heading else text
+    next_heading = re.search(r"^## ", skills_scope[1:], re.MULTILINE)
+    if next_heading:
+        skills_scope = skills_scope[: next_heading.start() + 1]
+    for hardcoded_total in re.finditer(r"\((\d+)\s+total\)", skills_scope):
+        if int(hardcoded_total.group(1)) != len(expected):
+            error(
+                f"llms.txt hardcoded total {hardcoded_total.group(1)} does not match "
+                f"the catalog skill count {len(expected)}"
+            )
+
+
 def validate_core_hooks() -> None:
     payload = load_json(REPO_ROOT / "hooks" / "hooks.json")
     if not payload:
@@ -501,7 +588,10 @@ def repository_markdown_files() -> list[Path]:
     return sorted({
         REPO_ROOT / name
         for name in listed.stdout.split("\0")
-        if Path(name).suffix.lower() in {".md", ".mdc"}
+        if (
+            Path(name).suffix.lower() in {".md", ".mdc"}
+            or Path(name).name == "llms.txt"
+        )
         and (REPO_ROOT / name).is_file()
     })
 
@@ -678,6 +768,8 @@ def main() -> None:
         name for name, skill in skill_map.items() if skill.get("plugin") == CORE_PLUGIN
     }
     validate_installation_docs(core_skills)
+    validate_readme_parity()
+    validate_llms_txt(catalog)
     validate_core_hooks()
     validate_hardcoded_lists(set(skill_map), set(plugin_map))
     validate_markdown_links(repository_markdown_files())

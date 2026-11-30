@@ -18,6 +18,8 @@ metadata:
       - kind: node
         package: "@volcengine/cli"
         bins: [ve]
+  x-generated-from: plugins/volcengine-storage/skills/volcengine-tls-logcollector/SKILL.md
+  x-generated: "true"
 ---
 
 # Volcengine TLS LogCollector

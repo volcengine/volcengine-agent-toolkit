@@ -6,6 +6,9 @@ description: >-
   围绕火山引擎对象存储 tosutil 生成与校验命令、规划桶/对象操作并诊断错误；当用户提到
   tosutil、TOS 桶对象管理、批量上传下载或相关排障时调用。
 license: MIT
+metadata:
+  x-generated-from: plugins/volcengine-storage/skills/volcengine-tosutil/SKILL.md
+  x-generated: "true"
 ---
 
 # 火山引擎 tosutil Skill

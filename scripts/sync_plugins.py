@@ -44,6 +44,8 @@ CORE_HOOK_FILES = (
 )
 NAME_RE = re.compile(r"^volcengine-[a-z0-9]+(?:-[a-z0-9]+)*$")
 CORE_PLUGIN = "volcengine-core"
+GENERATED_MARKER_KEY = "x-generated"
+GENERATED_FROM_KEY = "x-generated-from"
 
 
 def json_text(value: Any) -> str:
@@ -441,6 +443,142 @@ def tree_hashes(root: Path) -> dict[str, str]:
     }
 
 
+def front_matter(text: str) -> str | None:
+    if not text.startswith("---\n"):
+        return None
+    closing = text.find("\n---\n", 4)
+    if closing == -1:
+        return None
+    return text[4:closing]
+
+
+GENERATED_MARKER_TOP_RE = re.compile(
+    rf"^(?:['\"])?(?:{re.escape(GENERATED_MARKER_KEY)}|{re.escape(GENERATED_FROM_KEY)})(?:['\"])?\s*:"
+)
+GENERATED_MARKER_NESTED_RE = re.compile(
+    rf"^[ \t]+(?:['\"])?(?:{re.escape(GENERATED_MARKER_KEY)}|{re.escape(GENERATED_FROM_KEY)})(?:['\"])?\s*:"
+)
+METADATA_HEADER_RE = re.compile(r"^(?:['\"])?metadata(?:['\"])?\s*:(.*)$")
+TOP_LEVEL_KEY_RE = re.compile(r"^(?:['\"][^'\"]+['\"]|[A-Za-z0-9_.-]+)\s*:")
+
+
+def has_generated_marker(text: str) -> bool:
+    matter = front_matter(text)
+    if matter is None:
+        return False
+    in_metadata = False
+    for line in matter.splitlines():
+        if GENERATED_MARKER_TOP_RE.match(line):
+            return True
+        if METADATA_HEADER_RE.match(line):
+            in_metadata = True
+            continue
+        if in_metadata:
+            if line == "" or line.startswith((" ", "\t")):
+                if GENERATED_MARKER_NESTED_RE.match(line):
+                    return True
+                continue
+            if line.startswith("#"):
+                continue
+            in_metadata = False
+        elif TOP_LEVEL_KEY_RE.match(line):
+            in_metadata = False
+    return False
+
+
+def inject_generated_marker(text: str, source_skill_path: str) -> str:
+    """Add x-generated source markers under metadata in a generated SKILL.md front matter."""
+    matter = front_matter(text)
+    if matter is None:
+        raise ValueError(
+            f"generated SKILL.md requires a YAML front matter (source: {source_skill_path})"
+        )
+    if has_generated_marker(text):
+        raise ValueError(
+            f"refusing to re-mark a generated SKILL.md (source: {source_skill_path})"
+        )
+    closing = text.find("\n---\n", 4)
+    lines = matter.splitlines()
+
+    meta_idx: int | None = None
+    meta_rest = ""
+    for idx, line in enumerate(lines):
+        match = METADATA_HEADER_RE.match(line)
+        if match:
+            meta_idx = idx
+            meta_rest = match.group(1).strip()
+            break
+
+    if meta_idx is not None:
+        if meta_rest and not meta_rest.startswith("#"):
+            if meta_rest == "{}":
+                lines[meta_idx] = "metadata:"
+            else:
+                raise ValueError(
+                    f"unsupported inline metadata mapping in SKILL.md (source: {source_skill_path})"
+                )
+        block_end = meta_idx + 1
+        child_indent: str | None = None
+        while block_end < len(lines):
+            candidate = lines[block_end]
+            if candidate == "" or candidate.startswith((" ", "\t")):
+                stripped = candidate.lstrip(" \t")
+                if child_indent is None and stripped and not stripped.startswith("#"):
+                    child_indent = candidate[: len(candidate) - len(stripped)]
+                block_end += 1
+                continue
+            if candidate.startswith("#"):
+                block_end += 1
+                continue
+            break
+        insert_at = block_end
+        while insert_at > meta_idx + 1 and lines[insert_at - 1] == "":
+            insert_at -= 1
+        indent = child_indent or "  "
+        marker_lines = [
+            f"{indent}{GENERATED_FROM_KEY}: {source_skill_path}",
+            f'{indent}{GENERATED_MARKER_KEY}: "true"',
+        ]
+        new_lines = lines[:insert_at] + marker_lines + lines[insert_at:]
+    else:
+        marker_lines = [
+            "metadata:",
+            f"  {GENERATED_FROM_KEY}: {source_skill_path}",
+            f'  {GENERATED_MARKER_KEY}: "true"',
+        ]
+        new_lines = lines + marker_lines
+
+    return "---\n" + "\n".join(new_lines) + "\n---\n" + text[closing + 5 :]
+
+
+def generated_copy_hashes(source_root: Path, source_skill_path: str) -> dict[str, str]:
+    """Hashes of a generated skill tree: byte-identical to the authoritative
+    source except SKILL.md, whose front matter carries the source markers."""
+    hashes: dict[str, str] = {}
+    for path in sorted(source_root.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(source_root).as_posix()
+        if relative == "SKILL.md":
+            rendered = inject_generated_marker(
+                path.read_text(encoding="utf-8"), source_skill_path
+            ).encode("utf-8")
+            hashes[relative] = hashlib.sha256(rendered).hexdigest()
+        else:
+            hashes[relative] = file_hash(path)
+    return hashes
+
+
+def assert_source_unmarked(source_skill_md: Path) -> None:
+    if source_skill_md.is_file() and has_generated_marker(
+        source_skill_md.read_text(encoding="utf-8")
+    ):
+        raise ValueError(
+            "authoritative SKILL.md must not carry generated markers: "
+            f"{source_skill_md.relative_to(REPO_ROOT)}"
+        )
+
+
 def sync_core_skill_tree(
     catalog: dict[str, Any], check: bool, mismatches: list[str]
 ) -> None:
@@ -461,35 +599,52 @@ def sync_core_skill_tree(
         for skill in plugin["skills"]:
             source = REPO_ROOT / skill["path"]
             target = destination / skill["name"]
-            if tree_hashes(source) != tree_hashes(target):
+            source_skill_md = source / "SKILL.md"
+            if source_skill_md.is_file() and has_generated_marker(
+                source_skill_md.read_text(encoding="utf-8")
+            ):
+                mismatches.append(
+                    f"authoritative SKILL.md must not carry generated markers: "
+                    f"{source_skill_md.relative_to(REPO_ROOT)}"
+                )
+                continue
+            expected = generated_copy_hashes(source, f"{skill['path']}/SKILL.md")
+            if expected != tree_hashes(target):
                 mismatches.append(
                     f"{target.relative_to(REPO_ROOT)} is not synced from {skill['path']}"
                 )
         return
 
-    temporary = plugin_root / ".skills-sync"
-    if temporary.is_symlink() or destination.is_symlink():
+    if destination.is_symlink():
         raise ValueError(f"plugin sync directories must not be symlinks: {plugin_root}")
-    if temporary.exists():
-        shutil.rmtree(temporary)
-    temporary.mkdir(parents=True)
-    for skill in plugin["skills"]:
-        source = (REPO_ROOT / skill["path"]).resolve()
-        target = temporary / skill["name"]
-        if (
-            not source.is_dir()
-            or source.parent != (REPO_ROOT / "skills" / "core").resolve()
-        ):
-            raise ValueError(f"invalid core skill path: {skill['path']}")
-        if (
-            target.parent.resolve() != temporary.resolve()
-            or target.name != skill["name"]
-        ):
-            raise ValueError(f"unsafe skill destination: {target}")
-        shutil.copytree(source, target)
-    if destination.exists():
-        shutil.rmtree(destination)
-    temporary.rename(destination)
+    with tempfile.TemporaryDirectory(prefix=".skills-sync-", dir=plugin_root) as staging:
+        temporary = Path(staging) / "skills"
+        temporary.mkdir()
+        for skill in plugin["skills"]:
+            source = (REPO_ROOT / skill["path"]).resolve()
+            target = temporary / skill["name"]
+            if (
+                not source.is_dir()
+                or source.parent != (REPO_ROOT / "skills" / "core").resolve()
+            ):
+                raise ValueError(f"invalid core skill path: {skill['path']}")
+            if (
+                target.parent.resolve() != temporary.resolve()
+                or target.name != skill["name"]
+            ):
+                raise ValueError(f"unsafe skill destination: {target}")
+            shutil.copytree(source, target)
+            skill_md = target / "SKILL.md"
+            skill_md.write_text(
+                inject_generated_marker(
+                    skill_md.read_text(encoding="utf-8"), f"{skill['path']}/SKILL.md"
+                ),
+                encoding="utf-8",
+                newline="\n",
+            )
+        if destination.exists():
+            shutil.rmtree(destination)
+        temporary.rename(destination)
 
 
 def sync_core_support(check: bool, mismatches: list[str]) -> None:
@@ -549,13 +704,25 @@ def sync_specialized_skill_tree(
                 or any(path.is_symlink() for path in source.rglob("*"))
             ):
                 raise ValueError(f"invalid specialized source: {skill['path']}")
+            source_skill_md = source / "SKILL.md"
+            if check:
+                if has_generated_marker(source_skill_md.read_text(encoding="utf-8")):
+                    mismatches.append(
+                        f"authoritative SKILL.md must not carry generated markers: "
+                        f"{source_skill_md.relative_to(REPO_ROOT)}"
+                    )
+                    continue
+            else:
+                assert_source_unmarked(source_skill_md)
             sources[relative.relative_to("skills/specialized")] = source
 
     if check:
         expected_files = {
             (relative / name).as_posix(): digest
             for relative, source in sources.items()
-            for name, digest in tree_hashes(source).items()
+            for name, digest in generated_copy_hashes(
+                source, (source / "SKILL.md").relative_to(REPO_ROOT).as_posix()
+            ).items()
         }
         actual_files = tree_hashes(destination)
         for name in sorted(expected_files.keys() | actual_files.keys()):
@@ -585,7 +752,17 @@ def sync_specialized_skill_tree(
         temporary = Path(staging) / "specialized"
         temporary.mkdir()
         for relative, source in sources.items():
-            shutil.copytree(source, temporary / relative)
+            target_tree = temporary / relative
+            shutil.copytree(source, target_tree)
+            skill_md = target_tree / "SKILL.md"
+            skill_md.write_text(
+                inject_generated_marker(
+                    (source / "SKILL.md").read_text(encoding="utf-8"),
+                    (source / "SKILL.md").relative_to(REPO_ROOT).as_posix(),
+                ),
+                encoding="utf-8",
+                newline="\n",
+            )
         if destination.exists():
             shutil.rmtree(destination)
         temporary.rename(destination)
@@ -615,10 +792,10 @@ def generated_document_sections(catalog: dict[str, Any]) -> dict[Path, dict[str,
             default = ("是" if chinese else "Yes") if plugin.get("default") else ("否" if chinese else "No")
             plugins.append(f"| `{plugin['name']}` | {domain} | {names} | {default} |")
             for skill in plugin["skills"]:
-                path = (
-                    Path(skill["path"]) if plugin.get("default")
-                    else specialized_skill_path(plugin["name"], skill["name"])
-                )
+                # README links always point at the authoritative source, never a
+                # generated specialized copy; skill["path"] is the source for both
+                # core and product-domain skills.
+                path = Path(skill["path"])
                 summary = markdown_cell(skill["summary_zh" if chinese else "summary"])
                 skills.append(
                     f"| [`{skill['name']}`](./{path.as_posix()}/SKILL.md) | `{plugin['name']}` | {summary} |"
@@ -640,6 +817,14 @@ def generated_document_sections(catalog: dict[str, Any]) -> dict[Path, dict[str,
         host_skills.append("")
     for path in (REPO_ROOT / "GEMINI.md", REPO_ROOT / ".cursor/rules/volcengine-skills.mdc"):
         documents[path] = {"skill-catalog": "\n".join(host_skills).strip()}
+
+    llms_skills = [
+        f"- [{skill['name']}](./{(Path(skill['path']) / 'SKILL.md').as_posix()}): "
+        f"{markdown_cell(skill['summary'])}"
+        for plugin in catalog["plugins"]
+        for skill in plugin["skills"]
+    ]
+    documents[REPO_ROOT / "llms.txt"] = {"llms-skills": "\n".join(llms_skills)}
     return documents
 
 

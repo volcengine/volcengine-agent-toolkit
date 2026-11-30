@@ -8,12 +8,18 @@ skill entry file. The middle may grow, within a loose overall cap.
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import unittest
 from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+SYNC_PATH = REPO_ROOT / "scripts" / "sync_plugins.py"
+SPEC = importlib.util.spec_from_file_location("sync_plugins", SYNC_PATH)
+assert SPEC and SPEC.loader
+SYNC = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(SYNC)
 SKILL_DIR = REPO_ROOT / "skills/core/volcengine-cli"
 SKILL = SKILL_DIR / "SKILL.md"
 CORE_COPY = REPO_ROOT / "plugins/volcengine-core/skills/volcengine-cli"
@@ -104,7 +110,13 @@ class CliSkillCredentialGuardTest(unittest.TestCase):
         for source in sorted(SKILL_DIR.rglob("*.md")):
             with self.subTest(path=str(source.relative_to(SKILL_DIR))):
                 copy = CORE_COPY / source.relative_to(SKILL_DIR)
-                self.assertEqual(copy.read_bytes(), source.read_bytes())
+                expected = source.read_bytes()
+                if source == SKILL:
+                    expected = SYNC.inject_generated_marker(
+                        source.read_text(encoding="utf-8"),
+                        SKILL.relative_to(REPO_ROOT).as_posix(),
+                    ).encode("utf-8")
+                self.assertEqual(copy.read_bytes(), expected)
 
 
 if __name__ == "__main__":

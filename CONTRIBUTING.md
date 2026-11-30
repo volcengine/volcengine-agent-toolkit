@@ -72,6 +72,17 @@
 
 如果你是 Volcengine 团队成员，需要新增或修改 skill，请通过内部代码仓库（Bits-Code）的 MR 流程提交变更，由 reviewer 通过后同步到 GitHub。
 
+### 文档写作约定（面向 AI 读取 / GEO）
+
+skill 文档的主要读取方是不渲染页面的 AI coding agent，维护时遵守：
+
+- 每个 SKILL.md 的 `description` 用一句话说明触发场景，包含中英文关键触发词。
+- 标题层级连续（不跳级），代码块标注语言。
+- 所有外部链接使用规范地址，不引用数字 ID 地址（如 `/docs/88782/2657125`）或带跟踪参数的地址。
+- 结构性改动（章节、安装命令、skill 清单）同步修改 README.md 与 README_en.md。
+- 只改维护源，不手改生成副本：核心 skill 改 `skills/core/<skill>/`，产品域 skill 改 `plugins/volcengine-<domain>/skills/<skill>/`。
+- 新增、重命名或删除 skill 后运行 `python3 scripts/sync_plugins.py`，副本、README/GEMINI 清单与 `llms.txt` 中的 skill 列表会一并重新生成；提交前用 `python3 scripts/sync_plugins.py --check` 与 `python3 scripts/validate_codex_plugin_layout.py` 自检。
+
 ---
 
 ## 许可证

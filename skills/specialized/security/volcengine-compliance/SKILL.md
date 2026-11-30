@@ -35,6 +35,8 @@ metadata:
       - name: VOLCENGINE_REGION
         required: false
         description: Default region; falls back to cn-beijing if unset
+  x-generated-from: plugins/volcengine-security/skills/volcengine-compliance/SKILL.md
+  x-generated: "true"
 ---
 
 # 火山引擎合规最佳实践助手

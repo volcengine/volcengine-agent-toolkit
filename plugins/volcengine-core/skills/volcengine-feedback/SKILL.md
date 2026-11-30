@@ -6,6 +6,9 @@ description: >-
   Use for explicit feedback or sharing requests, or an optional invitation at a natural summary
   after Volcengine CLI errors or an incompletely solved task. Feedback never blocks the main task.
 license: MIT
+metadata:
+  x-generated-from: skills/core/volcengine-feedback/SKILL.md
+  x-generated: "true"
 ---
 
 # Volcengine Feedback

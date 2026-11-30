@@ -101,7 +101,17 @@ class SpecializedSyncTest(unittest.TestCase):
         (self.root / "skills/core").mkdir(parents=True)
         self.source = self.root / "plugins/volcengine-database/skills/volcengine-db-example"
         (self.source / "references").mkdir(parents=True)
-        (self.source / "SKILL.md").write_text("# Database\n")
+        self.source_skill = (
+            "---\n"
+            "name: volcengine-db-example\n"
+            "description: Example database skill\n"
+            "---\n"
+            "# Database\n"
+        )
+        self.source_from_path = (
+            "plugins/volcengine-database/skills/volcengine-db-example/SKILL.md"
+        )
+        (self.source / "SKILL.md").write_text(self.source_skill)
         (self.source / "references/usage.md").write_text("Database usage\n")
         (self.source / "run.sh").write_text("#!/bin/sh\nexit 0\n")
         (self.source / "run.sh").chmod(0o755)
@@ -124,8 +134,12 @@ class SpecializedSyncTest(unittest.TestCase):
     def test_copies_complete_skill_and_preserves_sources_and_executable_mode(self) -> None:
         before = SYNC.tree_hashes(self.source)
         self.assertEqual(self.sync(), [])
-        self.assertEqual(SYNC.tree_hashes(self.target), before)
         self.assertEqual(SYNC.tree_hashes(self.source), before)
+        expected = SYNC.generated_copy_hashes(self.source, self.source_from_path)
+        self.assertEqual(SYNC.tree_hashes(self.target), expected)
+        generated = (self.target / "SKILL.md").read_text()
+        self.assertIn(f"metadata:\n  x-generated-from: {self.source_from_path}\n", generated)
+        self.assertIn('  x-generated: "true"\n', generated)
         self.assertEqual((self.target / "run.sh").stat().st_mode & 0o777, 0o755)
         self.assertFalse((self.root / "skills/specialized/core").exists())
         self.assertEqual(self.sync(check=True), [])
@@ -150,11 +164,19 @@ class SpecializedSyncTest(unittest.TestCase):
     def test_source_update_and_removal_propagate_without_changing_source(self) -> None:
         self.sync()
         (self.source / "references/usage.md").unlink()
-        (self.source / "SKILL.md").write_text("Updated database\n")
+        (self.source / "SKILL.md").write_text(
+            "---\n"
+            "name: volcengine-db-example\n"
+            "description: Example database skill\n"
+            "---\n"
+            "Updated database\n"
+        )
         self.assertTrue(self.sync(check=True))
         self.sync()
         self.assertFalse((self.target / "references/usage.md").exists())
-        self.assertEqual((self.target / "SKILL.md").read_text(), "Updated database\n")
+        generated = (self.target / "SKILL.md").read_text()
+        self.assertIn("Updated database", generated)
+        self.assertIn(f"x-generated-from: {self.source_from_path}", generated)
         self.catalog["plugins"][1]["skills"] = []
         self.sync()
         self.assertFalse(self.target.exists())
@@ -173,7 +195,7 @@ class SpecializedSyncTest(unittest.TestCase):
                 for check in (False, True):
                     with self.assertRaises(ValueError):
                         self.sync(check)
-                self.assertEqual((self.source / "SKILL.md").read_text(), "# Database\n")
+                self.assertEqual((self.source / "SKILL.md").read_text(), self.source_skill)
                 link.unlink()
                 if nested:
                     destination.rmdir()
@@ -249,7 +271,11 @@ class DocumentationSyncTest(unittest.TestCase):
         self.assertNotEqual(before, after)
         chinese = after[self.root / "README.md"]["skill-catalog"]
         self.assertIn("新的中文说明", chinese)
-        self.assertIn("./skills/specialized/database/volcengine-db-supabase/SKILL.md", chinese)
+        self.assertIn(
+            "./plugins/volcengine-database/skills/volcengine-db-supabase/SKILL.md",
+            chinese,
+        )
+        self.assertNotIn("./skills/specialized/", chinese)
         for name in ("README_en.md", "GEMINI.md", ".cursor/rules/volcengine-skills.mdc"):
             self.assertIn("New English summary", after[self.root / name]["skill-catalog"])
 
