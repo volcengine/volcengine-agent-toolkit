@@ -1,7 +1,7 @@
 {
   "name": "volcengine-database",
   "version": "1.6.0",
-  "description": "Build and operate database-backed applications on Volcengine managed database platforms.",
+  "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
   "author": {
     "name": "Volcengine Team",
     "email": "volcengine@bytedance.com",
@@ -19,13 +19,14 @@
     "supabase",
     "aidap",
     "baas",
-    "volcengine-db-supabase"
+    "volcengine-db-supabase",
+    "volcengine-context-search"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Volcengine Database",
-    "shortDescription": "Operate Volcengine AI-native BaaS and PostgreSQL",
-    "longDescription": "Build and operate database-backed applications on Volcengine managed database platforms.",
+    "shortDescription": "Operate Volcengine databases and Context Search",
+    "longDescription": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
     "developerName": "Volcengine Team",
     "category": "Cloud",
     "capabilities": [

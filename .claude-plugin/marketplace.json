@@ -109,7 +109,7 @@
     {
       "name": "volcengine-database",
       "source": "./plugins/volcengine-database",
-      "description": "Build and operate database-backed applications on Volcengine managed database platforms.",
+      "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
       "version": "1.6.0",
       "author": {
         "name": "Volcengine Team"
@@ -126,7 +126,8 @@
         "supabase",
         "aidap",
         "baas",
-        "volcengine-db-supabase"
+        "volcengine-db-supabase",
+        "volcengine-context-search"
       ],
       "category": "database"
     },

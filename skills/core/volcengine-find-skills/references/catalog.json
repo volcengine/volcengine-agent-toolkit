@@ -199,8 +199,8 @@
       "domain": "数据库",
       "domain_en": "Database",
       "default": false,
-      "description": "Build and operate database-backed applications on Volcengine managed database platforms.",
-      "short_description": "Operate Volcengine AI-native BaaS and PostgreSQL",
+      "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
+      "short_description": "Operate Volcengine databases and Context Search",
       "keywords": ["数据库", "database", "postgresql", "supabase", "aidap", "baas"],
       "default_prompts": ["Create and configure a Volcengine Supabase workspace."],
       "skills": [
@@ -210,6 +210,13 @@
           "summary": "Manage Volcengine AI-native BaaS Supabase workspaces, SQL, Auth, Realtime, and Edge Functions.",
           "summary_zh": "管理火山引擎 AI 原生 BaaS Supabase 工作区、SQL、Auth、Realtime 与 Edge Functions。",
           "keywords": ["supabase", "aidap", "postgresql", "baas", "auth", "realtime", "edge functions", "数据库"]
+        },
+        {
+          "name": "volcengine-context-search",
+          "path": "plugins/volcengine-database/skills/volcengine-context-search",
+          "summary": "Query and manage Context Search scenes, agent conversations, multimodal data, models, and inference services with a dependency-free OpenAPI script.",
+          "summary_zh": "通过零依赖 OpenAPI 脚本查询和管理 Context Search 场景、Agent 对话、多模态数据、模型与推理服务。",
+          "keywords": ["context search", "ctxsearch", "场景列表", "上下文搜索", "agentic", "multimodal", "psr", "检索", "数据入库", "mcp"]
         }
       ]
     },
