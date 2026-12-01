@@ -34,6 +34,7 @@ System flags (`--profile`, `--region`, `--endpoint`, `--output`, `--query`, …)
 Determine the format from `--help` output:
 - **Flat parameter format**: `--help` lists individual `--Key type` entries (e.g., ECS, VPC, IAM) -> pass with `--Key "value"`
 - **Array parameters**: prefer the numbered CLI form shown by `--help`, such as `--InstanceIds.1 "$instance_id"` or `--SubnetIds.1 "$subnet_id"`. Do not assume JSON-array strings are accepted by every action.
+- **Host API tools** (for example an MCP `call_api` that takes a parameters object) use the same numbered keys: `{"InstanceIds.1": "i-xxx"}`. ECS `DescribeInstances` rejected both `{"InstanceIds": ["i-xxx"]}` and a literal `{"InstanceIds.N": [...]}` with `InvalidInstanceIds.Malformed`.
 - **JSON format**: `--help` only shows `--body '{...}'` (e.g., Redis, CR, and other POST APIs) -> pass with `--body '{...}'`
 
 ```bash
