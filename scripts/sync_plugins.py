@@ -441,12 +441,29 @@ def file_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
+# Importing a skill script (a unit test, a local run) leaves interpreter caches
+# next to it. They are not skill content, so they are neither copied nor compared.
+BYTECODE_CACHE_DIR = "__pycache__"
+BYTECODE_SUFFIXES = (".pyc", ".pyo")
+IGNORE_BYTECODE = shutil.ignore_patterns(BYTECODE_CACHE_DIR, "*.pyc", "*.pyo")
+
+
+def skill_tree_paths(root: Path) -> list[Path]:
+    """Every path under root except interpreter bytecode caches."""
+    return [
+        path
+        for path in sorted(root.rglob("*"))
+        if BYTECODE_CACHE_DIR not in path.relative_to(root).parts
+        and path.suffix not in BYTECODE_SUFFIXES
+    ]
+
+
 def tree_hashes(root: Path) -> dict[str, str]:
     if not root.is_dir():
         return {}
     return {
         path.relative_to(root).as_posix(): file_hash(path)
-        for path in sorted(root.rglob("*"))
+        for path in skill_tree_paths(root)
         if path.is_file()
     }
 
@@ -563,7 +580,7 @@ def generated_copy_hashes(source_root: Path, source_skill_path: str) -> dict[str
     """Hashes of a generated skill tree: byte-identical to the authoritative
     source except SKILL.md, whose front matter carries the source markers."""
     hashes: dict[str, str] = {}
-    for path in sorted(source_root.rglob("*")):
+    for path in skill_tree_paths(source_root):
         if not path.is_file():
             continue
         relative = path.relative_to(source_root).as_posix()
@@ -673,7 +690,7 @@ def sync_core_skill_tree(
                 or target.name != skill["name"]
             ):
                 raise ValueError(f"unsafe skill destination: {target}")
-            shutil.copytree(source, target)
+            shutil.copytree(source, target, ignore=IGNORE_BYTECODE)
             skill_md = target / "SKILL.md"
             skill_md.write_text(
                 inject_generated_marker(
@@ -767,12 +784,12 @@ def sync_specialized_skill_tree(
         } | {
             (relative / path.relative_to(source)).as_posix()
             for relative, source in sources.items()
-            for path in source.rglob("*")
+            for path in skill_tree_paths(source)
             if path.is_dir()
         }
         actual_dirs = {
             path.relative_to(destination).as_posix()
-            for path in destination.rglob("*")
+            for path in skill_tree_paths(destination)
             if path.is_dir()
         }
         if actual_dirs != expected_dirs:
@@ -784,7 +801,7 @@ def sync_specialized_skill_tree(
         temporary.mkdir()
         for relative, source in sources.items():
             target_tree = temporary / relative
-            shutil.copytree(source, target_tree)
+            shutil.copytree(source, target_tree, ignore=IGNORE_BYTECODE)
             skill_md = target_tree / "SKILL.md"
             skill_md.write_text(
                 inject_generated_marker(

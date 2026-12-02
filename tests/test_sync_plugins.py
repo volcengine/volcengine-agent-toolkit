@@ -44,6 +44,62 @@ class RuleSkillBundlingTest(unittest.TestCase):
             self.check(("volcengine-not-a-core-skill",))
 
 
+def add_bytecode_cache(tree: Path) -> None:
+    """Leave behind what importing scripts/tool.py writes next to it."""
+    cache = tree / "scripts/__pycache__"
+    cache.mkdir()
+    (cache / "tool.cpython-312.pyc").write_bytes(b"bytecode")
+    (tree / "scripts/tool.pyc").write_bytes(b"bytecode")
+
+
+class CoreSyncTest(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.source = self.root / "skills/core/volcengine-example"
+        (self.source / "scripts").mkdir(parents=True)
+        (self.source / "SKILL.md").write_text(
+            "---\nname: volcengine-example\ndescription: Example core skill\n---\n# Example\n"
+        )
+        (self.source / "scripts/tool.py").write_text("print('ok')\n")
+        (self.root / "plugins/volcengine-core").mkdir(parents=True)
+        self.target = self.root / "plugins/volcengine-core/skills/volcengine-example"
+        self.catalog = {"plugins": [
+            {"name": "volcengine-core", "default": True, "skills": [
+                {"name": "volcengine-example", "path": "skills/core/volcengine-example"}
+            ]},
+        ]}
+        patches = mock.patch.multiple(
+            SYNC, REPO_ROOT=self.root, PLUGINS_ROOT=self.root / "plugins", RULE_SKILLS=()
+        )
+        patches.start()
+        self.addCleanup(patches.stop)
+
+    def sync(self, check: bool = False) -> list[str]:
+        mismatches: list[str] = []
+        SYNC.sync_core_skill_tree(self.catalog, check, mismatches)
+        return mismatches
+
+    def test_bytecode_caches_are_neither_copied_nor_reported(self) -> None:
+        self.sync()
+        add_bytecode_cache(self.source)
+        self.assertEqual(self.sync(check=True), [])
+        add_bytecode_cache(self.target)
+        self.assertEqual(self.sync(check=True), [])
+        self.sync()
+        self.assertTrue((self.target / "scripts/tool.py").is_file())
+        self.assertFalse((self.target / "scripts/__pycache__").exists())
+        self.assertFalse((self.target / "scripts/tool.pyc").exists())
+        self.assertTrue((self.source / "scripts/__pycache__").is_dir())
+
+    def test_check_still_reports_a_changed_script(self) -> None:
+        self.sync()
+        add_bytecode_cache(self.source)
+        (self.source / "scripts/tool.py").write_text("print('changed')\n")
+        self.assertTrue(self.sync(check=True))
+
+
 class SyncCatalogSafetyTest(unittest.TestCase):
     def setUp(self) -> None:
         self.catalog = json.loads(SYNC.CATALOG_PATH.read_text(encoding="utf-8"))
@@ -208,6 +264,20 @@ class SpecializedSyncTest(unittest.TestCase):
         self.sync()
         self.assertFalse(self.target.exists())
         self.assertTrue((self.source / "SKILL.md").is_file())
+
+    def test_bytecode_caches_are_neither_copied_nor_reported(self) -> None:
+        (self.source / "scripts").mkdir()
+        (self.source / "scripts/tool.py").write_text("print('ok')\n")
+        self.sync()
+        add_bytecode_cache(self.source)
+        self.assertEqual(self.sync(check=True), [])
+        add_bytecode_cache(self.target)
+        self.assertEqual(self.sync(check=True), [])
+        self.sync()
+        self.assertTrue((self.target / "scripts/tool.py").is_file())
+        self.assertFalse((self.target / "scripts/__pycache__").exists())
+        self.assertFalse((self.target / "scripts/tool.pyc").exists())
+        self.assertTrue((self.source / "scripts/__pycache__").is_dir())
 
     def test_rejects_symlink_destinations_and_ancestors_without_touching_source(self) -> None:
         for nested in (False, True):
