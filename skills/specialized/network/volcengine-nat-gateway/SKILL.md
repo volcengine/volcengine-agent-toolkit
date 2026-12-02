@@ -1,26 +1,19 @@
 ---
 name: volcengine-nat-gateway
-description: 处理火山引擎公网 NAT 网关和私网 NAT 网关问题，包括产品咨询、模式与切换、计费与性能、配额、SNAT/DNAT、路由、创建删除和连通性排查。用户询问 NAT 能力、限制或运维时使用，即使只需查官方文档或不需要执行云资源操作。
-version: 1.0.0
-user-invocable: true
+description: 处理火山引擎公网 NAT 网关和私网 NAT 网关问题，包括产品咨询、模式与切换、计费与性能、配额、SNAT/DNAT、路由、创建删除和连通性排查。当用户询问 NAT 能力、限制或运维时使用，即使只需查官方文档或不需要执行云资源操作。
 allowed-tools: Bash, Read, Write
 metadata:
+  version: 1.0.0
   openclaw:
     requires:
       bins: [ve]
-    envVars:
-      - name: VOLCENGINE_REGION
-        required: false
-        description: Default region for Volcengine CLI requests.
-      - name: VE_CALLER_TYPE
-        required: false
-        description: CLI caller type used for attribution.
-      - name: VE_CALLER_NAME
-        required: false
-        description: CLI caller name used for attribution.
-      - name: VE_SKILL_NAME
-        required: false
-        description: CLI skill name used for attribution.
+      env:
+        - VOLCENGINE_REGION
+        - VE_CALLER_TYPE
+        - VE_CALLER_NAME
+        - VE_SKILL_NAME
+  x-generated-from: plugins/volcengine-network/skills/volcengine-nat-gateway/SKILL.md
+  x-generated: "true"
 ---
 
 # 火山引擎 NAT 网关

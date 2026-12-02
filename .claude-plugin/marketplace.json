@@ -268,7 +268,7 @@
       "name": "volcengine-network",
       "source": "./plugins/volcengine-network",
       "description": "Operate and troubleshoot Volcengine networking products using product-specific workflows.",
-      "version": "1.5.0",
+      "version": "1.8.0",
       "author": {
         "name": "Volcengine Team"
       },

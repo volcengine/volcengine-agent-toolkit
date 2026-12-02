@@ -130,7 +130,7 @@
 
   ```bash
   : "${VOLCENGINE_REGION:?请先设置目标地域 VOLCENGINE_REGION}"
-  VE_CALLER_TYPE=ai_agent VE_CALLER_NAME=nat-gateway-skill VE_SKILL_NAME=volcengine-cli \
+  VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME=volcengine-nat-gateway \
     ve quota ListProductQuotas --region "$VOLCENGINE_REGION" --ProviderCode natgw \
     --QuotaCode vpc/nat --Dimensions.1.Name region_code \
     --Dimensions.1.Value "$VOLCENGINE_REGION" --MaxResults 100 --output json
