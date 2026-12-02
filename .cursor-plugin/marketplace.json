@@ -26,7 +26,7 @@
     {
       "name": "volcengine-database",
       "source": "./plugins/volcengine-database",
-      "description": "Build and operate database-backed applications on Volcengine managed database platforms."
+      "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI."
     },
     {
       "name": "volcengine-containers-middleware",
