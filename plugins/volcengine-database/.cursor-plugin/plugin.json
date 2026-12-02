@@ -2,7 +2,7 @@
   "name": "volcengine-database",
   "displayName": "Volcengine Database",
   "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "author": {
     "name": "Volcengine Team",
     "email": "volcengine@bytedance.com"
