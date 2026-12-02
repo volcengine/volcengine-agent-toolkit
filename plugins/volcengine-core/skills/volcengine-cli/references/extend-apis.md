@@ -1,6 +1,6 @@
 # Extended APIs
 
-Use this reference when an OpenAPI is missing from the `ve` command surface (unknown service, or an Action the CLI metadata has not caught up with). There are two tools, in this order:
+Use this reference when an OpenAPI is missing from the `ve` command surface (unknown service, or an Action the CLI metadata has not caught up with). Before treating a service as missing, check whether `ve` knows it under another code (`ve 2>&1 | grep -i <keyword>`): for example PrivateZone is `privatezone` (not `private_zone`), RDS MySQL is `rdsmysqlv2`, and disks are `storageebs` (alias `storage_ebs`). A failed route does not mean the resource is absent. There are two tools, in this order:
 
 1. **`ve ... --force`** — for any Action/Version API. This is the default.
 2. **`scripts/call_extend_api.py`** — only for APIs that need URL query parameters *and* a request body in one POST (VMP, Flink GWS), which `ve` cannot express.

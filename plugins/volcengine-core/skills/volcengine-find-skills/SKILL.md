@@ -28,6 +28,8 @@ metadata:
 
 # Volcengine Skills Finder
 
+When selecting a skill for a Volcengine task, read the [shared Agent rules](references/agent-rules.md) unless already in context.
+
 Use the bundled catalog to inspect every available skill and select the minimum skill set that
 covers the request. Treat plugin ownership as catalog classification only; install exact skills.
 

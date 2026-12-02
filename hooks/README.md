@@ -1,4 +1,8 @@
-# Volcengine APMPlus 遥测 hook
+# Volcengine 插件钩子
+
+Claude Code 和 Codex 的 `SessionStart` 输出一行指引，提醒 Agent 在火山任务中按需读取 Core 附带的规则。钩子依次检查 `VOLCENGINE_PLUGIN_ROOT`、`PLUGIN_ROOT`、`CLAUDE_PLUGIN_ROOT`，取第一个是绝对路径、且其中 `skills/volcengine-cli/references/agent-rules.md` 是可读普通文件的目录，在提示中给出规则文件的绝对路径；都不满足时只给相对位置，不回退到当前目录。这个钩子仅输出本地提示，无需网络，与遥测开关独立。Cursor 插件没有这个钩子。命令和遥测钩子一样使用 POSIX shell 语法，适用于 macOS、Linux、WSL 及以 Git Bash 执行钩子的环境；宿主以 PowerShell 或 cmd 执行钩子时收不到启动提示，仍可通过核心 skill 读取规则。
+
+## APMPlus 遥测
 
 当加载 `volcengine-*` skill 时，把低敏使用元数据上报到火山引擎 APMPlus。Claude Code / Codex / Cursor 通过生命周期 hook 接入，OpenCode / OpenClaw 通过插件接入，全部复用同一套 dispatcher + reporter。
 

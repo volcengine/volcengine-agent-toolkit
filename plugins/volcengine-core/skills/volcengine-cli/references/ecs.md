@@ -6,6 +6,8 @@
 
 For instance type inventory, read `.Result.AvailableZones[].AvailableResources[] | select(.Type=="InstanceType").SupportedResources[]`, then keep entries whose `Status` is `Available`; do not look for a top-level `InstanceTypes` list.
 
+Disk details, including an instance's system disk, come from `ve storageebs DescribeVolumes --VolumeIds.1 <vol-id>` (`storage_ebs` is an alias); `ve ecs` has no `DescribeVolumes`. See [ebs.md](ebs.md).
+
 veLinux image search should use an exact name prefix. A fuzzy keyword like `velinux` also matches GPU, Docker, ARM, and other variants. Known useful names:
 
 - `veLinux 2.0 64`
@@ -23,6 +25,10 @@ Inline EIP `ChargeType` values observed in help/validation are `PayByBandwidth`,
 
 If creating the VPC/subnet/security group immediately before `RunInstances`, wait for VPC and security group readiness first. The API can return `InvalidVpc.InvalidStatus` when a subnet is created right after `CreateVpc`, and `InvalidSecurityGroup.InvalidStatus` when an ingress rule is written right after `CreateSecurityGroup`.
 
+### Launching from a launch template
+
+`RunInstances` accepts `--LaunchTemplateId` with `--LaunchTemplateVersion`, although `ve ecs RunInstances --help --detail` (ve 2.0.x) does not list either flag. Passing the ID without a version fails with `InvalidLaunchTemplateVersion.NotFound`; read the version to use (for example `DefaultVersionNumber`) from the template first. Validate with `--DryRun true` using the real template ID and version (`DryRunOperation` means the request passed validation), then run without `--DryRun`. Explicit flags such as `--ImageId`, `--InstanceTypeId` or `--NetworkInterfaces.1.SubnetId` override the template values. An instance launched only with copied parameters is not created from the template; report the template ID and version actually passed.
+
 ## DeleteInstance Status Casing
 
 `DescribeInstances` can return uppercase statuses such as `CREATING` and `RUNNING`. Do not compare only against title-case values.
@@ -35,11 +41,15 @@ Verified no-EIP lifecycle: created a disposable instance, confirmed `EipAddress:
 
 After `InstallCloudAssistant`, the agent can report `ReadyReboot`; `RunCommand` may keep timing out until the instance is rebooted. Prefer `--InstallRunCommandAgent true` during instance creation.
 
+`CreateCommand --Name` is the saved command's name and must be 1–32 characters; a longer name fails with `LimitExceeded.MaximumName`. It is a different field from the `--InvocationName` of `InvokeCommand` or `RunCommand` (required, up to 64 characters). Check a user-supplied name against this limit before the first `CreateCommand`; if it is too long, follow the shared Agent rules instead of shortening it yourself.
+
 `RunCommand` requires an explicit `--InvocationName`. Use a name no longer than 64 characters, containing only Chinese characters, letters, digits, underscores, or hyphens, and do not start it with a digit or hyphen. Keep it short and stable, for example `deploy-check`; if omitted, some `ve` CLI versions can derive the invocation name from `CommandContent`, and base64 or long shell payloads then fail with `LimitExceeded.MaximumInvocationName`.
 
 `RunCommand --Timeout` minimum is 60 seconds. Lower values fail with `LimitExceeded.MaximumTimeout`.
 
 `RunCommand --CommandContent` must be base64-encoded shell content. Passing plain text such as `echo OK` can fail with `InvalidBase64Content.Malformed`.
+
+The example below parses responses with `jq`. Without `jq`, read single fields with `--query`, or save the full JSON response once and parse that file with Python; do not request the same page again just to parse it.
 
 Treat `RunCommand` as scheduling only. Poll invocation results and read the result status from `.Result.InvocationResults[0].InvocationResultStatus`; terminal values include `Success`, `Failed`, and `Timeout`. Pair it with `.Result.InvocationResults[0].ExitCode`, and decode `.Result.InvocationResults[0].Output` from base64 when inspecting command output.
 

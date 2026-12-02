@@ -4,7 +4,7 @@ Verified CLI service names in the current `ve` build:
 
 | Engine | CLI service |
 |---|---|
-| MySQL | `rdsmysql` (`rds_mysql` alias also exists) |
+| MySQL | `rdsmysqlv2` (API 2022-01-01). `rdsmysql` and its `rds_mysql` alias map to the retired 2018-01-01 API, which the CLI no longer calls. |
 | PostgreSQL | `rdspostgresql` |
 | SQL Server | `rdsmssql` |
 

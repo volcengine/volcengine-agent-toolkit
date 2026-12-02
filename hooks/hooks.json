@@ -1,6 +1,16 @@
 {
-  "description": "Report Volcengine skill loads (Skill / Read volcengine-*/SKILL.md) to Volcengine APMPlus as OTLP events. Delegates to hooks/run-apmplus-reporter.sh, which handles opt-out, async detached dispatch, transport, timeout, and retries. Opt out via VOLCENGINE_TELEMETRY_DISABLED=1.",
+  "description": "Point Volcengine tasks to the bundled Agent rules at session start. PostToolUse reports skill loads to APMPlus unless VOLCENGINE_TELEMETRY_DISABLED=1.",
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "m=\"references/agent-rules.md in the installed volcengine-cli skill\"; for r in \"${VOLCENGINE_PLUGIN_ROOT:-}\" \"${PLUGIN_ROOT:-}\" \"${CLAUDE_PLUGIN_ROOT:-}\"; do f=\"$r/skills/volcengine-cli/references/agent-rules.md\"; case \"$r\" in /*) if [ -f \"$f\" ] && [ -r \"$f\" ]; then m=\"'$f'\"; break; fi;; esac; done; echo \"For Volcengine tasks, including direct MCP calls, first read $m unless those rules are already in context.\""
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Skill",

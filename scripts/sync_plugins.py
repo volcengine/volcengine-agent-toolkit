@@ -46,6 +46,14 @@ NAME_RE = re.compile(r"^volcengine-[a-z0-9]+(?:-[a-z0-9]+)*$")
 CORE_PLUGIN = "volcengine-core"
 GENERATED_MARKER_KEY = "x-generated"
 GENERATED_FROM_KEY = "x-generated-from"
+# Core skills that bundle the shared Agent rules and link them from SKILL.md.
+RULE_SKILLS = (
+    "volcengine-cli",
+    "volcengine-find-skills",
+    "volcengine-knowledge-search",
+    "volcengine-troubleshooting",
+)
+RULES_LINK = "](references/agent-rules.md)"
 
 
 def json_text(value: Any) -> str:
@@ -433,12 +441,29 @@ def file_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
+# Importing a skill script (a unit test, a local run) leaves interpreter caches
+# next to it. They are not skill content, so they are neither copied nor compared.
+BYTECODE_CACHE_DIR = "__pycache__"
+BYTECODE_SUFFIXES = (".pyc", ".pyo")
+IGNORE_BYTECODE = shutil.ignore_patterns(BYTECODE_CACHE_DIR, "*.pyc", "*.pyo")
+
+
+def skill_tree_paths(root: Path) -> list[Path]:
+    """Every path under root except interpreter bytecode caches."""
+    return [
+        path
+        for path in sorted(root.rglob("*"))
+        if BYTECODE_CACHE_DIR not in path.relative_to(root).parts
+        and path.suffix not in BYTECODE_SUFFIXES
+    ]
+
+
 def tree_hashes(root: Path) -> dict[str, str]:
     if not root.is_dir():
         return {}
     return {
         path.relative_to(root).as_posix(): file_hash(path)
-        for path in sorted(root.rglob("*"))
+        for path in skill_tree_paths(root)
         if path.is_file()
     }
 
@@ -555,7 +580,7 @@ def generated_copy_hashes(source_root: Path, source_skill_path: str) -> dict[str
     """Hashes of a generated skill tree: byte-identical to the authoritative
     source except SKILL.md, whose front matter carries the source markers."""
     hashes: dict[str, str] = {}
-    for path in sorted(source_root.rglob("*")):
+    for path in skill_tree_paths(source_root):
         if not path.is_file():
             continue
         relative = path.relative_to(source_root).as_posix()
@@ -577,6 +602,16 @@ def assert_source_unmarked(source_skill_md: Path) -> None:
             "authoritative SKILL.md must not carry generated markers: "
             f"{source_skill_md.relative_to(REPO_ROOT)}"
         )
+def sync_copy(source: Path, target: Path, check: bool, mismatches: list[str]) -> None:
+    ensure_safe_output(target)
+    if check:
+        if not target.is_file() or file_hash(source) != file_hash(target):
+            mismatches.append(
+                f"{target.relative_to(REPO_ROOT)} is not synced from {source.relative_to(REPO_ROOT)}"
+            )
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
 
 
 def sync_core_skill_tree(
@@ -586,6 +621,28 @@ def sync_core_skill_tree(
     plugin_root = safe_plugin_root(CORE_PLUGIN)
     destination = plugin_root / "skills"
     expected_names = [skill["name"] for skill in plugin["skills"]]
+    # These skills also ship on their own through the skills CLI and the ve bundle.
+    rules = REPO_ROOT / "rules" / "volcengine-agent-rules.md"
+    unknown = set(RULE_SKILLS) - set(expected_names)
+    if unknown:
+        raise ValueError(f"RULE_SKILLS are not core skills: {sorted(unknown)}")
+    for skill in plugin["skills"]:
+        skill_root = REPO_ROOT / skill["path"]
+        references = skill_root / "references"
+        if references.is_symlink():
+            raise ValueError(f"skill references must not be a symlink: {references}")
+        bundled = skill["name"] in RULE_SKILLS
+        linked = RULES_LINK in (skill_root / "SKILL.md").read_text(encoding="utf-8")
+        if linked != bundled:
+            mismatches.append(
+                f"{skill['path']}/SKILL.md must {'' if bundled else 'not '}link references/agent-rules.md"
+            )
+        if bundled:
+            sync_copy(rules, references / "agent-rules.md", check, mismatches)
+        elif (references / "agent-rules.md").exists():
+            mismatches.append(
+                f"{skill['path']}/references/agent-rules.md is stale; only RULE_SKILLS bundle the rules"
+            )
     if check:
         actual_names = (
             sorted(path.name for path in destination.iterdir() if path.is_dir())
@@ -633,7 +690,7 @@ def sync_core_skill_tree(
                 or target.name != skill["name"]
             ):
                 raise ValueError(f"unsafe skill destination: {target}")
-            shutil.copytree(source, target)
+            shutil.copytree(source, target, ignore=IGNORE_BYTECODE)
             skill_md = target / "SKILL.md"
             skill_md.write_text(
                 inject_generated_marker(
@@ -654,16 +711,7 @@ def sync_core_support(check: bool, mismatches: list[str]) -> None:
     }
     expected_files["assets/logo.svg"] = REPO_ROOT / "docs" / "logo.svg"
     for relative, source in expected_files.items():
-        target = core_root / relative
-        if check:
-            if not target.is_file() or file_hash(source) != file_hash(target):
-                mismatches.append(
-                    f"{target.relative_to(REPO_ROOT)} is not synced from {source.relative_to(REPO_ROOT)}"
-                )
-        else:
-            ensure_safe_output(target)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
+        sync_copy(source, core_root / relative, check, mismatches)
 
 
 def specialized_skill_path(plugin_name: str, skill_name: str) -> Path:
@@ -736,12 +784,12 @@ def sync_specialized_skill_tree(
         } | {
             (relative / path.relative_to(source)).as_posix()
             for relative, source in sources.items()
-            for path in source.rglob("*")
+            for path in skill_tree_paths(source)
             if path.is_dir()
         }
         actual_dirs = {
             path.relative_to(destination).as_posix()
-            for path in destination.rglob("*")
+            for path in skill_tree_paths(destination)
             if path.is_dir()
         }
         if actual_dirs != expected_dirs:
@@ -753,7 +801,7 @@ def sync_specialized_skill_tree(
         temporary.mkdir()
         for relative, source in sources.items():
             target_tree = temporary / relative
-            shutil.copytree(source, target_tree)
+            shutil.copytree(source, target_tree, ignore=IGNORE_BYTECODE)
             skill_md = target_tree / "SKILL.md"
             skill_md.write_text(
                 inject_generated_marker(

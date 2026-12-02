@@ -17,6 +17,11 @@ RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
 SPEC = importlib.util.spec_from_file_location("build_release_bundle", BUILD_SCRIPT)
 BUILD_MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BUILD_MODULE)
+SYNC_SPEC = importlib.util.spec_from_file_location(
+    "sync_plugins", REPO_ROOT / "scripts" / "sync_plugins.py"
+)
+SYNC_MODULE = importlib.util.module_from_spec(SYNC_SPEC)
+SYNC_SPEC.loader.exec_module(SYNC_MODULE)
 
 
 class BuildReleaseBundleTests(unittest.TestCase):
@@ -78,8 +83,16 @@ class BuildReleaseBundleTests(unittest.TestCase):
                 names = archive.namelist()
                 roots = {name.split("/", 1)[0] for name in names}
                 self.assertEqual(roots, core_skills)
+                rules = (REPO_ROOT / "rules/volcengine-agent-rules.md").read_bytes()
                 for skill in core_skills:
-                    self.assertIn("%s/SKILL.md" % skill, names)
+                    entry = archive.read("%s/SKILL.md" % skill)
+                    rules_entry = "%s/references/agent-rules.md" % skill
+                    if skill in SYNC_MODULE.RULE_SKILLS:
+                        self.assertIn(b"](references/agent-rules.md)", entry)
+                        self.assertEqual(archive.read(rules_entry), rules)
+                    else:
+                        self.assertNotIn(b"](references/agent-rules.md)", entry)
+                        self.assertNotIn(rules_entry, names)
 
     def test_builds_deterministic_toolkit_package_and_manifest(self):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
