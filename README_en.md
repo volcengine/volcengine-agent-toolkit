@@ -37,6 +37,7 @@ For `ve arkcli ...`, `ve` translates the caller metadata. The Agent does not dup
 | `volcengine-security` | Security | `volcengine-compliance`, `volcengine-cloud-trail` | No |
 | `volcengine-identity-access-control` | Identity and Access Control | `volcengine-landing-zone` | No |
 | `volcengine-service-support` | Service Support | `volcengine-force-conference`, `volcengine-sale`, `volcengine-prepare`, `volcengine-deploy`, `volcengine-iac`, `volcengine-api`, `volcengine-sdk-generator` | No |
+| `volcengine-network` | Network | `volcengine-nat-gateway` | No |
 <!-- END GENERATED: plugin-catalog -->
 
 The core marketplace entry uses `INSTALLED_BY_DEFAULT`; all optional plugins use `AVAILABLE`.
@@ -73,6 +74,7 @@ are maintained in their plugins; the sync script generates the copies.
 | [`volcengine-iac`](./plugins/volcengine-service-support/skills/volcengine-iac/SKILL.md) | `volcengine-service-support` | Manage Volcengine infrastructure with Terraform and infrastructure as code. |
 | [`volcengine-api`](./plugins/volcengine-service-support/skills/volcengine-api/SKILL.md) | `volcengine-service-support` | Query Volcengine API specifications, parameters, errors, and response structures. |
 | [`volcengine-sdk-generator`](./plugins/volcengine-service-support/skills/volcengine-sdk-generator/SKILL.md) | `volcengine-service-support` | Generate accurate, runnable Volcengine SDK examples in supported languages. |
+| [`volcengine-nat-gateway`](./plugins/volcengine-network/skills/volcengine-nat-gateway/SKILL.md) | `volcengine-network` | Diagnose and operate public and private NAT gateways with scope-aware configuration and evidence checks. |
 <!-- END GENERATED: skill-catalog -->
 
 ## Default Installation

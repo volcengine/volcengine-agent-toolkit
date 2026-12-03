@@ -47,6 +47,11 @@
       "name": "volcengine-service-support",
       "source": "./plugins/volcengine-service-support",
       "description": "Support FORCE conference attendance, route product transactions (purchase, price enquiry, unsubscribe), prepare and deploy applications, manage infrastructure as code, explore OpenAPI specifications, and generate runnable SDK examples."
+    },
+    {
+      "name": "volcengine-network",
+      "source": "./plugins/volcengine-network",
+      "description": "Operate and troubleshoot Volcengine networking products using product-specific workflows."
     }
   ]
 }

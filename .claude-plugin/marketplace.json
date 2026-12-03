@@ -263,6 +263,30 @@
         "volcengine-sdk-generator"
       ],
       "category": "service-support"
+    },
+    {
+      "name": "volcengine-network",
+      "source": "./plugins/volcengine-network",
+      "description": "Operate and troubleshoot Volcengine networking products using product-specific workflows.",
+      "version": "1.8.0",
+      "author": {
+        "name": "Volcengine Team"
+      },
+      "homepage": "https://github.com/volcengine/volcengine-agent-toolkit",
+      "repository": "https://github.com/volcengine/volcengine-agent-toolkit",
+      "license": "MIT",
+      "keywords": [
+        "volcengine",
+        "cloud",
+        "network",
+        "网络",
+        "nat",
+        "nat gateway",
+        "公网NAT",
+        "私网NAT",
+        "volcengine-nat-gateway"
+      ],
+      "category": "network"
     }
   ]
 }
