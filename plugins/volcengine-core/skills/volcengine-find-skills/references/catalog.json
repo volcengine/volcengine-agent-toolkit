@@ -370,10 +370,11 @@
       "default": false,
       "description": "Operate and troubleshoot Volcengine networking products using product-specific workflows.",
       "short_description": "Operate and troubleshoot Volcengine networking",
-      "keywords": ["network", "网络", "nat", "nat gateway", "公网NAT", "私网NAT"],
+      "keywords": ["network", "网络", "nat", "nat gateway", "公网NAT", "私网NAT", "nlb", "network load balancer", "网络型负载均衡"],
       "default_prompts": [
         "Diagnose a Volcengine NAT gateway connectivity issue.",
-        "Review NAT gateway SNAT and DNAT configuration."
+        "Review NAT gateway SNAT and DNAT configuration.",
+        "Find which cloud service manages this NLB and diagnose its unhealthy backends."
       ],
       "skills": [
         {
@@ -382,6 +383,13 @@
           "summary": "Diagnose and operate public and private NAT gateways with scope-aware configuration and evidence checks.",
           "summary_zh": "排查和运维公网、私网 NAT 网关，结合配置与证据核查 SNAT、DNAT、路由、模式和配额。",
           "keywords": ["nat", "nat gateway", "公网NAT", "私网NAT", "snat", "dnat", "路由", "网关排障"]
+        },
+        {
+          "name": "volcengine-nlb-operations",
+          "path": "plugins/volcengine-network/skills/volcengine-nlb-operations",
+          "summary": "Identify managed NLB resources, diagnose backend health and VIP reachability, configure TCP allowlists, and inspect TLS certificate metadata and security policies.",
+          "summary_zh": "识别 NLB 托管归属与资源 ID，排查后端健康检查和 VIP 连通性，指导 TCP 白名单配置，查询 TLS 证书元数据与安全策略。",
+          "keywords": ["nlb", "network load balancer", "网络型负载均衡", "托管实例", "健康检查", "health check", "安全组", "白名单", "vip", "icmp", "证书到期", "TLS 安全策略", "资源 ID", "nlb-", "lsn-", "rsp-", "secp-", "tls_cipher_policy_"]
         }
       ]
     }
