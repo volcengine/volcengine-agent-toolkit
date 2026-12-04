@@ -372,11 +372,18 @@
       "short_description": "Operate and troubleshoot Volcengine networking",
       "keywords": ["network", "网络", "nat", "nat gateway", "公网NAT", "私网NAT", "nlb", "network load balancer", "网络型负载均衡"],
       "default_prompts": [
-        "Diagnose a Volcengine NAT gateway connectivity issue.",
-        "Review NAT gateway SNAT and DNAT configuration.",
-        "Find which cloud service manages this NLB and diagnose its unhealthy backends."
+        "Diagnose a Volcengine NAT gateway connectivity issue and review its SNAT and DNAT configuration.",
+        "Find which cloud service manages this NLB and diagnose its unhealthy backends.",
+        "Analyze IPv4 reachability between two cloud resources with Network Advisor."
       ],
       "skills": [
+        {
+          "name": "volcengine-na-diagnose",
+          "path": "plugins/volcengine-network/skills/volcengine-na-diagnose",
+          "summary": "Diagnose network instances, analyze IPv4 reachability, and read diagnostic reports with Network Advisor.",
+          "summary_zh": "使用网络智能中心（NA）诊断网络实例、分析 IPv4 路径可达性并解读报告。",
+          "keywords": ["network advisor", "instance diagnosis", "path analysis", "reachability", "网络智能中心", "网络诊断", "实例诊断", "路径分析", "云网络不通", "可达性"]
+        },
         {
           "name": "volcengine-nat-gateway",
           "path": "plugins/volcengine-network/skills/volcengine-nat-gateway",

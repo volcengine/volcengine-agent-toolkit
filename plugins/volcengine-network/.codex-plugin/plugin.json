@@ -22,6 +22,7 @@
     "nlb",
     "network load balancer",
     "网络型负载均衡",
+    "volcengine-na-diagnose",
     "volcengine-nat-gateway",
     "volcengine-nlb-operations",
     "volcengine-vpc-quota-capacity",
@@ -40,9 +41,9 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Diagnose a Volcengine NAT gateway connectivity issue.",
-      "Review NAT gateway SNAT and DNAT configuration.",
-      "Find which cloud service manages this NLB and diagnose its unhealthy backends."
+      "Diagnose a Volcengine NAT gateway connectivity issue and review its SNAT and DNAT configuration.",
+      "Find which cloud service manages this NLB and diagnose its unhealthy backends.",
+      "Analyze IPv4 reachability between two cloud resources with Network Advisor."
     ],
     "websiteURL": "https://github.com/volcengine/volcengine-agent-toolkit",
     "privacyPolicyURL": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",

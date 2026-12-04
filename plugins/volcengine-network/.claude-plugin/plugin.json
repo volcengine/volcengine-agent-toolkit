@@ -20,6 +20,7 @@
     "nlb",
     "network load balancer",
     "网络型负载均衡",
+    "volcengine-na-diagnose",
     "volcengine-nat-gateway",
     "volcengine-nlb-operations",
     "volcengine-vpc-quota-capacity",
