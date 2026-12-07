@@ -100,10 +100,14 @@ def skill_files(skill_dir):
 
 
 def content_digest(skill_dir, files):
+    # Must match volcengine-cli digestFiles: order by the relative POSIX path
+    # *string* (Go sort.Strings), not by path components as sorted(Path) does.
+    # The two differ when a file and a directory share a prefix, e.g.
+    # "contracts.json" vs "contracts/base.py".
+    entries = sorted((path.relative_to(skill_dir).as_posix(), path) for path in files)
     digest = hashlib.sha256()
-    for path in files:
-        relative = path.relative_to(skill_dir).as_posix().encode("utf-8")
-        digest.update(relative)
+    for relative, path in entries:
+        digest.update(relative.encode("utf-8"))
         digest.update(b"\0")
         digest.update(path.read_bytes())
         digest.update(b"\0")
