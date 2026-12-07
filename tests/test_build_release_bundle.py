@@ -182,6 +182,23 @@ class BuildReleaseBundleTests(unittest.TestCase):
                 BUILD_MODULE.content_digest(clean, BUILD_MODULE.skill_files(clean)),
             )
 
+    def test_content_digest_sorts_by_relative_posix_path_string(self):
+        # Cross-language contract with volcengine-cli digestFiles (Go sort.Strings):
+        # "a.b" sorts before "a/file.txt" because '.' (0x2E) < '/' (0x2F).
+        # Python's sorted(Path) compares path components and orders them the
+        # other way, which broke `ve skills update` for v1.5.0-v1.9.0
+        # (volcengine-agent-toolkit issue #8).
+        with tempfile.TemporaryDirectory() as root:
+            skill_dir = Path(root) / "volcengine-cli"
+            (skill_dir / "a").mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_bytes(b"# test\n")
+            (skill_dir / "a.b").write_bytes(b"dot\n")
+            (skill_dir / "a" / "file.txt").write_bytes(b"nested\n")
+            self.assertEqual(
+                BUILD_MODULE.content_digest(skill_dir, BUILD_MODULE.skill_files(skill_dir)),
+                "36ce2ad05ac49ac754547dbcd6d576b90f81f4ad901db60d552c5d505312066b",
+            )
+
     def test_toolkit_paths_must_be_valid_on_every_supported_os(self):
         BUILD_MODULE.validate_portable_paths(
             [".agents/plugins/marketplace.json", "plugins/a/skills/b/SKILL.md"]
