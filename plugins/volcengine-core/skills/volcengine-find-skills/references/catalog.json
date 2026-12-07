@@ -208,7 +208,7 @@
       "default": false,
       "description": "Build and operate database-backed applications and long-term memory on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
       "short_description": "Operate Volcengine databases, Context Search, and memory",
-      "keywords": ["数据库", "database", "postgresql", "supabase", "aidap", "baas", "mysql", "rds", "rds mysql", "mem0", "memory", "记忆库", "长期记忆"],
+      "keywords": ["数据库", "database", "postgresql", "supabase", "aidap", "baas", "mysql", "rds", "rds mysql", "mem0", "memory", "记忆库", "长期记忆", "redis", "缓存"],
       "default_prompts": ["Create and configure a Volcengine Supabase workspace.", "Manage a Volcengine Mem0 project and its scoped memories."],
       "skills": [
         {
@@ -224,6 +224,13 @@
           "summary": "Operate Volcengine RDS MySQL with ve: inventory, backups and binlog, PITR, SSL/TDE, parameter prechecks, resizing, billing, and DBW slow logs, audit, and tickets.",
           "summary_zh": "使用 ve 管理火山引擎 RDS MySQL：实例、节点、终端、白名单与账号盘点，备份与 binlog、PITR、SSL/TDE、参数预检、选型变配、计费核查及 DBW 慢日志、审计与工单。",
           "keywords": ["rds mysql", "rdsmysql", "mysql", "数据库", "实例", "备份", "binlog", "pitr", "白名单", "慢日志", "审计", "变配", "dbw"]
+        },
+        {
+          "name": "volcengine-redis",
+          "path": "plugins/volcengine-database/skills/volcengine-redis",
+          "summary": "Inspect managed Redis, diagnose incidents with public metrics and logs, audit drift, and plan or execute authorized changes.",
+          "summary_zh": "查询与巡检托管 Redis，结合云监控、慢日志、大热 Key 和操作审计诊断，核验漂移并执行已授权变更。",
+          "keywords": ["redis", "缓存", "cache", "白名单", "备份恢复", "分片", "热key", "慢日志", "云监控", "操作审计", "巡检", "诊断", "大key", "变配"]
         },
         {
           "name": "volcengine-context-search",
