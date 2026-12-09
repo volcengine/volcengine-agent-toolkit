@@ -6,7 +6,41 @@ description: >-
   围绕火山引擎对象存储 tosutil 生成与校验命令、规划桶/对象操作并诊断错误；当用户提到
   tosutil、TOS 桶对象管理、批量上传下载或相关排障时调用。
 license: MIT
+version: 1.1.0
+user-invocable: true
+allowed-tools: Bash, Read, Write
 metadata:
+  openclaw:
+    requires:
+      bins:
+        - ve
+        - python3
+    install:
+      - kind: node
+        package: "@volcengine/cli"
+        bins: [ve]
+    envVars:
+      - name: VOLCENGINE_ACCESS_KEY
+        required: false
+        description: AccessKey for AK/SK or STS auth path
+      - name: VOLCENGINE_SECRET_KEY
+        required: false
+        description: SecretKey for AK/SK or STS auth path
+      - name: VOLCENGINE_SESSION_TOKEN
+        required: false
+        description: Optional STS session token for temporary credentials
+      - name: VOLCENGINE_REGION
+        required: false
+        description: Default Volcengine region (defaults to cn-beijing)
+      - name: VE_CALLER_TYPE
+        required: false
+        description: Set by the Agent for every ve invocation; must be ai_agent
+      - name: VE_CALLER_NAME
+        required: false
+        description: The Agent product name, written by the Agent itself
+      - name: VE_SKILL_NAME
+        required: false
+        description: Resolved from the active skill frontmatter name
   x-generated-from: plugins/volcengine-storage/skills/volcengine-tosutil/SKILL.md
   x-generated: "true"
 ---
@@ -14,6 +48,35 @@ metadata:
 # 火山引擎 tosutil Skill
 
 这个 Skill 面向火山引擎对象存储 TOS 的 `tosutil` 命令行工具，负责把用户意图转换成安全、可执行、可校验的 `tosutil` 操作流程。
+
+## 凭据安全（最高优先级）
+
+- **严禁打印或读取环境变量与本地凭据文件**：禁止运行 `env`、`printenv`、`set`、`export -p`、`echo $VOLCENGINE_*`，禁止读取 `~/.tosutilconfig`、`~/.volcengine/config.json` 或任何本地凭据/YAML 文件，也禁止使用 `sed`/`grep`/`awk` 自行截取或脱敏凭据。
+- **严禁对携带签名的请求启用 `-v` / `--verbose`**：`tosutil` 原生二进制和 `curl -v` 不会自动脱敏签名头与临时令牌；排障时仅检查 HTTP 状态码与 `x-tos-request-id`，绝不输出 `Authorization`、`X-Tos-Security-Token` 等请求头。
+- **从环境变量无明文初始化配置**（有 `ve` 时优先 `ve tosutil`，独立安装时可直接用 `tosutil`；仅传变量引用、丢弃回显；永久 AK/SK 未设 `VOLCENGINE_SESSION_TOKEN` 时自动省略 `-t`，初始化后仅用 `ls` 验证连通性）：
+  ```bash
+  VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="volcengine-tosutil" \
+    ve tosutil config -i "$VOLCENGINE_ACCESS_KEY" -k "$VOLCENGINE_SECRET_KEY" \
+    ${VOLCENGINE_SESSION_TOKEN:+-t} ${VOLCENGINE_SESSION_TOKEN:+"$VOLCENGINE_SESSION_TOKEN"} \
+    -e "tos-${VOLCENGINE_REGION:-cn-beijing}.volces.com" -re "${VOLCENGINE_REGION:-cn-beijing}" >/dev/null
+  ```
+- **使用 Python `tos` SDK 时直接读取环境变量**，严禁把密钥写入临时文件或打印到终端：
+  ```python
+  import os, tos
+  client = tos.TosClientV2(
+      os.environ["VOLCENGINE_ACCESS_KEY"],
+      os.environ["VOLCENGINE_SECRET_KEY"],
+      f"tos-{os.environ.get('VOLCENGINE_REGION', 'cn-beijing')}.volces.com",
+      os.environ.get("VOLCENGINE_REGION", "cn-beijing"),
+      security_token=os.environ.get("VOLCENGINE_SESSION_TOKEN") or None,
+  )
+  ```
+
+## 常见核验要点
+
+- **产品规则以官方文档正文为准**：涉及计费粒度与最短保存期、配额限流、生命周期/跨区域复制（CRR）/归档恢复/默认加密/分层桶（HNS）等功能边界时，先通过 `volcengine-knowledge-search` 核对官方文档正文，勿直接套用 S3 习惯、单语言 SDK 说明或凭记忆补充断言。
+- **分片、版本与原始结构实查**：排查未合并分片时，对每个 `UploadId` 调用 `ListParts` 核实实际占用与空任务，不按总大小均摊估算；统计版本空间时严格区分当前版本、非当前历史版本与 DeleteMarker；读取桶标签、CORS 或策略时先核对原始 JSON/XML 字段结构，准确区分字段缺失与非规范/占位值；精确桶名不存在时列出 `ListBuckets` 返回的全部相关候选桶与地域供用户确认。
+- **忠实汇报执行路径与状态码**：若同桶同键直接复制受限而改用临时对象中转，如实说明两步复制与清理过程，不表述为同键原地复制；不把返回 `403` 的探测表述为成功验证，CLI 未返回具体 HTTP 状态码时不自行补写；只读盘点或评估任务严禁触碰或修改既有历史对象。
 
 ## 目标一句话
 
@@ -28,7 +91,7 @@ metadata:
 
 - 默认只生成命令预览，不执行（需要显式 `--run` 才会执行）。
 - 破坏性命令（例如 `rm`）默认不执行：必须显式 `--yes`（或 legacy 模式下 `--assume-yes`）才会真正运行。
-- 输出默认脱敏：不会回显 AK/SK/Token。
+- 注意：`tosutil` 原生二进制与调试模式（如 `-v`）不会自动脱敏签名头与临时令牌，请严格遵守顶部「凭据安全」规范。
 
 ## 何时使用
 
@@ -108,27 +171,31 @@ wget https://m645b3e1bb36e-mrap.mrap.accesspoint.tos-global.volces.com/windows/t
 
 ### 安装后校验
 
-如果已加入 `PATH`：
+已安装 `ve` CLI 时（推荐，自动托管拉起 `tosutil`，无需单独配置 `PATH`）：
+
+```bash
+ve tosutil version
+ve tosutil ls
+```
+
+使用独立 `tosutil` 二进制且已加入 `PATH`：
 
 ```bash
 tosutil version
-tosutil config
 tosutil ls
 ```
 
-如果未加入 `PATH`：
+使用独立 `tosutil` 二进制且未加入 `PATH`：
 
 ```bash
 /absolute/path/to/tosutil version
-/absolute/path/to/tosutil config
 /absolute/path/to/tosutil ls
 ```
 
 结合本 Skill 的建议：
 
 - 先用 `version` 验证二进制是否可执行
-- 再用 `config` 确认配置文件路径
-- 最后用 `ls` 验证凭证、地域和网络连通性
+- 不运行无参 `config` 或读取 `~/.tosutilconfig`，直接用 `ls` 验证凭证、地域和网络连通性
 
 如果 `tosutil` 已加入 `PATH`，可这样调用本 Skill（路径相对 skill 根目录）：
 
@@ -172,12 +239,11 @@ python3 scripts/main.py \
 
 ### 2. 预检查
 
-执行或建议以下检查：
+执行或建议以下检查（有 `ve` 时用 `ve tosutil`，独立安装时直接用 `tosutil`）：
 
 ```bash
-tosutil version
-tosutil config
-tosutil ls
+ve tosutil version
+ve tosutil ls
 ```
 
 检查重点：
@@ -225,18 +291,16 @@ tosutil ls
 
 ### 初始化配置
 
-永久密钥（推荐）：
+从进程环境变量初始化（有 `ve` 时优先 `ve tosutil`，独立安装时可直接用 `tosutil`；永久 AK/SK 未设 `VOLCENGINE_SESSION_TOKEN` 时自动省略 `-t`，临时 STS 自动附带 `-t`，严禁展开明文）：
 
 ```bash
-tosutil config -i <ak> -k <sk> -e <endpoint> -re <region>
+VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="volcengine-tosutil" \
+  ve tosutil config -i "$VOLCENGINE_ACCESS_KEY" -k "$VOLCENGINE_SECRET_KEY" \
+  ${VOLCENGINE_SESSION_TOKEN:+-t} ${VOLCENGINE_SESSION_TOKEN:+"$VOLCENGINE_SESSION_TOKEN"} \
+  -e "tos-${VOLCENGINE_REGION:-cn-beijing}.volces.com" -re "${VOLCENGINE_REGION:-cn-beijing}" >/dev/null
 ```
-endpoint和region 可以参考“附录：地域及访问域名”，优先使用内网endpoint，若内网endpoint不可用则使用公网网endpoint
 
-STS：
-
-```bash
-tosutil config -i <ak> -k <sk> -t <token> -e <endpoint> -re <region>
-```
+endpoint 和 region 可参考“附录：地域及访问域名”，优先使用内网 endpoint，若内网不可用则使用公网 endpoint；初始化后仅用 `ve tosutil ls`（或 `tosutil ls`）校验连通性。
 
 匿名访问：
 
