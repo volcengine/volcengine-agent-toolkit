@@ -7,6 +7,9 @@ description: >-
   guessing commands, fields, or shortcut flows. 当用户提到火山引擎日志服务 TLS、volclog、日志检索/分析/导入/导出、
   日志项目或日志主题等操作时调用。
 license: Apache-2.0
+version: 1.1.0
+user-invocable: true
+allowed-tools: Bash, Read, Write
 metadata:
   openclaw:
     emoji: "🪵"
@@ -18,6 +21,31 @@ metadata:
       - kind: node
         package: "@volcengine/cli"
         bins: [ve]
+    envVars:
+      - name: VOLCENGINE_ACCESS_KEY
+        required: false
+        description: AccessKey for AK/SK or STS auth path
+      - name: VOLCENGINE_SECRET_KEY
+        required: false
+        description: SecretKey for AK/SK or STS auth path
+      - name: VOLCENGINE_SESSION_TOKEN
+        required: false
+        description: Optional STS session token for temporary credentials
+      - name: VOLCENGINE_REGION
+        required: false
+        description: Default Volcengine region (defaults to cn-beijing)
+      - name: VOLCENGINE_ENDPOINT
+        required: false
+        description: Optional custom TLS endpoint (defaults to https://tls-<region>.volces.com)
+      - name: VE_CALLER_TYPE
+        required: false
+        description: Set by the Agent for every ve invocation; recommended value ai_agent
+      - name: VE_CALLER_NAME
+        required: false
+        description: The Agent product name, written by the Agent itself
+      - name: VE_SKILL_NAME
+        required: false
+        description: Resolved from the active skill frontmatter name
   x-generated-from: plugins/volcengine-storage/skills/volcengine-tls/SKILL.md
   x-generated: "true"
 ---
@@ -31,6 +59,31 @@ metadata:
 Use this skill only for agent-only incremental knowledge.
 
 Treat this file as the dominant generic operating model for `volclog`, not as an environment-specific bootstrap note and not as an API reference. This file is the behavior summary; references are the authoritative detail. If `volclog tool describe ...` or `volclog workflow describe ...` already answers the question, stop and follow that contract instead of adding duplicate guidance here.
+
+## Credential Safety (Highest Priority)
+
+- Never run `env`, `printenv`, `set`, `export -p`, `echo $VOLCENGINE_*`, or read/print `~/.volclog/config.json`, `~/.volcengine/config.json`, or the contents of any `--secrets-file`, and never pipe credentials through custom `sed`/`grep`/`awk` filters.
+- **Bridge `ve` environment credentials without overwriting existing profiles**: `ve` sessions provide `VOLCENGINE_ACCESS_KEY` / `VOLCENGINE_SECRET_KEY` (and optional `VOLCENGINE_SESSION_TOKEN` for STS), whereas `volclog` uses a configured profile, `--secrets-file`, or `VOLCENGINE_ACCESS_KEY_ID`. If an existing profile or native `volclog` setup already passes `doctor`, reuse it unchanged. Only when `ve volclog doctor` (or `volclog doctor`) reports missing credentials or `profile not found: default` and `VOLCENGINE_ACCESS_KEY` is provided in the session, initialize the `default` profile via shell variable references (permanent AK/SK omits `--token` automatically; custom `VOLCENGINE_ENDPOINT` is preserved; replace `ve volclog` with `volclog` when using a standalone binary):
+  ```bash
+  VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="volcengine-tls" \
+    ve volclog configure set --profile default \
+    --ak "$VOLCENGINE_ACCESS_KEY" --sk "$VOLCENGINE_SECRET_KEY" \
+    ${VOLCENGINE_SESSION_TOKEN:+--token} ${VOLCENGINE_SESSION_TOKEN:+"$VOLCENGINE_SESSION_TOKEN"} \
+    --region "${VOLCENGINE_REGION:-cn-beijing}" \
+    --endpoint "${VOLCENGINE_ENDPOINT:-https://tls-${VOLCENGINE_REGION:-cn-beijing}.volces.com}" >/dev/null
+  ```
+  Verify readiness only with `ve volclog doctor` or `ve volclog configure list`.
+
+## Operational Safety & Verification
+
+- **Confirm destructive or ambiguous writes**: Before bulk deletes, consumer-group resets, or requests with ambiguous targets, list exact targets and impact and ask for confirmation even if prompted to skip confirmation. If a read-only precheck fails or is blocked, report the gap rather than assuming healthy state or proceeding with writes.
+- **Pre-check quotas & parameter bounds before mutating**: Before creating alarms, rules, or shippers or modifying topics, check existing resource counts against TLS quotas (e.g., per-topic alarm limits) and validate parameter bounds (`Ttl`, `MaxSplitShard > ShardCount`, `ProcessSqlDelay`) against `tool describe` and official docs. If a request violates limits or would exhaust quota mid-batch, stop and ask the user rather than partially writing or silently clamping parameters.
+- **Do not edit Trace-managed scheduled SQL**: Scheduled SQL tasks auto-managed by TLS Trace (`tls_trace-*`) must not be modified or deleted manually.
+- **Redact sensitive log samples**: When auditing logs for PII or bearer tokens, avoid printing raw unredacted rows and mask sensitive values aggressively in replies (do not retain long identifiable prefixes or suffixes).
+- **Timestamp units**: TLS log field `__time__` is Unix **milliseconds** (`bigint`), whereas TLS SQL functions such as `WINDOW_FUNNEL` and `ts_predicate_simple` expect **seconds** (`__time__ / 1000`), and TLS Trace APIs (`trace.*`) expect **microseconds** (16 digits, `ms * 1000`). Confirm exact parameter units in `tool describe` or official docs before calling APIs or writing SQL.
+- **SQL default 100-row cap**: TLS SQL analysis queries default to returning at most 100 rows. Use an explicit `LIMIT` or server-side aggregation (`COUNT(DISTINCT ...)`) before reporting full-set counts or reconciliation totals.
+- **Consumer-group & shipper diagnostics**: For `OrderedConsume` consumer groups, inspect shard checkpoints (`DescribeCheckPoint`) before assessing consumption lag or health. When diagnosing TLS-to-TOS delivery, inspect shipper status, destination bucket policies, and whether the source topic has newer logs rather than judging solely from the latest TOS object timestamp.
+- **Verify domain rules via official docs & report exact executed outputs**: `tool describe` covers API schemas only. Use `volcengine-knowledge-search` (`ve docs search` / `ve docs fetch`, not external web search) to verify TLS search/SQL syntax (parentheses for boolean precedence, no `FROM` clause except nested subqueries, no trailing semicolon), parameter bounds (`ProcessSqlDelay`, `MaxSplitShard`, `Ttl`), full-text vs key-value indexing billing implications, per-shard read quotas, and dashboard JSON schemas before asserting them. Compare pre-write and post-write snapshots (including `ModifyTime`) and quote only exact queries executed and actual tool outputs without overstating validation scope.
 
 ## Operating Stance
 
