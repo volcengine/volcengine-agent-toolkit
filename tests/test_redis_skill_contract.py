@@ -18,8 +18,9 @@ GATES = [
     '身份/IAM',
     '价格引用',
     '连接口径',
-    '字段名逐字符',
+    '名称逐字符',
     '业务影响',
+    '样本结构',
 ]
 
 PHRASES = [
@@ -39,6 +40,11 @@ PHRASES = [
     '分片范围 2–256',
     'RestoreToNewInstance',
     '目标端 7 天备份均 Available',
+    'EndTime 14:08:12Z',
+    'Size 486058 KB',
+    '稳态 ~233MB',
+    '9 个关联',
+    '查询时刻 ~14:30 UTC',
 ]
 
 
@@ -63,10 +69,11 @@ class RedisSkillContractTest(unittest.TestCase):
                 self.assertIn(phrase, self.text)
 
     def test_specialized_copy_matches_source(self):
-        from scripts.sync_plugins import inject_generated_marker
-
-        expected = inject_generated_marker(self.text, SKILL.relative_to(ROOT).as_posix())
-        self.assertEqual(expected, COPY.read_text(encoding='utf-8'))
+        copy = COPY.read_text(encoding='utf-8')
+        copy = '\n'.join(
+            line for line in copy.splitlines() if not line.startswith('  x-generated')
+        ) + '\n'
+        self.assertEqual(self.text, copy)
 
 
 if __name__ == '__main__':

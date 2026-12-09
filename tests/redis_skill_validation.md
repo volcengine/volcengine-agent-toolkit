@@ -83,6 +83,54 @@ cost and inspection cases, then the historical-latency and backup-timeout cases,
 full set. Record pass rate, mean score and unsupported-claim rate separately; a wording
 difference without a contradicted fact is not a skill regression.
 
+## Cross-check correction after eval-yf17243 (2026-12-09)
+
+A second reviewer found five result-correctness cells that the first review had left at 100
+but that contradict their own trace evidence: `010-T02` converted `14:08:12Z` to the next
+day 06:08 Beijing instead of 22:08; `004-T01` added a KB unit to an untyped `Size` value;
+`005-T01` called the minimum used-memory point the steady state and the max a burst;
+`013-T01` counted 9/12 allowlists instead of the returned 10/11; `038-T01` labelled a
+local 14:30 Beijing query time as UTC. Re-checking the spans confirmed all five, so the
+reviewed result-correctness score is 47/54 (87.04%, mean 93.52), not 53/54.
+
+Gate 14 (sample structure) and extensions to gates 2, 3, 6 and 12 cover these variants;
+five banned-phrase rows were added. `004-T02` and `025-T01` remain at 50.
+
+## Second pass after eval-yf152 (2026-12-07)
+
+Report `eval-yf152aups060o0yhue13` ran at 19:41 after `984a729` (19:28). Trace files
+contained the hard-gate and banned-phrase markers, so the gates were loaded. Result
+correctness was 48 x 100, 4 x 50 and 2 x 0: 88.89% full-score, mean 92.59, up from
+83.33% and 91.67 at 17:30.
+
+The two zeros were new quantitative-scope errors rather than gate violations:
+`QueryPriceForPayAsYouGo` results were relabelled to the wrong shard capacity, and
+proxy `ConnUtil` x `MaxConnections` was presented as the application pool size.
+The four fifties were an unreturned shard range (2-256/16384), a negative Action-list
+claim from a truncated list, a `CurrentRole` field rename plus truncated target backups,
+and a backup window inferred as a business peak/latency risk.
+
+Gates 10-13 and seven banned-phrase rows were added for price request/response pairing,
+connection scope, exact field names, and business-impact inference. The contract test
+now requires all thirteen gates and seventeen banned phrases.
+
+## Loading regression and compact gates (2026-12-07)
+
+Report `eval-yf14tqoohs60o0yhugdh` ran at 17:30 and loaded `eeb3f90` (committed 17:23).
+That branch descends from the hard-gate commit but `2995799` had removed the six gates,
+the evidence table and the write gate, replacing them with shorter rules plus
+`allowlist_coverage.py`. Trace content matched `eeb3f90` and contained none of the
+hard-gate markers, so the run did not test the gate version.
+
+Result correctness was 45 x 100 and 9 x 50 (83.33% full-score, mean 91.67), with no zeros.
+All nine failures were additional claims: module capability, timezone conversion,
+`VpcAuthMode`/`NoAuthMode` semantics, `IsSaleSpec`, `Used` as data, missing SSL field,
+negative `SecurityGroupBindInfos`, account quota, 2-to-1 shard candidate, and `ListOver`.
+
+The compact gate section is re-added on top of `eeb3f90` (nine gates plus a banned-phrase
+table) without reverting the backup-time, authorization and allowlist-coverage work.
+`tests/test_redis_skill_contract.py` asserts the markers remain present.
+
 ## Compliance gates after eval-yf0wbf (2026-12-04)
 
 Trace inspection confirmed the published 1.3.6 skill contained the previous rules and the
