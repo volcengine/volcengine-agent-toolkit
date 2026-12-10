@@ -24,13 +24,22 @@ metadata:
     envVars:
       - name: VOLCENGINE_ACCESS_KEY
         required: false
-        description: AccessKey for AK/SK or STS auth path
+        description: Session AccessKey for STS (preferred) or AK/SK fallback when no host profile or secrets file is configured
       - name: VOLCENGINE_SECRET_KEY
         required: false
-        description: SecretKey for AK/SK or STS auth path
+        description: Session SecretKey for STS (preferred) or AK/SK fallback when no host profile or secrets file is configured
       - name: VOLCENGINE_SESSION_TOKEN
         required: false
-        description: Optional STS session token for temporary credentials
+        description: STS session token for temporary credentials (recommended over long-lived AK/SK)
+      - name: VOLCENGINE_ACCESS_KEY_ID
+        required: false
+        description: Process-scoped volclog AccessKey fallback mapped from VOLCENGINE_ACCESS_KEY
+      - name: VOLCENGINE_ACCESS_KEY_SECRET
+        required: false
+        description: Process-scoped volclog SecretKey fallback mapped from VOLCENGINE_SECRET_KEY
+      - name: VOLCENGINE_TOKEN
+        required: false
+        description: Process-scoped volclog STS token fallback mapped from VOLCENGINE_SESSION_TOKEN
       - name: VOLCENGINE_REGION
         required: false
         description: Default Volcengine region (defaults to cn-beijing)
@@ -63,16 +72,22 @@ Treat this file as the dominant generic operating model for `volclog`, not as an
 ## Credential Safety (Highest Priority)
 
 - Never run `env`, `printenv`, `set`, `export -p`, `echo $VOLCENGINE_*`, or read/print `~/.volclog/config.json`, `~/.volcengine/config.json`, or the contents of any `--secrets-file`, and never pipe credentials through custom `sed`/`grep`/`awk` filters.
-- **Bridge `ve` environment credentials without overwriting existing profiles**: `ve` sessions provide `VOLCENGINE_ACCESS_KEY` / `VOLCENGINE_SECRET_KEY` (and optional `VOLCENGINE_SESSION_TOKEN` for STS), whereas `volclog` uses a configured profile, `--secrets-file`, or `VOLCENGINE_ACCESS_KEY_ID`. If an existing profile or native `volclog` setup already passes `doctor`, reuse it unchanged. Only when `ve volclog doctor` (or `volclog doctor`) reports missing credentials or `profile not found: default` and `VOLCENGINE_ACCESS_KEY` is provided in the session, initialize the `default` profile via shell variable references (permanent AK/SK omits `--token` automatically; custom `VOLCENGINE_ENDPOINT` is preserved; replace `ve volclog` with `volclog` when using a standalone binary):
-  ```bash
-  VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="volcengine-tls" \
-    ve volclog configure set --profile default \
-    --ak "$VOLCENGINE_ACCESS_KEY" --sk "$VOLCENGINE_SECRET_KEY" \
-    ${VOLCENGINE_SESSION_TOKEN:+--token} ${VOLCENGINE_SESSION_TOKEN:+"$VOLCENGINE_SESSION_TOKEN"} \
-    --region "${VOLCENGINE_REGION:-cn-beijing}" \
-    --endpoint "${VOLCENGINE_ENDPOINT:-https://tls-${VOLCENGINE_REGION:-cn-beijing}.volces.com}" >/dev/null
-  ```
-  Verify readiness only with `ve volclog doctor` or `ve volclog configure list`.
+- **Keep credentials off disk — prefer host profile / `--secrets-file`, use process-scoped env mapping only as fallback**:
+  1. Follow [references/best-practices.md](references/best-practices.md) ("Profile And Credential Selection"): keep long-lived credentials on the host and prefer an existing local profile (`--profile` / active profile) or one-shot `--secrets-file` / `context.secrets_file`. **Never** run `ve volclog configure set` to write session or STS credentials into `~/.volclog/config.json`.
+  2. Only when `ve volclog doctor` (or `volclog doctor`) reports missing credentials (`credentials.present: false`) and the session injects `ve` environment variables, map them **purely in-process** per command (zero disk write, zero CLI argv exposure; replace `ve volclog` with `volclog` for a standalone binary):
+     - `VOLCENGINE_ACCESS_KEY` -> `VOLCENGINE_ACCESS_KEY_ID`
+     - `VOLCENGINE_SECRET_KEY` -> `VOLCENGINE_ACCESS_KEY_SECRET`
+     - `VOLCENGINE_SESSION_TOKEN` -> `VOLCENGINE_TOKEN` (include when using temporary STS credentials; omit for permanent AK/SK)
+     - `VOLCENGINE_REGION` (default `cn-beijing`) and `VOLCENGINE_ENDPOINT` (default `https://tls-<region>.volces.com`)
+     ```bash
+     VOLCENGINE_ACCESS_KEY_ID="$VOLCENGINE_ACCESS_KEY" \
+     VOLCENGINE_ACCESS_KEY_SECRET="$VOLCENGINE_SECRET_KEY" \
+     VOLCENGINE_REGION="${VOLCENGINE_REGION:-cn-beijing}" \
+     VOLCENGINE_ENDPOINT="${VOLCENGINE_ENDPOINT:-https://tls-${VOLCENGINE_REGION:-cn-beijing}.volces.com}" \
+     VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="volcengine-tls" \
+       ve volclog doctor
+     ```
+     When temporary STS credentials are present, also prefix the command with `VOLCENGINE_TOKEN` referencing `$VOLCENGINE_SESSION_TOKEN` (in-process only, never written to `~/.volclog/config.json`). Reuse the same process-scoped env prefix on subsequent `ve volclog tool exec` / `workflow exec` / `raw` calls in that session. Because environment credentials override local profiles, do not inject them when targeting a specific host profile or `--secrets-file`. Verify readiness only with `ve volclog doctor` or `ve volclog configure list`.
 
 ## Operational Safety & Verification
 
