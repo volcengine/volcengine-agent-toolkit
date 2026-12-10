@@ -2,11 +2,10 @@
 name: volcengine-force-conference
 description: >-
   当用户询问火山引擎 FORCE 原动力大会时，提供会前、会中参会服务、会后参会总结，包括当前有效届次与论坛信息查询、个性化参会推荐、会场与展台指引、本人订阅/资格/门票查询、论坛订阅管理，以及开放后的参会总结查询。仅处理 FORCE 大会；非 FORCE 大会、购票付款和下单不在范围内。
-version: 1.1.0
-user-invocable: true
 allowed-tools: Bash, Read
 license: MIT
 metadata:
+  version: "1.1.0"
   openclaw:
     requires:
       bins:

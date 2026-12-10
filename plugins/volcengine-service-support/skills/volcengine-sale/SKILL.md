@@ -11,11 +11,10 @@ description: >-
   does not mention "sale" but expresses a clear purchase, pricing, or
   cancellation intent toward a Volcengine product. Only handles these three
   transaction actions; anything outside them is out of scope.
-version: 1.1.0
-user-invocable: true
 allowed-tools: Bash, Read, Write
 license: MIT
 metadata:
+  version: "1.1.0"
   openclaw:
     requires:
       bins:

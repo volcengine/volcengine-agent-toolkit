@@ -4,10 +4,9 @@ description: >-
   当用户需要查询火山引擎 CloudTrail 审计日志、调查登录或资源操作、分析或导出已投递到 TLS 的审计日志、导出已投递到 TOS 的审计日志、管理检索模板，或开通、调整、排查审计日志投递及管理历史补投任务时使用。
   在火山引擎语境下，出现“操作审计、审计日志、日志检索、CloudTrail、cloud_trail、trail、跟踪、审计日志投递、历史补投、backfill”等词时触发。
 license: MIT
-version: 1.1.0
-user-invocable: true
 allowed-tools: Bash, Read
 metadata:
+  version: "1.1.0"
   openclaw:
     requires:
       bins:
