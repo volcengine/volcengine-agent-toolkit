@@ -38,6 +38,7 @@ Optional catalogued skills:
 - `volcengine-api` — `volcengine-service-support`; Query Volcengine API specifications, parameters, errors, and response structures.
 - `volcengine-sdk-generator` — `volcengine-service-support`; Generate accurate, runnable Volcengine SDK examples in supported languages.
 - `volcengine-nat-gateway` — `volcengine-network`; Diagnose and operate public and private NAT gateways with scope-aware configuration and evidence checks.
+- `volcengine-nlb-operations` — `volcengine-network`; Identify managed NLB resources, diagnose backend health and VIP reachability, configure TCP allowlists, and inspect TLS certificate metadata and security policies.
 <!-- END GENERATED: skill-catalog -->
 
 When an optional skill is needed, or an active Volcengine task exceeds the capabilities of the

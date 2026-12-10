@@ -19,7 +19,11 @@
     "nat gateway",
     "公网NAT",
     "私网NAT",
-    "volcengine-nat-gateway"
+    "nlb",
+    "network load balancer",
+    "网络型负载均衡",
+    "volcengine-nat-gateway",
+    "volcengine-nlb-operations"
   ],
   "skills": "./skills/",
   "interface": {
@@ -35,7 +39,8 @@
     ],
     "defaultPrompt": [
       "Diagnose a Volcengine NAT gateway connectivity issue.",
-      "Review NAT gateway SNAT and DNAT configuration."
+      "Review NAT gateway SNAT and DNAT configuration.",
+      "Find which cloud service manages this NLB and diagnose its unhealthy backends."
     ],
     "websiteURL": "https://github.com/volcengine/volcengine-agent-toolkit",
     "privacyPolicyURL": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",

@@ -83,6 +83,7 @@ is generated from `skills/core/volcengine-find-skills/references/catalog.json` b
 - [volcengine-api](./plugins/volcengine-service-support/skills/volcengine-api/SKILL.md): Query Volcengine API specifications, parameters, errors, and response structures.
 - [volcengine-sdk-generator](./plugins/volcengine-service-support/skills/volcengine-sdk-generator/SKILL.md): Generate accurate, runnable Volcengine SDK examples in supported languages.
 - [volcengine-nat-gateway](./plugins/volcengine-network/skills/volcengine-nat-gateway/SKILL.md): Diagnose and operate public and private NAT gateways with scope-aware configuration and evidence checks.
+- [volcengine-nlb-operations](./plugins/volcengine-network/skills/volcengine-nlb-operations/SKILL.md): Identify managed NLB resources, diagnose backend health and VIP reachability, configure TCP allowlists, and inspect TLS certificate metadata and security policies.
 <!-- END GENERATED: llms-skills -->
 
 ## Docs

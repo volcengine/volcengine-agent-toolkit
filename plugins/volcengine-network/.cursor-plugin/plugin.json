@@ -19,7 +19,11 @@
     "nat gateway",
     "公网NAT",
     "私网NAT",
-    "volcengine-nat-gateway"
+    "nlb",
+    "network load balancer",
+    "网络型负载均衡",
+    "volcengine-nat-gateway",
+    "volcengine-nlb-operations"
   ],
   "skills": "./skills/"
 }
