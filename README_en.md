@@ -37,7 +37,7 @@ For `ve arkcli ...`, `ve` translates the caller metadata. The Agent does not dup
 | `volcengine-security` | Security | `volcengine-compliance`, `volcengine-cloud-trail` | No |
 | `volcengine-identity-access-control` | Identity and Access Control | `volcengine-landing-zone` | No |
 | `volcengine-service-support` | Service Support | `volcengine-force-conference`, `volcengine-sale`, `volcengine-prepare`, `volcengine-deploy`, `volcengine-iac`, `volcengine-api`, `volcengine-sdk-generator` | No |
-| `volcengine-network` | Network | `volcengine-nat-gateway`, `volcengine-nlb-operations`, `volcengine-vpc-quota-capacity`, `volcengine-vpc-network-path` | No |
+| `volcengine-network` | Network | `volcengine-na-diagnose`, `volcengine-nat-gateway`, `volcengine-nlb-operations`, `volcengine-vpc-quota-capacity`, `volcengine-vpc-network-path` | No |
 <!-- END GENERATED: plugin-catalog -->
 
 The core marketplace entry uses `INSTALLED_BY_DEFAULT`; all optional plugins use `AVAILABLE`.
@@ -74,6 +74,7 @@ are maintained in their plugins; the sync script generates the copies.
 | [`volcengine-iac`](./plugins/volcengine-service-support/skills/volcengine-iac/SKILL.md) | `volcengine-service-support` | Manage Volcengine infrastructure with Terraform and infrastructure as code. |
 | [`volcengine-api`](./plugins/volcengine-service-support/skills/volcengine-api/SKILL.md) | `volcengine-service-support` | Query Volcengine API specifications, parameters, errors, and response structures. |
 | [`volcengine-sdk-generator`](./plugins/volcengine-service-support/skills/volcengine-sdk-generator/SKILL.md) | `volcengine-service-support` | Generate accurate, runnable Volcengine SDK examples in supported languages. |
+| [`volcengine-na-diagnose`](./plugins/volcengine-network/skills/volcengine-na-diagnose/SKILL.md) | `volcengine-network` | Diagnose network instances, analyze IPv4 reachability, and read diagnostic reports with Network Advisor. |
 | [`volcengine-nat-gateway`](./plugins/volcengine-network/skills/volcengine-nat-gateway/SKILL.md) | `volcengine-network` | Diagnose and operate public and private NAT gateways with scope-aware configuration and evidence checks. |
 | [`volcengine-nlb-operations`](./plugins/volcengine-network/skills/volcengine-nlb-operations/SKILL.md) | `volcengine-network` | Identify managed NLB resources, diagnose backend health and VIP reachability, configure TCP allowlists, and inspect TLS certificate metadata and security policies. |
 | [`volcengine-vpc-quota-capacity`](./plugins/volcengine-network/skills/volcengine-vpc-quota-capacity/SKILL.md) | `volcengine-network` | Precheck VPC expansion and CIDR plans; reconcile scoped resource inventories and historical capacity changes. |

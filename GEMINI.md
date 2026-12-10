@@ -32,6 +32,7 @@ Optional catalogued skills:
 - `volcengine-iac` — `volcengine-service-support`; Manage Volcengine infrastructure with Terraform and infrastructure as code.
 - `volcengine-api` — `volcengine-service-support`; Query Volcengine API specifications, parameters, errors, and response structures.
 - `volcengine-sdk-generator` — `volcengine-service-support`; Generate accurate, runnable Volcengine SDK examples in supported languages.
+- `volcengine-na-diagnose` — `volcengine-network`; Diagnose network instances, analyze IPv4 reachability, and read diagnostic reports with Network Advisor.
 - `volcengine-nat-gateway` — `volcengine-network`; Diagnose and operate public and private NAT gateways with scope-aware configuration and evidence checks.
 - `volcengine-nlb-operations` — `volcengine-network`; Identify managed NLB resources, diagnose backend health and VIP reachability, configure TCP allowlists, and inspect TLS certificate metadata and security policies.
 - `volcengine-vpc-quota-capacity` — `volcengine-network`; Precheck VPC expansion and CIDR plans; reconcile scoped resource inventories and historical capacity changes.
