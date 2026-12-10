@@ -1,15 +1,14 @@
 ---
 name: volcengine-vpc-network-path
-version: 1.3.8
 description: >-
   Diagnose Volcengine VPC network paths and review least-privilege changes using ENI,
   security-group, ACL and route associations. 用于端口不通、双栈路径、最小放行与规则影响面核对；
   也用于历史流日志、已删除网卡/路由的故障分析和现有流日志复用评估。
   区分配置推演、运行态验证和历史故障证据。默认只读分析，不自动修改规则。
 license: MIT
-user-invocable: true
 allowed-tools: Bash, Read, Write
 metadata:
+  version: "1.3.8"
   openclaw:
     requires:
       bins: [ve, python3]

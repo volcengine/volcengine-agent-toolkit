@@ -7,10 +7,9 @@ description: >-
   guessing commands, fields, or shortcut flows. 当用户提到火山引擎日志服务 TLS、volclog、日志检索/分析/导入/导出、
   日志项目或日志主题等操作时调用。
 license: Apache-2.0
-version: 1.1.0
-user-invocable: true
 allowed-tools: Bash, Read, Write
 metadata:
+  version: "1.1.0"
   openclaw:
     emoji: "🪵"
     homepage: "https://github.com/volcengine-tls/ve-tls-cli"

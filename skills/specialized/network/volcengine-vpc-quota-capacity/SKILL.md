@@ -1,6 +1,5 @@
 ---
 name: volcengine-vpc-quota-capacity
-version: 1.3.8
 description: >-
   Plan Volcengine VPC capacity and precheck resource growth using scoped inventories,
   object-level limits and actual subnet CIDRs. Use for concrete expansion plans,
@@ -10,9 +9,9 @@ description: >-
   单纯资源盘点使用volcengine-cli。
   不执行资源变更或提额申请。
 license: MIT
-user-invocable: true
 allowed-tools: Bash, Read, Write
 metadata:
+  version: "1.3.8"
   openclaw:
     requires:
       bins: [ve, python3]
