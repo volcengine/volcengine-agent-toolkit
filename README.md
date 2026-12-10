@@ -132,7 +132,7 @@ Windows PowerShell：
 
 - 通过 Claude Code、Codex 或 Cursor 的插件方式安装后会自动注册。首次使用按宿主提示，通过火山引擎账号进行 OAuth 授权（Claude Code 中可在 `/mcp` 里发起）。调用以授权账号的身份签名。
 - 确认模式下，服务端安全策略会在发送前拦截命中确认规则的请求（例如 `CreateVpc`）。Agent 向你说明目标和影响，得到确认后才原样重试一次。命中拒绝规则的操作无法通过确认放行。
-- 通用 skills CLI、Gemini CLI 和 OpenCode 只安装 skill，不包含该 MCP。可在支持 Streamable HTTP 和 OAuth 的客户端中手动添加上述地址。配置示例见 [`.mcp.json`](./plugins/volcengine-core/.mcp.json)。
+- 通用 skills CLI、Gemini CLI 和 OpenCode 只安装 skill，不包含该 MCP。可在支持 Streamable HTTP 和 OAuth 的客户端中手动添加上述地址。配置示例见 [`.mcp.json`](./plugins/volcengine-core/.mcp.json) 中的 `volcengine` 条目。
 
 通过 URL 查询参数 `mode` 选择模式，例如将 `?mode=confirm` 改为 `?mode=read` 即可切换到只读模式。
 
@@ -144,6 +144,56 @@ Windows PowerShell：
 | `full`（省略 `mode` 时的服务端默认值） | 所有已启用的工具 | 跳过 MCP 安全策略，IAM 权限继续生效。 |
 
 八个工具的用途、参数和调用流程见 [MCP 工具清单](./docs/mcp/README.md#工具清单)。
+
+#### 方舟图片与视频生成
+
+`volcengine-core` 插件还内置名为 `volcengine-ark-mcp` 的远程 MCP 服务，使用 Streamable HTTP，
+地址为 `https://ark.mcp.volcbiz.com/mcp`。它提供火山方舟的图片和视频生成：查看 Agent Plan 支持的模型，
+生成图片，用文字、首尾帧或参考图片/视频/音频生成视频，编辑和延长视频，由样片生成正片，以及查询、取消、删除视频任务。
+它与 `volcengine-ark` 插件（`ve arkcli` 指南）相互独立。
+
+- 每个请求在 `X-Api-Key` 请求头中携带火山方舟 **Agent Plan** 专属 API Key。Coding Plan 等其他 Key 不能用。生成调用会产生费用。
+- 在 Claude Code 和 Codex 中，插件从环境变量 `ARK_API_KEY` 读取 Key。在启动宿主的环境中设置后新开会话：
+
+  ```bash
+  export ARK_API_KEY=<your-agent-plan-api-key>
+  ```
+
+  `ve arkcli` 也读取 `ARK_API_KEY`，且优先于它自己的 profile。设置后 `ve arkcli` 会改用这把 Key。
+- 未设置 `ARK_API_KEY` 时会话启动不会提示，`volcengine` 服务不受影响。Claude Code 仍显示 `volcengine-ark-mcp` 已连接，但每次调用工具都返回 `AuthenticationError`；Codex 启动后没有该服务的工具。完整报错见[排查](./docs/mcp/README.md#排查)。
+
+| 宿主 | 安装插件是否自动注册 | Key 的提供方式 |
+|---|---|---|
+| Claude Code | 是 | 环境变量 `ARK_API_KEY` |
+| Codex | 是 | 环境变量 `ARK_API_KEY` |
+| Cursor | 是 | 插件变量 `ARK_API_KEY`，配置插件时填写。按 Cursor 插件文档编写，尚未在 Cursor 中实测 |
+| 通用 skills CLI、Gemini CLI、OpenCode 等 | 否，需手动添加 | 在客户端配置 `X-Api-Key` 请求头 |
+
+手动添加时，使用上述地址并带上 `X-Api-Key` 请求头。OpenCode（`opencode.json`）：
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "volcengine-ark-mcp": {
+      "type": "remote",
+      "url": "https://ark.mcp.volcbiz.com/mcp",
+      "headers": { "X-Api-Key": "{env:ARK_API_KEY}" },
+      "oauth": false
+    }
+  }
+}
+```
+
+不安装插件时的 Codex（`~/.codex/config.toml`）：
+
+```toml
+[mcp_servers.volcengine-ark-mcp]
+url = "https://ark.mcp.volcbiz.com/mcp"
+env_http_headers = { "X-Api-Key" = "ARK_API_KEY" }
+```
+
+12 个工具的入参、素材格式和典型流程见[方舟图片与视频生成工具](./docs/mcp/README.md#方舟图片与视频生成工具)。
 
 ### 按需发现与安装
 

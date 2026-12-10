@@ -147,17 +147,22 @@ class SyncCatalogSafetyTest(unittest.TestCase):
         outputs = SYNC.generated_json(self.catalog, "0.0.0")
         for plugin in self.catalog["plugins"]:
             root = SYNC.PLUGINS_ROOT / plugin["name"]
-            expected = "./.mcp.json" if (root / ".mcp.json").is_file() else None
+            has_mcp = (root / ".mcp.json").is_file()
+            expected = {
+                ".codex-plugin": "./.codex-plugin/mcp.json" if has_mcp else None,
+                ".cursor-plugin": "./.mcp.json" if has_mcp else None,
+            }
             with self.subTest(plugin=plugin["name"]):
-                for host in (".codex-plugin", ".cursor-plugin"):
+                for host, path in expected.items():
                     manifest = outputs[root / host / "plugin.json"]
-                    self.assertEqual(manifest.get("mcpServers"), expected)
+                    self.assertEqual(manifest.get("mcpServers"), path)
                 claude = outputs[root / ".claude-plugin" / "plugin.json"]
                 self.assertNotIn("mcpServers", claude)
+                self.assertEqual(root / SYNC.CODEX_MCP_CONFIG in outputs, has_mcp)
         core = SYNC.PLUGINS_ROOT / "volcengine-core"
         self.assertEqual(
             outputs[core / ".codex-plugin" / "plugin.json"]["mcpServers"],
-            "./.mcp.json",
+            "./.codex-plugin/mcp.json",
         )
 
     def test_only_volcengine_core_may_be_default(self) -> None:
@@ -174,6 +179,201 @@ class SyncCatalogSafetyTest(unittest.TestCase):
     def test_output_outside_repository_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             SYNC.ensure_safe_output(REPO_ROOT.parent / "outside-volcengine-sync.json")
+
+
+VE_URL = "https://ve.mcp.volcbiz.com/mcp?mode=confirm"
+ARK_URL = "https://ark.mcp.volcbiz.com/mcp"
+
+
+def mcp_config(**server) -> dict:
+    return {"mcpServers": {"volcengine-ark-mcp": {"type": "http", "url": ARK_URL, **server}}}
+
+
+class McpConfigSyncTest(unittest.TestCase):
+    """The repository's real plugin MCP configuration and its generated forms."""
+
+    def setUp(self) -> None:
+        self.catalog = json.loads(SYNC.CATALOG_PATH.read_text(encoding="utf-8"))
+        self.outputs = SYNC.generated_json(self.catalog, "0.0.0")
+        self.core = SYNC.PLUGINS_ROOT / "volcengine-core"
+
+    def test_core_source_uses_only_fields_every_host_shares(self) -> None:
+        config = json.loads((self.core / SYNC.MCP_CONFIG).read_text(encoding="utf-8"))
+        self.assertEqual(
+            config,
+            {
+                "mcpServers": {
+                    "volcengine": {"type": "http", "url": VE_URL},
+                    "volcengine-ark-mcp": {
+                        "type": "http",
+                        "url": ARK_URL,
+                        "headers": {"X-Api-Key": "${ARK_API_KEY}"},
+                    },
+                }
+            },
+        )
+
+    def test_codex_reads_both_servers_from_the_generated_file(self) -> None:
+        self.assertEqual(
+            self.outputs[self.core / SYNC.CODEX_MCP_CONFIG],
+            {
+                "mcpServers": {
+                    # No headers: Codex signs in to this server with OAuth.
+                    "volcengine": {"url": VE_URL},
+                    "volcengine-ark-mcp": {
+                        "url": ARK_URL,
+                        "env_http_headers": {"X-Api-Key": "ARK_API_KEY"},
+                    },
+                }
+            },
+        )
+
+    def test_cursor_reads_the_source_and_offers_the_key_as_optional(self) -> None:
+        cursor = self.outputs[self.core / ".cursor-plugin" / "plugin.json"]
+        self.assertEqual(cursor["mcpServers"], "./.mcp.json")
+        self.assertEqual(
+            cursor["variables"]["properties"],
+            {"ARK_API_KEY": SYNC.MCP_VARIABLES["ARK_API_KEY"]},
+        )
+        # The OAuth server must stay usable in Cursor without an Ark key.
+        self.assertNotIn("required", cursor["variables"])
+
+
+class McpConfigConversionTest(unittest.TestCase):
+    def codex(self, **server) -> dict:
+        config = mcp_config(**server)
+        SYNC.validate_mcp_config(config)
+        return SYNC.codex_mcp_config(config)["mcpServers"]["volcengine-ark-mcp"]
+
+    def assert_rejected(self, config) -> None:
+        with self.assertRaises(ValueError):
+            SYNC.validate_mcp_config(config)
+
+    def test_bearer_placeholder_becomes_codex_bearer_token(self) -> None:
+        self.assertEqual(
+            self.codex(headers={"Authorization": "Bearer ${ARK_API_KEY}"}),
+            {"url": ARK_URL, "bearer_token_env_var": "ARK_API_KEY"},
+        )
+
+    def test_literal_header_reaches_codex(self) -> None:
+        self.assertEqual(
+            self.codex(headers={"X-Mode": "read", "X-Api-Key": "${ARK_API_KEY}"}),
+            {
+                "url": ARK_URL,
+                "http_headers": {"X-Mode": "read"},
+                "env_http_headers": {"X-Api-Key": "ARK_API_KEY"},
+            },
+        )
+
+    def test_literal_credentials_are_rejected(self) -> None:
+        for header in (
+            "X-Api-Key", "Authorization", "X-Auth-Token", "X-Ark-Key", "X-Signature"
+        ):
+            with self.subTest(header=header):
+                self.assert_rejected(mcp_config(headers={header: "sk-pasted-secret"}))
+
+    def test_placeholders_codex_cannot_express_are_rejected(self) -> None:
+        for headers in (
+            {"X-Api-Key": "${ARK_API_KEY:-}"},
+            {"X-Api-Key": "key-${ARK_API_KEY}"},
+            {"X-Api-Key": "Bearer ${ARK_API_KEY}"},
+            {"X-Api-Key": "${UNDECLARED_KEY}"},
+        ):
+            with self.subTest(headers=headers):
+                self.assert_rejected(mcp_config(headers=headers))
+        self.assert_rejected(
+            {"mcpServers": {"volcengine-ark-mcp": {"url": "https://${HOST}/mcp"}}}
+        )
+
+    def test_malformed_configs_raise_value_error(self) -> None:
+        for config in (
+            None,
+            "volcengine-zz",
+            {},
+            {"mcpServers": None},
+            {"mcpServers": "volcengine-zz"},
+            {"mcpServers": {}},
+            {"mcpServers": {"volcengine-ark-mcp": None}},
+            {"mcpServers": {"Volcengine Ark": {"url": ARK_URL}}},
+            mcp_config(headers=None),
+            mcp_config(headers={"X-Api-Key": 123}),
+            mcp_config(env_http_headers={"X-Api-Key": "ARK_API_KEY"}),
+            mcp_config(type="stdio"),
+            # Claude Code drops a server that has a url but no type.
+            {"mcpServers": {"volcengine-ark-mcp": {"url": ARK_URL}}},
+            {"mcpServers": {"volcengine-ark-mcp": {"command": "server"}}},
+        ):
+            with self.subTest(config=config):
+                self.assert_rejected(config)
+
+
+class McpFixtureSyncTest(unittest.TestCase):
+    """Generated MCP files in a temporary repository with and without a source."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.with_mcp = self.root / "plugins/volcengine-core"
+        self.without_mcp = self.root / "plugins/volcengine-storage"
+        for plugin in (self.with_mcp, self.without_mcp):
+            plugin.mkdir(parents=True)
+        (self.with_mcp / ".mcp.json").write_text(
+            json.dumps(mcp_config(headers={"X-Api-Key": "${ARK_API_KEY}"}))
+        )
+        self.catalog = {"marketplace": "volcengine-skills", "plugins": [
+            {
+                "name": name,
+                "display_name": name,
+                "short_description": name,
+                "description": name,
+                "domain_en": "Core",
+                "default_prompts": [],
+                "skills": [],
+            }
+            for name in ("volcengine-core", "volcengine-storage")
+        ]}
+        patches = mock.patch.multiple(
+            SYNC, REPO_ROOT=self.root, PLUGINS_ROOT=self.root / "plugins"
+        )
+        patches.start()
+        self.addCleanup(patches.stop)
+
+    def sync(self, check: bool = False) -> list[str]:
+        mismatches: list[str] = []
+        outputs = SYNC.generated_json(self.catalog, "0.0.0")
+        SYNC.sync_json_files(outputs, check, mismatches)
+        SYNC.sync_stale_mcp_files(outputs, check, mismatches)
+        return mismatches
+
+    def test_plugin_without_mcp_config_gets_no_mcp_fields(self) -> None:
+        outputs = SYNC.generated_json(self.catalog, "0.0.0")
+        for host in (".codex-plugin", ".cursor-plugin", ".claude-plugin"):
+            manifest = outputs[self.without_mcp / host / "plugin.json"]
+            self.assertNotIn("mcpServers", manifest)
+            self.assertNotIn("variables", manifest)
+        self.assertNotIn(self.without_mcp / SYNC.CODEX_MCP_CONFIG, outputs)
+        self.assertIn(self.with_mcp / SYNC.CODEX_MCP_CONFIG, outputs)
+
+    def test_removed_source_leaves_no_generated_mcp_files(self) -> None:
+        self.assertEqual(self.sync(), [])
+        self.assertTrue((self.with_mcp / SYNC.CODEX_MCP_CONFIG).is_file())
+        (self.with_mcp / ".mcp.json").unlink()
+        stale = self.sync(check=True)
+        self.assertEqual(len([m for m in stale if "stale generated MCP file" in m]), 1)
+        self.assertTrue((self.with_mcp / SYNC.CODEX_MCP_CONFIG).is_file())
+        self.sync()
+        self.assertFalse((self.with_mcp / SYNC.CODEX_MCP_CONFIG).exists())
+        self.assertEqual(self.sync(check=True), [])
+
+    def test_malformed_source_fails_generation_with_value_error(self) -> None:
+        (self.with_mcp / ".mcp.json").write_text('{"mcpServers": null}')
+        with self.assertRaises(ValueError):
+            SYNC.generated_json(self.catalog, "0.0.0")
+        (self.with_mcp / ".mcp.json").write_text("{not json")
+        with self.assertRaises(ValueError) as raised:
+            SYNC.generated_json(self.catalog, "0.0.0")
+        self.assertIn("plugins/volcengine-core/.mcp.json", str(raised.exception))
 
 
 class SpecializedSyncTest(unittest.TestCase):

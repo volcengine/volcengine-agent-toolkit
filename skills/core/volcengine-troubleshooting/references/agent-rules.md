@@ -10,6 +10,14 @@
   plugin) for Volcengine API calls when it is connected and signed in. If it
   is unavailable or does not cover the step, use the `ve` CLI through the
   `volcengine-cli` skill.
+- For Volcengine Ark image or video generation, prefer the
+  `volcengine-ark-mcp` MCP server (also bundled with the `volcengine-core` plugin)
+  when it is connected. It accepts only an Ark Agent Plan API key, read from
+  `ARK_API_KEY`. Missing server tools in Codex, or `AuthenticationError` ("The
+  API key format is incorrect") on a call, usually mean `ARK_API_KEY` is unset
+  or is not an Agent Plan key; tell the user to set it and start a new session.
+  If the user has no Agent Plan or cannot use the server, use `ve arkcli`
+  through the `volcengine-ark` skill.
 - Before starting a task, check whether a relevant `volcengine-*` skill is
   installed and prefer its guidance over general knowledge. Use `volcengine-cli`
   for CLI calls, `volcengine-troubleshooting` for errors, and

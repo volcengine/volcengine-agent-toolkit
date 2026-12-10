@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "volcengine": {
+      "url": "https://ve.mcp.volcbiz.com/mcp?mode=confirm"
+    },
+    "volcengine-ark-mcp": {
+      "url": "https://ark.mcp.volcbiz.com/mcp",
+      "env_http_headers": {
+        "X-Api-Key": "ARK_API_KEY"
+      }
+    }
+  }
+}
