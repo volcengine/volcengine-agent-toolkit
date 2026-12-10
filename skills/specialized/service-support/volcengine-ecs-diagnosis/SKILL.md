@@ -9,7 +9,7 @@ metadata:
   version: "1.0.7"
   openclaw:
     requires:
-      bins: [ve, python3]
+      bins: [ve, python3, curl, ping]
     envVars:
       - name: VE_CALLER_TYPE
         required: true
@@ -50,7 +50,7 @@ API调用数只覆盖流程内部，不等于全部模型工具轮次。
 调用形式：
 
 ```bash
-python3 "$skill_dir/scripts/run_diagnosis.py" <mode> --workspace "$workspace" --output "artifacts/<本次目录>" <模式参数>
+python3 "$skill_dir/scripts/run_diagnosis.py" "$mode" --workspace "$workspace" --output "$output_dir" "${mode_args[@]}"
 ```
 
 磁盘卷ID缺失时先按用户现场及实例归属核对，无法唯一定位时交付缺口，不代选。
@@ -66,7 +66,7 @@ python3 "$skill_dir/scripts/run_diagnosis.py" <mode> --workspace "$workspace" --
 用户明确确认该计划后，独立调用：
 
 ```bash
-python3 "$skill_dir/scripts/run_diagnosis.py" repair-apply --workspace "$workspace" --output "artifacts/<本次执行目录>" --plan-path <已审计划路径> --approved-hash <同一哈希> --url <原健康入口>
+python3 "$skill_dir/scripts/run_diagnosis.py" repair-apply --workspace "$workspace" --output "$output_dir" --plan-path "$plan_path" --approved-hash "$approved_hash" --url "$health_url"
 ```
 
 哈希不是授权；不得自行把此前泛化授权解释为该计划确认。执行失败、漂移或中断时保留状态，
