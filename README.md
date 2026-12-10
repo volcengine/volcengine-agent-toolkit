@@ -31,7 +31,7 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | `volcengine-security` | 安全 | `volcengine-compliance`、`volcengine-cloud-trail` | 否 |
 | `volcengine-identity-access-control` | 身份与访问控制 | `volcengine-landing-zone` | 否 |
 | `volcengine-service-support` | 服务支持 | `volcengine-force-conference`、`volcengine-sale`、`volcengine-prepare`、`volcengine-deploy`、`volcengine-iac`、`volcengine-api`、`volcengine-sdk-generator` | 否 |
-| `volcengine-network` | 网络 | `volcengine-nat-gateway`、`volcengine-nlb-operations` | 否 |
+| `volcengine-network` | 网络 | `volcengine-nat-gateway`、`volcengine-nlb-operations`、`volcengine-vpc-quota-capacity`、`volcengine-vpc-network-path` | 否 |
 <!-- END GENERATED: plugin-catalog -->
 
 核心插件的 marketplace 策略为 `INSTALLED_BY_DEFAULT`，其他插件均为 `AVAILABLE`。
@@ -69,6 +69,8 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | [`volcengine-sdk-generator`](./plugins/volcengine-service-support/skills/volcengine-sdk-generator/SKILL.md) | `volcengine-service-support` | 生成准确、可运行的多语言火山引擎 SDK 示例。 |
 | [`volcengine-nat-gateway`](./plugins/volcengine-network/skills/volcengine-nat-gateway/SKILL.md) | `volcengine-network` | 排查和运维公网、私网 NAT 网关，结合配置与证据核查 SNAT、DNAT、路由、模式和配额。 |
 | [`volcengine-nlb-operations`](./plugins/volcengine-network/skills/volcengine-nlb-operations/SKILL.md) | `volcengine-network` | 识别 NLB 托管归属与资源 ID，排查后端健康检查和 VIP 连通性，指导 TCP 白名单配置，查询 TLS 证书元数据与安全策略。 |
+| [`volcengine-vpc-quota-capacity`](./plugins/volcengine-network/skills/volcengine-vpc-quota-capacity/SKILL.md) | `volcengine-network` | 结合真实资源和网段做VPC扩容预检、容量规划及跨口径/历史用量核对；基础配额查询使用core。 |
+| [`volcengine-vpc-network-path`](./plugins/volcengine-network/skills/volcengine-vpc-network-path/SKILL.md) | `volcengine-network` | 核对VPC有效网络路径与最小放行，校验关联、回程及安全组规则影响面，区分配置与业务可达。 |
 <!-- END GENERATED: skill-catalog -->
 
 ## 默认安装

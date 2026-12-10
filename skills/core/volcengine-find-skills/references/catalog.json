@@ -390,6 +390,40 @@
           "summary": "Identify managed NLB resources, diagnose backend health and VIP reachability, configure TCP allowlists, and inspect TLS certificate metadata and security policies.",
           "summary_zh": "识别 NLB 托管归属与资源 ID，排查后端健康检查和 VIP 连通性，指导 TCP 白名单配置，查询 TLS 证书元数据与安全策略。",
           "keywords": ["nlb", "network load balancer", "网络型负载均衡", "托管实例", "健康检查", "health check", "安全组", "白名单", "vip", "icmp", "证书到期", "TLS 安全策略", "资源 ID", "nlb-", "lsn-", "rsp-", "secp-", "tls_cipher_policy_"]
+        },
+        {
+          "name": "volcengine-vpc-quota-capacity",
+          "path": "plugins/volcengine-network/skills/volcengine-vpc-quota-capacity",
+          "summary": "Precheck VPC expansion and CIDR plans; reconcile scoped resource inventories and historical capacity changes.",
+          "summary_zh": "结合真实资源和网段做VPC扩容预检、容量规划及跨口径/历史用量核对；基础配额查询使用core。",
+          "keywords": [
+            "vpc",
+            "capacity planning",
+            "expansion precheck",
+            "CIDR",
+            "扩容预检",
+            "容量规划",
+            "网段规划",
+            "口径核对",
+            "历史容量变化",
+            "单对象限制"
+          ]
+        },
+        {
+          "name": "volcengine-vpc-network-path",
+          "path": "plugins/volcengine-network/skills/volcengine-vpc-network-path",
+          "summary": "Diagnose effective VPC network paths and review least-privilege changes with association and time-scoped evidence.",
+          "summary_zh": "核对VPC有效网络路径与最小放行，校验关联、回程及安全组规则影响面，区分配置与业务可达。",
+          "keywords": [
+            "vpc",
+            "security group",
+            "ACL",
+            "route",
+            "最小放行",
+            "端口不通",
+            "双栈",
+            "网络路径"
+          ]
         }
       ]
     }
