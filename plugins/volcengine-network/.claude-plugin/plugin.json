@@ -1,7 +1,7 @@
 {
   "name": "volcengine-network",
   "description": "Operate and troubleshoot Volcengine networking products using product-specific workflows.",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "author": {
     "name": "Volcengine Team"
   },

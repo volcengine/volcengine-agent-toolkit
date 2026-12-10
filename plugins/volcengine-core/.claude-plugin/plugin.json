@@ -1,7 +1,7 @@
 {
   "name": "volcengine-core",
   "description": "Core Volcengine discovery, documentation search, CLI operations, troubleshooting, and voluntary community feedback skills.",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "author": {
     "name": "Volcengine Team"
   },
