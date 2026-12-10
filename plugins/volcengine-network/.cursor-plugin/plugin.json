@@ -23,7 +23,9 @@
     "network load balancer",
     "网络型负载均衡",
     "volcengine-nat-gateway",
-    "volcengine-nlb-operations"
+    "volcengine-nlb-operations",
+    "volcengine-vpc-quota-capacity",
+    "volcengine-vpc-network-path"
   ],
   "skills": "./skills/"
 }
