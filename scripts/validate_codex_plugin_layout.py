@@ -532,8 +532,29 @@ def validate_core_hooks() -> None:
         error("Read|Bash hooks must use --require-skill-md")
 
 
+def mcp_server_names(plugin_names: set[str]) -> set[str]:
+    """Names of the MCP servers declared in each plugin's .mcp.json."""
+    names: set[str] = set()
+    for plugin in plugin_names:
+        config = REPO_ROOT / "plugins" / plugin / ".mcp.json"
+        if not config.is_file():
+            continue
+        servers = (load_json(config) or {}).get("mcpServers")
+        if not isinstance(servers, dict):
+            # sync_plugins.py --check reports the malformed file in detail.
+            error(f"{relative(config)} mcpServers must be an object")
+            continue
+        names.update(servers)
+    return names
+
+
 def validate_hardcoded_lists(skill_names: set[str], plugin_names: set[str]) -> None:
-    allowed = skill_names | plugin_names | {"volcengine-skills"}
+    allowed = (
+        skill_names
+        | plugin_names
+        | mcp_server_names(plugin_names)
+        | {"volcengine-skills"}
+    )
     token_re = re.compile(r"`(volcengine-[a-z0-9-]+)`")
     for path in LIST_FILES:
         try:

@@ -32,5 +32,15 @@
   "skills": "./skills/",
   "logo": "assets/logo.svg",
   "hooks": "./hooks/hooks-cursor.json",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "ARK_API_KEY": {
+        "type": "string",
+        "title": "Volcengine Ark Agent Plan API key",
+        "description": "Sent in the X-Api-Key header to the volcengine-ark-mcp MCP server."
+      }
+    }
+  }
 }

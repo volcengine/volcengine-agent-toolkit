@@ -3,6 +3,13 @@
     "volcengine": {
       "type": "http",
       "url": "https://ve.mcp.volcbiz.com/mcp?mode=confirm"
+    },
+    "volcengine-ark-mcp": {
+      "type": "http",
+      "url": "https://ark.mcp.volcbiz.com/mcp",
+      "headers": {
+        "X-Api-Key": "${ARK_API_KEY}"
+      }
     }
   }
 }

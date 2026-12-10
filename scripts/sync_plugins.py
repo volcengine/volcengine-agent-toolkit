@@ -16,7 +16,37 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PLUGINS_ROOT = REPO_ROOT / "plugins"
+# A plugin's remote MCP servers are written once, by hand, in <plugin>/.mcp.json
+# using only the fields Claude Code and Cursor share: "type", "url", and
+# "headers", with ${NAME} placeholders for secrets. Claude Code discovers the
+# file and expands ${NAME} from the environment. The Cursor manifest names the
+# same file and declares each placeholder under "variables", which users fill in
+# when they configure the plugin. Codex ignores "headers", so the sync generates
+# .codex-plugin/mcp.json with Codex's own fields.
 MCP_CONFIG = ".mcp.json"
+CODEX_MCP_CONFIG = ".codex-plugin/mcp.json"
+# Generated MCP files that the sync owns and removes when their source is gone.
+GENERATED_MCP_FILES = (CODEX_MCP_CONFIG,)
+MCP_SERVER_KEYS = {"type", "url", "headers"}
+MCP_SERVER_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+PLACEHOLDER_RE = re.compile(r"\$\{[^}]*\}")
+WHOLE_PLACEHOLDER_RE = re.compile(r"^\$\{([A-Z][A-Z0-9_]*)\}$")
+BEARER_PLACEHOLDER_RE = re.compile(r"^Bearer \$\{([A-Z][A-Z0-9_]*)\}$")
+# Headers that carry credentials must take their value from a placeholder, so a
+# pasted secret never lands in the repository or the generated Codex file.
+CREDENTIAL_HEADER_RE = re.compile(
+    r"auth|key|token|secret|password|cookie|signature|credential", re.IGNORECASE
+)
+# Every placeholder a plugin MCP config uses, as Cursor shows it to the user.
+# None is marked required: the core plugin's other server signs in with OAuth
+# and must stay usable without an Ark key.
+MCP_VARIABLES = {
+    "ARK_API_KEY": {
+        "type": "string",
+        "title": "Volcengine Ark Agent Plan API key",
+        "description": "Sent in the X-Api-Key header to the volcengine-ark-mcp MCP server.",
+    }
+}
 CATALOG_PATH = (
     REPO_ROOT
     / "skills"
@@ -423,14 +453,148 @@ def generated_json(catalog: dict[str, Any], version: str) -> dict[Path, dict[str
         outputs[plugin_root / ".cursor-plugin" / "plugin.json"] = cursor_manifest(
             plugin, version
         )
-        if (plugin_root / MCP_CONFIG).is_file():
-            # Claude Code discovers .mcp.json itself; Codex and Cursor default to
-            # other locations, so pin the shared file explicitly.
-            for host in (".codex-plugin", ".cursor-plugin"):
-                outputs[plugin_root / host / "plugin.json"]["mcpServers"] = (
-                    f"./{MCP_CONFIG}"
-                )
+        mcp_path = plugin_root / MCP_CONFIG
+        if mcp_path.is_file():
+            config = load_mcp_config(mcp_path)
+            # Claude Code discovers .mcp.json itself; Codex and Cursor read the
+            # file their manifest names.
+            outputs[plugin_root / ".codex-plugin" / "plugin.json"]["mcpServers"] = (
+                f"./{CODEX_MCP_CONFIG}"
+            )
+            cursor = outputs[plugin_root / ".cursor-plugin" / "plugin.json"]
+            cursor["mcpServers"] = f"./{MCP_CONFIG}"
+            variables = mcp_variables(config)
+            if variables:
+                cursor["variables"] = {
+                    "type": "object",
+                    "properties": {name: MCP_VARIABLES[name] for name in variables},
+                }
+            outputs[plugin_root / CODEX_MCP_CONFIG] = codex_mcp_config(config)
     return outputs
+
+
+def load_mcp_config(path: Path) -> dict[str, Any]:
+    # Name the plugin: every plugin's file is called .mcp.json.
+    source = path.relative_to(REPO_ROOT)
+    try:
+        config = load_json(path)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{source} is not valid JSON: {exc}") from exc
+    try:
+        validate_mcp_config(config)
+    except ValueError as exc:
+        raise ValueError(f"{source}: {exc}") from exc
+    return config
+
+
+def validate_mcp_config(config: Any) -> None:
+    """Accept only remote servers whose fields every plugin host reads the same
+    way, and only placeholders that Codex can also express."""
+    if not isinstance(config, dict) or set(config) != {"mcpServers"}:
+        raise ValueError(f"{MCP_CONFIG} must be an object with only mcpServers")
+    servers = config["mcpServers"]
+    if not isinstance(servers, dict) or not servers:
+        raise ValueError(f"{MCP_CONFIG} mcpServers must be a non-empty object")
+    for name, server in servers.items():
+        where = f"{MCP_CONFIG} server {name!r}"
+        if not MCP_SERVER_NAME_RE.fullmatch(name):
+            raise ValueError(f"{where}: name must be lowercase words joined by hyphens")
+        if not isinstance(server, dict):
+            raise ValueError(f"{where} must be an object")
+        unknown = set(server) - MCP_SERVER_KEYS
+        if unknown:
+            raise ValueError(
+                f"{where}: unsupported fields {sorted(unknown)}; only remote servers "
+                f"with {sorted(MCP_SERVER_KEYS)} are supported"
+            )
+        # Claude Code drops a server that has a url but no type.
+        if server.get("type") != "http":
+            raise ValueError(f'{where}: type must be "http"')
+        url = server.get("url")
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise ValueError(f"{where}: url must be an https:// string")
+        if PLACEHOLDER_RE.search(url):
+            raise ValueError(f"{where}: url must not contain placeholders")
+        headers = server.get("headers", {})
+        if not isinstance(headers, dict):
+            raise ValueError(f"{where}: headers must be an object")
+        for header, value in headers.items():
+            if not isinstance(value, str):
+                raise ValueError(f"{where}: header {header!r} must be a string")
+            placeholder = header_placeholder(header, value)
+            if placeholder:
+                if placeholder not in MCP_VARIABLES:
+                    raise ValueError(
+                        f"{where}: header {header!r} uses ${{{placeholder}}}, which "
+                        "is not declared in MCP_VARIABLES"
+                    )
+            elif PLACEHOLDER_RE.search(value):
+                raise ValueError(
+                    f"{where}: header {header!r} must be exactly ${{NAME}}, or "
+                    "'Bearer ${NAME}' for Authorization; Codex cannot express "
+                    f"{value!r}"
+                )
+            elif CREDENTIAL_HEADER_RE.search(header):
+                raise ValueError(
+                    f"{where}: credential header {header!r} must use a ${{NAME}} "
+                    "placeholder, not a literal value"
+                )
+
+
+def header_placeholder(header: str, value: str) -> str | None:
+    """The variable a header takes its whole value from, if any."""
+    match = WHOLE_PLACEHOLDER_RE.fullmatch(value)
+    if not match and header.lower() == "authorization":
+        match = BEARER_PLACEHOLDER_RE.fullmatch(value)
+    return match.group(1) if match else None
+
+
+def mcp_variables(config: dict[str, Any]) -> list[str]:
+    names: list[str] = []
+    for server in config["mcpServers"].values():
+        for header, value in server.get("headers", {}).items():
+            name = header_placeholder(header, value)
+            if name and name not in names:
+                names.append(name)
+    return names
+
+
+def codex_mcp_config(config: dict[str, Any]) -> dict[str, Any]:
+    """Codex form of a validated .mcp.json. Codex reads env_http_headers
+    ({header: variable}), bearer_token_env_var, and literal http_headers."""
+    servers: dict[str, Any] = {}
+    for name, server in config["mcpServers"].items():
+        entry: dict[str, Any] = {"url": server["url"]}
+        for header, value in server.get("headers", {}).items():
+            variable = header_placeholder(header, value)
+            if variable is None:
+                entry.setdefault("http_headers", {})[header] = value
+            elif value.startswith("Bearer "):
+                entry["bearer_token_env_var"] = variable
+            else:
+                entry.setdefault("env_http_headers", {})[header] = variable
+        servers[name] = entry
+    return {"mcpServers": servers}
+
+
+def sync_stale_mcp_files(
+    outputs: dict[Path, dict[str, Any]], check: bool, mismatches: list[str]
+) -> None:
+    """Remove generated MCP files whose source .mcp.json no longer exists."""
+    if not PLUGINS_ROOT.is_dir():
+        return
+    for plugin_root in sorted(PLUGINS_ROOT.iterdir()):
+        for relative in GENERATED_MCP_FILES:
+            path = plugin_root / relative
+            if path in outputs or not (path.is_file() or path.is_symlink()):
+                continue
+            if check:
+                mismatches.append(
+                    f"{path.relative_to(REPO_ROOT)} is a stale generated MCP file"
+                )
+            else:
+                ensure_safe_output(path)
+                path.unlink()
 
 
 def file_hash(path: Path) -> str:
@@ -929,11 +1093,15 @@ def main() -> None:
     version = load_json(REPO_ROOT / "package.json").get("version")
     if not isinstance(version, str) or not version:
         raise ValueError("package.json version must be a non-empty string")
+    # Build the manifests first so a malformed .mcp.json stops the run before
+    # anything is written.
+    outputs = generated_json(catalog, version)
     mismatches: list[str] = []
     sync_core_skill_tree(catalog, args.check, mismatches)
     sync_specialized_skill_tree(catalog, args.check, mismatches)
     sync_core_support(args.check, mismatches)
-    sync_json_files(generated_json(catalog, version), args.check, mismatches)
+    sync_json_files(outputs, args.check, mismatches)
+    sync_stale_mcp_files(outputs, args.check, mismatches)
     sync_document_sections(generated_document_sections(catalog), args.check, mismatches)
 
     if mismatches:
@@ -947,4 +1115,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(1) from None

@@ -54,5 +54,5 @@
     "composerIcon": "./assets/logo.svg",
     "logo": "./assets/logo.svg"
   },
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.codex-plugin/mcp.json"
 }

@@ -9,6 +9,8 @@
 - `plugins/volcengine-core/`：默认核心 plugin，包含 hooks 和上述 core skill 的生成副本。
 - `plugins/volcengine-<domain>/`：按产品域拆分的可选 plugin，也是其 skill 的唯一源码位置。
 - `skills/specialized/<domain>/<skill>/`：可选 plugin 的生成副本；分类名为 plugin 名去掉 `volcengine-` 前缀。
+- `plugins/volcengine-core/.mcp.json`：手写的远程 MCP 服务配置（`volcengine`、`volcengine-ark-mcp`），供 Claude Code 和 Cursor 读取。只使用 `type`、`url`、`headers`，密钥用 `${NAME}` 占位符，并在 `scripts/sync_plugins.py` 的 `MCP_VARIABLES` 中声明。同步脚本据此生成 `.codex-plugin/mcp.json` 以及 manifest 的 `mcpServers`、`variables` 字段。
+- `docs/mcp/`：MCP 工具清单（中英文）。
 - `scripts/sync_plugins.py`：从 finder catalog 同步核心与专项 skill 副本、文档清单、plugin manifest 与 marketplace。
 - `scripts/validate_codex_plugin_layout.py`：校验目录、文档链接与清单、同步状态和默认安装约束。
 - `scripts/sync_ark_skills.py`：把上游 `volcengine/ark-cli` 的官方 skill 同步为 `plugins/volcengine-ark/skills/volcengine-ark/references/` 下的指南。

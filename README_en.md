@@ -146,7 +146,7 @@ and public documentation search and retrieval (`search_docs`, `fetch_docs`).
 
 - Installing the plugin in Claude Code, Codex, or Cursor registers the server automatically. On first use, follow the host's prompts to authorize your Volcengine account through OAuth. In Claude Code, start from `/mcp`. Calls are signed as the authorized account.
 - In confirm mode, the server holds requests that match a confirmation rule (for example, `CreateVpc`) before sending them. The agent explains the target and impact, then retries the unchanged call once after you approve. Approval cannot override a deny rule.
-- The generic skills CLI, Gemini CLI, and OpenCode install skills only. To add the MCP server manually, use the same URL in a client that supports Streamable HTTP and OAuth. See the [`.mcp.json` example](./plugins/volcengine-core/.mcp.json).
+- The generic skills CLI, Gemini CLI, and OpenCode install skills only. To add the MCP server manually, use the same URL in a client that supports Streamable HTTP and OAuth. See the `volcengine` entry in the [`.mcp.json` example](./plugins/volcengine-core/.mcp.json).
 
 Set the `mode` query parameter in the server URL to choose a mode. For example, change `?mode=confirm`
 to `?mode=read` for read-only access.
@@ -160,6 +160,59 @@ to `?mode=read` for read-only access.
 
 See the [MCP tool reference](./docs/mcp/README_en.md#tool-reference) for all eight tools, their inputs,
 and the typical workflow.
+
+#### Ark image and video generation
+
+The `volcengine-core` plugin also bundles a remote Streamable HTTP MCP server named `volcengine-ark-mcp` at
+`https://ark.mcp.volcbiz.com/mcp`. It provides Volcengine Ark image and video generation: it lists the
+models that Agent Plan supports, generates images, creates videos from text, first and last frames, or
+reference images, videos, and audio, edits and extends videos, turns a draft into a final video, and
+queries, cancels, or deletes video tasks. It is independent of the `volcengine-ark` plugin (the
+`ve arkcli` guides).
+
+- Each request carries a Volcengine Ark **Agent Plan** API key in the `X-Api-Key` header. Other keys, such as Coding Plan keys, do not work. Generation calls are billed.
+- In Claude Code and Codex, the plugin reads the key from the `ARK_API_KEY` environment variable. Set it in the environment that starts the host, then start a new session:
+
+  ```bash
+  export ARK_API_KEY=<your-agent-plan-api-key>
+  ```
+
+  `ve arkcli` also reads `ARK_API_KEY`, ahead of its own profile, so it uses this key once the variable is set.
+- Nothing warns about a missing key when the session starts, and the `volcengine` server is unaffected. With `ARK_API_KEY` unset, Claude Code still lists `volcengine-ark-mcp` as connected, but every tool call returns `AuthenticationError`; Codex starts without the server's tools. See [Troubleshooting](./docs/mcp/README_en.md#troubleshooting) for the full messages.
+
+| Host | Plugin registers the server | How the key is supplied |
+|---|---|---|
+| Claude Code | Yes | `ARK_API_KEY` environment variable |
+| Codex | Yes | `ARK_API_KEY` environment variable |
+| Cursor | Yes | Plugin variable `ARK_API_KEY`, entered when you configure the plugin. This follows Cursor's plugin documentation and has not been tested in Cursor |
+| Generic skills CLI, Gemini CLI, OpenCode, and others | No, add it manually | An `X-Api-Key` header in the client configuration |
+
+To add the server manually, use the URL above with an `X-Api-Key` header. OpenCode (`opencode.json`):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "volcengine-ark-mcp": {
+      "type": "remote",
+      "url": "https://ark.mcp.volcbiz.com/mcp",
+      "headers": { "X-Api-Key": "{env:ARK_API_KEY}" },
+      "oauth": false
+    }
+  }
+}
+```
+
+Codex without the plugin (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.volcengine-ark-mcp]
+url = "https://ark.mcp.volcbiz.com/mcp"
+env_http_headers = { "X-Api-Key" = "ARK_API_KEY" }
+```
+
+See [Ark image and video tools](./docs/mcp/README_en.md#ark-image-and-video-tools) for all twelve tools,
+their inputs, material formats, and the typical workflow.
 
 ### Discover and install on demand
 
