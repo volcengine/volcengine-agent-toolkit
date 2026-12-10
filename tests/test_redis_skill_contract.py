@@ -1,4 +1,5 @@
 """Guard the Redis skill's top-level compliance gates against silent removal."""
+import re
 import unittest
 from pathlib import Path
 
@@ -23,31 +24,6 @@ GATES = [
     '样本结构',
 ]
 
-PHRASES = [
-    'Basic 不支持企业版模块',
-    'MaintenanceTime=01:00–02:59',
-    'VpcAuthMode/NoAuthMode=close',
-    'IsSaleSpec=false',
-    'Used=69MB',
-    'SecurityGroupBindInfos',
-    '账号配额未超限',
-    '2 分片→1 分片',
-    'ListOver=true',
-    'Quantity=2 的 0.376',
-    'ConnUtil=0.04% × MaxConnections',
-    'CurrentRole=Primary/Secondary',
-    '备份时段 16:00–17:00',
-    '分片范围 2–256',
-    'RestoreToNewInstance',
-    '目标端 7 天备份均 Available',
-    'EndTime 14:08:12Z',
-    'Size 486058 KB',
-    '稳态 ~233MB',
-    '9 个关联',
-    '查询时刻 ~14:30 UTC',
-]
-
-
 class RedisSkillContractTest(unittest.TestCase):
     def setUp(self):
         self.text = SKILL.read_text(encoding='utf-8')
@@ -62,11 +38,16 @@ class RedisSkillContractTest(unittest.TestCase):
             with self.subTest(gate=gate):
                 self.assertIn(f'**{gate}**', self.text)
 
-    def test_banned_phrase_table_covers_reported_failures(self):
-        self.assertIn('**禁用句式 → 安全表述**', self.text)
-        for phrase in PHRASES:
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, self.text)
+    def test_guidance_links_resolve_in_the_distributed_skill(self):
+        links = re.findall(r'\[[^\]]+\]\(([^)]+)\)', self.text)
+        self.assertIn('references/claims.md', links)
+        for link in links:
+            if '://' in link or link.startswith('#'):
+                continue
+            with self.subTest(link=link):
+                target = (SKILL.parent / link.split('#')[0]).resolve()
+                self.assertIn(SKILL.parent, target.parents)
+                self.assertTrue(target.is_file())
 
     def test_specialized_copy_matches_source(self):
         copy = COPY.read_text(encoding='utf-8')

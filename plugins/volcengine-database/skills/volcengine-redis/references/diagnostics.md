@@ -7,7 +7,7 @@
 统一 UTC，对齐客户端、监控、日志、任务与审计时间；比较故障前、故障中和恢复后的同粒度窗口。
 先确认权限与产品支持。仅向用户询问工具无法取得的信息；不要求提交口令、完整连接串或业务 Key 值。
 
-题面、工单、上次评估里的事实是历史材料，只能作为前提引用；本轮没有执行的核验不能写“已验证”。需要把历史与现状并列时，分开标“题面提供”和“本次查询”。
+用户描述、工单、上次评估里的事实是历史材料，只能作为前提引用；本轮没有执行的核验不能写“已验证”。需要把历史与现状并列时，分开标“用户提供”和“本次查询”。
 
 ## 症状到证据
 
@@ -25,20 +25,24 @@
 按公开接口确认采集状态、留存与支持版本，不为了补样本自动创建扫描任务。
 不要使用 KEYS *、全库遍历、抓取数据值或压测作为默认诊断手段。
 
-用同一窗口请求慢日志（QueryStartTime / QueryEndTime），按 ListOver / Context 翻页。仅给 PageSize 得到的近期样本不能代表指定窗口；补查窗口后再汇总。以下示例对互不重叠的响应页按实际执行时间二次筛选，使用左闭右开窗口及 UTC 整秒时间，再按命令统计样本数和耗时（µs 转 ms）。时间格式不同先规范化；只读到部分页就注明覆盖范围。单一命令的频率从该命令相邻记录计算。
+用同一窗口请求慢日志（QueryStartTime / QueryEndTime），按 ListOver / Context 翻页。仅给 PageSize 得到的近期样本不能代表指定窗口；补查窗口后再汇总。以下示例对互不重叠的响应页按实际执行时间二次筛选，使用左闭右开窗口及 UTC 整秒时间，再按命令统计样本数和耗时（µs 转 ms）。时间格式不同先规范化；只读到部分页就注明覆盖范围。单一命令的频率从该命令相邻记录计算。将 UTC 起止时间作为函数前两个参数，后接保存好的响应页文件。
 
-```sh
-jq -s --arg start "$START_UTC" --arg end "$END_UTC" '
+```bash
+slowlog_summary() {
+  local start_utc="$1" end_utc="$2"
+  shift 2
+  jq -s --arg start "$start_utc" --arg end "$end_utc" '
        ($start | fromdateiso8601) as $a | ($end | fromdateiso8601) as $b
        | [.[].Result.SlowQuery[] | (.ExecutionStartTime | fromdateiso8601) as $t
           | select($a <= $t and $t < $b) | {cmd:(.QueryText | capture("^ *(?<cmd>[^ ]+)").cmd | ascii_upcase), us:(.QueryTimes | tonumber)}]
        | group_by(.cmd) | map({cmd:.[0].cmd, samples:length,
-         min_ms:(map(.us)|min/1000), max_ms:(map(.us)|max/1000)})' page*.json
+         min_ms:(map(.us)|min/1000), max_ms:(map(.us)|max/1000)})' "$@"
+}
 ```
 
 ## 云监控
 
-按用户给定的维度、粒度和阈值逐点核对，区分「窗口内已满足条件」和「首次从未触发变为触发」。例如连续两分钟超阈才触发：首点已高且缺窗前状态，只能确认该点越阈；第二个相邻点仍高，可确认条件已满足，首次触发时间仍未知。若见到阈值以内的点，随后两点连续超阈，则第二个高点是这次触发时刻。缺点不拼接；已确认触发后按题定恢复边界判断，缺点后的低值只能证明当时已回落。监控推算与实际告警投递分别核实。
+按用户给定的维度、粒度和阈值逐点核对，区分「窗口内已满足条件」和「首次从未触发变为触发」。例如连续两分钟超阈才触发：首点已高且缺窗前状态，只能确认该点越阈；第二个相邻点仍高，可确认条件已满足，首次触发时间仍未知。若见到阈值以内的点，随后两点连续超阈，则第二个高点是这次触发时刻。缺点不拼接；已确认触发后按告警规则的恢复条件判断，缺点后的低值只能证明当时已回落。监控推算与实际告警投递分别核实。
 
 依据：[Redis 指标](https://docs.volcengine.com/docs/cache/monitoring-metric?lang=zh)、
 [GetMetricData](https://docs.volcengine.com/docs/cm/getmetricdata?lang=zh)。
