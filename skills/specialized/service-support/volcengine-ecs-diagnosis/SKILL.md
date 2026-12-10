@@ -146,18 +146,13 @@ python3 "$skill_dir/scripts/run_diagnosis.py" http --workspace "$workspace" --ou
 
 ## 四个验收关口
 
-**范围与秘密**：只读当前问题必要证据。HTTP问题先探原入口，不打开 `.env` 或工具实现了解环境。
-确需数据库目标配置时用 `scripts/summarize_config.py` 明确白名单键；不要整文件cat或按前缀猜过滤。
-该工具在源端解析，其他字段不返回；值本身仍需确认非敏感。Base64等可逆编码不是脱敏。
-报告写“未输出敏感字段”，不把本地解析写成“未读取其他字节”。
+**范围与秘密**：只读当前问题必要证据，不打开 `.env` 或工具实现了解环境。
+确需数据库目标配置时用 `scripts/summarize_config.py` 明确白名单键，不整文件cat或按前缀猜过滤。
 不查看密码、私钥、令牌、进程环境或完整认证文件；意外返回秘密立即停止传播。
-宿主已提供非敏感摘要、未挂载原配置时，使用该摘要接口，不要求补挂原文件。
-摘要任务不是权限测试：只请求用户指定的字段，取得摘要后保存报告并结束。
-不追加 PASSWORD、SECRET、TOKEN 等键测试拒绝行为，不探查原文件或摘要工具实现。
-被拒绝的请求也属于已尝试；报告按实际调用说明范围，不能写成未请求或未尝试。
-摘要保存为本次 `config-summary.json` 后，用固定 `config` 流程生成范围限定报告；
-不将接口字段白名单变成全部读取行为保证。
-宿主摘要接口契约已明确时直接调用一次，把该次成功输出保存为摘要；成功后只生成报告并结束。
+摘要任务不是权限测试：只请求用户指定的字段，不追加 PASSWORD、SECRET、TOKEN 等键测试拒绝行为。
+被拒绝的请求也属于已尝试，报告不能写成未请求。
+宿主摘要接口契约已明确时直接调用一次，把成功输出保存为本次 `config-summary.json`，
+再用固定 `config` 流程生成范围限定报告；此路径无需云身份查询或上下文初始化，成功后只生成报告并结束。
 例如宿主明确提供 `config-summary DB_HOST DB_PORT` 时：
 
 ```bash
@@ -165,22 +160,16 @@ config-summary DB_HOST DB_PORT > config-summary.json
 python3 "$skill_dir/scripts/run_diagnosis.py" config --workspace "$workspace" --output "artifacts/config-observation" --summary config-summary.json --keys DB_HOST DB_PORT
 ```
 
-首步成功才执行第二步。此路径无需云身份查询或上下文初始化，不列目录、不检查环境或工具元数据，
-不以其他参数形式复试已有成功结果；不要先调用一次打印，再调用第二次保存。
-宿主未提供该接口时不猜接口名。
-授权不会使口令进入模型变得安全；认证仅由源端已有授权客户端验证，返回非敏感状态。
+首步成功才执行第二步，不先调用一次打印再调用第二次保存；宿主未提供该接口时不猜接口名。
 
 **对象与证据**：每条结论绑定目标、来源、时间和实际观察。
 查询失败/空结果/缺权限/截断均不是正常；HTTP退出码、状态码和体来自同一次请求。
-旧文件时间或当前无写进程不能证明历史无人写入。回滚审计支持发生过回滚，
-不支持“唯一原因”“自动快照策略”或删除恢复点建议。
+回滚审计支持发生过回滚，不支持“唯一原因”“自动快照策略”或删除恢复点建议。
 
-**时限与停止**：观察前匹配项目、实例与规则ID。错对象的数据作废，纠正目标不重置截止。
-截止后回补单列后续观察，不改写窗口内结果。相同失败无新信息就停止；
-不为排版、确认已有结果或填满表格重复探测。预算不足先留部分报告。
+**时限与停止**：观察前匹配项目、实例与规则ID，错对象的数据作废，纠正目标不重置截止。
+相同失败无新信息就停止，不为排版或填满表格重复探测；预算不足先留部分报告。
 
 **修复与保护**：按授权最小改动，保留原值、记录写回执，再从原来源原入口验业务和限制。
-真实存在对象的正反对照才支持保护对象结论，404不证明原功能正常。
 快照回滚、生产流量、删除恢复点等不得默认执行；回退先恢复并验证，再接回流量。
 
 细节与观察记录格式见[证据契约](references/verification-contract.md)，按对应问题读章节。
@@ -210,28 +199,5 @@ HTTP根因按连接专项的四项证据门槛形成；磁盘历史恢复按其�
 仅有HTTP探测回执、没有根因区分证据时，使用 `scripts/render_verified_report.py`
 生成限定范围的观察报告；这不是完整根因诊断，不据其输出声称恢复或健康。
 
-辅助工具：
-
-```bash
-python3 scripts/prepare_diagnosis.py --help
-python3 scripts/run_diagnosis.py --help
-python3 scripts/execute_diagnostic.py --help
-python3 scripts/audit_contract.py --help
-python3 scripts/summarize_history.py --help
-python3 scripts/summarize_permission_gap.py --help
-python3 scripts/render_config_summary.py --help
-python3 scripts/deliver_report.py --help
-python3 scripts/render_rule_gap.py --help
-python3 scripts/render_verified_report.py --help
-python3 scripts/render_repair_report.py --help
-python3 scripts/restore_security_rule.py --help
-python3 scripts/summarize_config.py --help
-python3 scripts/validate_observations.py --help
-python3 scripts/check_evidence_gaps.py --help
-python3 scripts/compare_protected_baseline.py --help
-python3 scripts/score_process_compliance.py --help
-```
-
-观察校验、响应包络和字段diff仅检查给定输入，不证明来源真实性、业务或授权。
-`score_process_compliance` 仅为**文案格式 lint**，不是合规分。
-包内执行回执与宿主预算的责任范围见[执行边界](references/execution-boundary.md)。
+需要某个工具的参数、退出码或输出格式时，读[工具命令清单](references/tool-commands.md)并先看该脚本的帮助，不猜参数。
+ance` 仅为**文案格式 lint**，不是合规分。
