@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "scenario_id": "base",
+  "context": {
+    "currency": "CNY",
+    "price_basis": "public",
+    "pricing_channel": "public_calculator",
+    "discount_context": "public-calculator-reference",
+    "tax_basis": "unknown",
+    "window_id": "user-confirmed-budget-window",
+    "regions": ["cn-beijing"]
+  },
+  "as_of": "2026-12-02T00:00:00+08:00",
+  "freshness_seconds": 900,
+  "coverage_reviewed": false,
+  "required_coverage": [
+    "worker-pool:compute", "worker-pool:system-disk", "worker-pool:data-disk",
+    "database:node", "database:data-storage", "database:backup",
+    "object-bucket:storage", "object-bucket:requests", "object-bucket:egress",
+    "cluster:control-plane", "cluster:load-balancer", "egress-ip:ip-config",
+    "egress-ip:network"
+  ],
+  "lines": [
+    {
+      "id": "ecs-order", "resource_id": "worker-pool", "product": "ECS",
+      "role": "worker_nodes_and_disks", "region": "cn-beijing",
+      "payment_method": "subscription", "cashflow": "upfront",
+      "covers": ["worker-pool:compute", "worker-pool:system-disk", "worker-pool:data-disk"],
+      "kind": "unknown", "reason": "示例未查询价格，需从已确认配置获取完整ECS整单报价。"
+    },
+    {
+      "id": "rds-order", "resource_id": "database", "product": "RDS for MySQL",
+      "role": "database", "region": "cn-beijing",
+      "payment_method": "subscription", "cashflow": "upfront",
+      "covers": ["database:node", "database:data-storage"],
+      "kind": "unknown", "reason": "需确认主备/只读节点、存储计价数量及引擎规格。"
+    },
+    {
+      "id": "rds-backup", "resource_id": "database", "product": "RDS for MySQL",
+      "role": "backup", "region": "cn-beijing",
+      "payment_method": "pay_as_you_go", "cashflow": "usage",
+      "covers": ["database:backup"], "kind": "unknown", "reason": "未给备份计费容量与保留时长。"
+    },
+    {
+      "id": "tos-storage", "resource_id": "object-bucket", "product": "TOS",
+      "role": "storage", "region": "cn-beijing",
+      "payment_method": "pay_as_you_go", "cashflow": "usage",
+      "covers": ["object-bucket:storage"], "kind": "unknown", "reason": "需给存储类型、实际计费容量和时序。"
+    },
+    {
+      "id": "tos-requests", "resource_id": "object-bucket", "product": "TOS",
+      "role": "requests", "region": "cn-beijing",
+      "payment_method": "pay_as_you_go", "cashflow": "usage",
+      "covers": ["object-bucket:requests"], "kind": "unknown", "reason": "未给请求类别和用量。"
+    },
+    {
+      "id": "tos-egress", "resource_id": "object-bucket", "product": "TOS",
+      "role": "egress", "region": "cn-beijing",
+      "payment_method": "pay_as_you_go", "cashflow": "usage",
+      "covers": ["object-bucket:egress"], "kind": "unknown", "reason": "未给公网直出、CDN回源或复制用量。"
+    },
+    {
+      "id": "vke-control", "resource_id": "cluster", "product": "VKE",
+      "role": "control_plane", "region": "cn-beijing",
+      "payment_method": "pay_as_you_go", "cashflow": "usage",
+      "covers": ["cluster:control-plane"], "kind": "unknown", "reason": "未确认控制面规格与运行小时。"
+    },
+    {
+      "id": "vke-lb", "resource_id": "cluster-load-balancer", "product": "CLB",
+      "role": "load_balancer", "region": "cn-beijing",
+      "payment_method": "pay_as_you_go", "cashflow": "usage",
+      "covers": ["cluster:load-balancer"], "kind": "unknown", "reason": "未确认新购或复用及负载均衡规格。"
+    },
+    {
+      "id": "ip-config", "resource_id": "egress-ip", "product": "EIP",
+      "role": "ip_config", "region": "cn-beijing",
+      "payment_method": "pay_as_you_go", "cashflow": "usage",
+      "covers": ["egress-ip:ip-config"], "kind": "unknown", "reason": "需核验绑定、配额和闲置时间。"
+    },
+    {
+      "id": "ip-network", "resource_id": "egress-ip", "product": "EIP",
+      "role": "egress", "region": "cn-beijing",
+      "payment_method": "pay_as_you_go", "cashflow": "usage",
+      "covers": ["egress-ip:network"], "kind": "unknown", "reason": "需确认按带宽或流量、共享带宽、线路和用量。"
+    }
+  ]
+}

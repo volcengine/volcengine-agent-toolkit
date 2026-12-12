@@ -1,0 +1,27 @@
+{
+  "profile": "REPLACE_WITH_AUTHORIZED_PROFILE",
+  "region": "cn-beijing",
+  "role": {
+    "create": true,
+    "RoleName": "opc-unique-runtime",
+    "TrustPolicyDocument": {
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Action": ["sts:AssumeRole"],
+          "Principal": {"Service": ["ecs"]}
+        }
+      ]
+    },
+    "PolicyName": "opc-unique-kms-read",
+    "PolicyDocument": {
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Action": ["kms:GetSecretValue"],
+          "Resource": ["trn:kms:cn-beijing:REPLACE_ACCOUNT_ID:secrets/REPLACE_TASK_SECRET_NAME"]
+        }
+      ]
+    }
+  }
+}

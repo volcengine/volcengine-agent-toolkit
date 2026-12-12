@@ -1,0 +1,41 @@
+# Copy to terraform.tfvars, then select the actual zones and replace identity/image values.
+name_prefix = "opc-replace-with-unique-name"
+profile     = "REPLACE_WITH_YOUR_VE_PROFILE"
+region      = "cn-beijing"
+zone_id     = "cn-beijing-a"
+# Confirm the image OS/CPU and Python version before building Linux wheels.
+# The template does not install Python: CentOS 9/cp39 and Ubuntu 24.04/cp312 need different wheels.
+image_id    = "REPLACE_WITH_OFFICIAL_LINUX_IMAGE_ID"
+
+# Single-node MySQL uses one independently selected AZ; this is not a stock guarantee.
+mysql_instance_type   = "SingleNode"
+mysql_primary_zone_id = "cn-beijing-c"
+# Only for an explicitly selected DoubleNode deployment:
+# mysql_secondary_zone_id = "cn-beijing-d"
+
+# These are example specifications, not an inventory or price guarantee.
+# Select the smallest available MySQL plan and ECS system disk that meet current needs.
+project_name         = "default"
+# Optional new bucket name; empty uses <name_prefix>-artifacts.
+artifact_bucket_name = ""
+ecs_instance_type    = "ecs.g4i.large"
+ecs_system_disk_gib  = 40
+app_port             = 80
+app_ingress_cidr     = "0.0.0.0/0"
+eip_bandwidth_mbps   = 5
+eip_billing_type     = 3 # 2: by bandwidth; 3: by traffic
+min_instances       = 0
+desired_instances   = 1
+max_instances       = 10
+mysql_engine_version = "MySQL_8_0"
+mysql_node_spec      = "rds.mysql.c.s.1c2g"
+mysql_storage_gib    = 100
+mysql_admin_user     = "opcadmin"
+
+vpc_cidr          = "10.77.0.0/16"
+app_subnet_cidr   = "10.77.1.0/24"
+mysql_subnet_cidr = "10.77.2.0/24"
+
+# Do not put mysql_password, AK/SK or STS credentials in this file.
+# mysql_password must be 8-32 allowed characters, with at least three character categories.
+# Keep the service-generated outbound rule; do not add another allow-all egress rule.

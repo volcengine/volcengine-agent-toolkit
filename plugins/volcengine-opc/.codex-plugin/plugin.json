@@ -1,0 +1,33 @@
+{
+  "name": "volcengine-opc",
+  "version": "1.1.0",
+  "description": "面向个人开发者的火山引擎创意上云工厂。支持从产品想法或已有代码出发，完成应用开发、云资源部署、应用发布与服务运维。用户明确选择 volcengine-opc 后，按需执行完整流程或其中一个阶段。Volcengine OPC helps solo developers build applications and deploy them to Volcengine.",
+  "author": {
+    "name": "Volcengine Team"
+  },
+  "repository": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "keywords": [
+    "volcengine-opc",
+    "OPC",
+    "火山引擎创意上云工厂",
+    "个人开发者应用交付",
+    "个人开发者应用上云",
+    "代码到上云",
+    "Volcengine app deployment",
+    "Volcengine OPC for solo developers",
+    "Volcengine OPC for one-person companies"
+  ],
+  "interface": {
+    "displayName": "Volcengine OPC Delivery",
+    "shortDescription": "End-to-end OPC delivery from app preparation to cloud acceptance",
+    "longDescription": "Skills for app preparation, infrastructure planning and validation, Terraform provisioning, CP release, observability, verification, and cost estimation.",
+    "developerName": "Volcengine Team",
+    "category": "Cloud",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Interactive"
+    ]
+  },
+  "skills": "./skills/"
+}

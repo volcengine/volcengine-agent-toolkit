@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "scope": {
+    "application_version": "{{APPLICATION_VERSION}}",
+    "artifact_reference": "{{ARTIFACT_REFERENCE}}",
+    "config_version": "{{CONFIG_VERSION}}",
+    "platform": "{{PLATFORM}}",
+    "entry_access": "{{ENTRY_ACCESS}}"
+  },
+  "requirements": {
+    "frontend": null,
+    "persistent_data": null,
+    "observability": null,
+    "temporary_access": null
+  },
+  "function_ids": ["{{FUNCTION_ID}}"],
+  "items": [
+    {
+      "id": "B001", "category": "business", "required": true,
+      "function_id": "{{FUNCTION_ID}}", "description": "{{BUSINESS_SCENARIO}}",
+      "expected": "{{BUSINESS_EXPECTED_RESULT}}", "verification": "{{BUSINESS_VERIFICATION}}"
+    },
+    {
+      "id": "R001", "category": "runtime", "required": true,
+      "description": "服务与依赖运行", "expected": "当前版本、配置、探针及依赖正常",
+      "verification": "{{RUNTIME_VERIFICATION}}"
+    },
+    {
+      "id": "R002", "category": "recovery", "required": true,
+      "description": "自启与业务恢复", "expected": "正常终止与重启后恢复核心业务和既定数据状态",
+      "verification": "{{RECOVERY_VERIFICATION}}"
+    },
+    {
+      "id": "S001", "category": "security", "required": true,
+      "description": "安全与访问范围", "expected": "权限、秘密隔离、网络、扫描与许可满足服务要求",
+      "verification": "{{SECURITY_VERIFICATION}}"
+    }
+  ]
+}

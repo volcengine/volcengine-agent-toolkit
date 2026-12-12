@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Verify normal routes and malicious-input handling, without network calls."""
+import importlib.util
+import pathlib
+import unittest
+from unittest.mock import patch
+
+source = pathlib.Path(__file__).parent / "after" / "app.py"
+spec = importlib.util.spec_from_file_location("fixed_demo_app", source)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+
+class FixedApplicationTest(unittest.TestCase):
+    def setUp(self):
+        self.client = module.app.test_client()
+
+    def test_user_lookup_still_works(self):
+        response = self.client.get("/users", query_string={"name": "alice"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, ["alice"])
+
+    def test_sql_input_cannot_expand_result_set(self):
+        response = self.client.get("/users", query_string={"name": "' OR 1=1 --"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, [])
+
+    def test_network_route_uses_arguments_without_shell(self):
+        with patch.object(module.subprocess, "check_output", return_value=b"pong") as call:
+            response = self.client.get("/network-check", query_string={"address": "127.0.0.1"})
+        self.assertEqual(response.json, {"result": "pong"})
+        call.assert_called_once_with(["ping", "-c", "1", "127.0.0.1"], timeout=3)
+
+    def test_shell_input_is_rejected_before_execution(self):
+        with patch.object(module.subprocess, "check_output") as call:
+            response = self.client.get("/network-check", query_string={"address": "127.0.0.1; id"})
+        self.assertEqual(response.status_code, 400)
+        call.assert_not_called()
+
+    def test_valid_json_preferences_work(self):
+        response = self.client.post("/preferences", json={"theme": "dark"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"theme": "dark"})
+
+    def test_legacy_binary_input_is_rejected(self):
+        response = self.client.post("/preferences", data=b"untrusted-binary", content_type="application/octet-stream")
+        self.assertEqual(response.status_code, 415)
+
+    def test_invalid_json_schema_is_rejected(self):
+        response = self.client.post("/preferences", json={"theme": "unexpected"})
+        self.assertEqual(response.status_code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

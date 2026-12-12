@@ -1,0 +1,44 @@
+---
+name: volcengine-security-penetration
+description: Run authorized read-only Web/API penetration checks and build redacted offline reports. Use for penetration tests, security rechecks or scan reports. Do not use for source code scans.
+---
+
+# 安全渗透测试
+
+完整 OPC 上云验收在 `volcengine-app-verify` 步骤 3 必须执行本技能，对已授权非生产环境中的 Web/API 进行受限检测，保存证据、复核匹配并生成离线报告。独立检测与整改复验使用同一入口。
+
+## 接入与交接
+
+1. 从发布记录接收非生产环境、版本或镜像 digest、HTTP(S) 根入口、授权范围及项目外工作目录 `W`。沿用仍有效且覆盖本轮目标的授权，将其写入 `W/authorization.json`；缺少授权才向用户确认，不重复询问。
+2. 按[检测流程与证据约定](references/workflow.md)准备固定版本、筛选请求并验证签名。运行依赖与原始证据不得进入应用项目或插件目录。
+3. 先扫描，再对明确授权的只读路径补查。复核匹配时使用请求/响应和负对照；将结论及证据编号写入复核记录。
+4. 必须生成脱敏 HTML 报告和 ZIP，校验桌面、窄屏、筛选、回放与下载。按[报告展示](../../volcengine-infra-validate/references/execution-contract.md#报告展示)主动打开本轮 HTML 并记录实际展示结果。向 `volcengine-app-verify` 交回版本、时间、复核结果、执行错误、覆盖缺口、生成器返回的 `report`、`archive` 实际路径及展示记录；主流程复用同版本展示结果，不因只交回路径而省略展示。
+
+## 运行
+
+从插件根目录执行，先设置实际应用项目 `PROJECT`、项目外工作目录 `W` 和已授权的根入口 `TARGET`。以下脚本支持 Python 3.9+。
+
+```bash
+S="$(pwd)/skills/volcengine-app-verify/volcengine-security-penetration"
+python3 "$S/scripts/bootstrap.py" --work "$W/runtime" --project-root "$PROJECT"
+PY="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["python"])' "$W/runtime/runtime.json")"
+"$PY" "$S/scripts/detect.py" select --runtime "$W/runtime/runtime.json" --work "$W/evidence" --project-root "$PROJECT"
+"$PY" "$S/scripts/detect.py" scan --runtime "$W/runtime/runtime.json" --work "$W/evidence" --project-root "$PROJECT" --target "$TARGET" --authorization "$W/authorization.json" --version "$VERSION"
+"$PY" "$S/scripts/detect.py" probe --work "$W/evidence" --project-root "$PROJECT" --target "$TARGET" --authorization "$W/authorization.json" --version "$VERSION"
+"$PY" "$S/scripts/detect.py" report --evidence "$W/evidence" --output "$W/report" --project-root "$PROJECT"
+```
+
+`bootstrap.py` 固定 Nuclei 3.11.1、PyYAML 6.0.2 和模板提交。使用 `--nuclei`、`--templates`、`--python` 可复用已验证依赖；模板提交变化须显式传入完整 `--template-ref`。选择特定模板或组件 CVE 时重复传入 `select --include`，不凭技术识别结果宣称漏洞存在。
+
+`scan` 或 `probe` 已保存合法目标上下文后返回非零时，仍从现有证据生成报告，保留失败状态与缺口。前置授权或环境条件不满足、或报告生成失败时，向主流程交回阻塞原因和所需条件，恢复后完成检测及报告交付。每次选择、扫描、补查及报告使用新的目录；不覆盖旧证据。整改后使用同样模板重新执行并人工比较，当前不提供自动基线对比。
+
+## 结果规则
+
+- 仅执行审核后的 GET/HEAD/OPTIONS，配置限速 5 请求/秒、并发 2；关闭重定向、外部回连、自动更新与云上传。
+- 将规则匹配视作待复核线索。确认问题必须引用实际证据；响应头加固与技术识别单独呈现。
+- 风险描述分别说明验证事实、触发条件、潜在影响、评级依据和验证边界；整改建议附可执行的复测验收条件。合并同一入口或组件的重复线索，不将指纹、文档公开或响应头缺失直接等同于可利用漏洞。
+- 配置、文件、日志、调试和只读漏洞检查只有在清单、签名、进度、请求与响应证据完整且零匹配时才能显示绿勾。检测结果只包含有请求或匹配记录的项目，分别标明执行失败、证据不足或需进一步复核；未执行和执行状态待确认的方向单列于未覆盖范围，不计入已执行数量。补查检查独立判断。
+- 绿色只描述对应范围，不等于整体安全通过。报告显式列出执行错误、统计差异、跳过模板及未覆盖登录态等范围。
+- 分享包仅包含脱敏的结构化事实、报告、离线资源和哈希。原始响应正文、提取的秘密、请求头、真实地址、模板内容和运行路径留在 `W/evidence`。
+
+源码静态扫描与修复前后代码比较沿用 [volcengine-cloud-security-detection](../../volcengine-app-prepare/volcengine-cloud-security-detection/SKILL.md)。本目录不存放实际目标地址、凭据、扫描结果或演示报告；运行环境和产物写入项目外 `W`。

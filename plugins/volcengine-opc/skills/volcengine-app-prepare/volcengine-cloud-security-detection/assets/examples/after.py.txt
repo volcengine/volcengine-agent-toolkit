@@ -1,0 +1,38 @@
+"""Prepared repair fixture. Static coverage is restricted to the demo rules."""
+import ipaddress
+import sqlite3
+import subprocess
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
+
+
+@app.get("/users")
+def users():
+    name = request.args.get("name", "")
+    with sqlite3.connect(":memory:") as conn:
+        conn.execute("CREATE TABLE users (name TEXT)")
+        conn.executemany("INSERT INTO users VALUES (?)", [("alice",), ("bob",)])
+        rows = conn.execute("SELECT name FROM users WHERE name = ?", (name,)).fetchall()
+    return jsonify([row[0] for row in rows])
+
+
+@app.get("/network-check")
+def network_check():
+    address = request.args.get("address", "")
+    try:
+        normalized = str(ipaddress.ip_address(address))
+    except ValueError:
+        return jsonify({"error": "A valid IP address is required"}), 400
+    result = subprocess.check_output(["ping", "-c", "1", normalized], timeout=3)
+    return jsonify({"result": result.decode()})
+
+
+@app.post("/preferences")
+def preferences():
+    data = request.get_json()
+    if not isinstance(data, dict) or set(data) != {"theme"} or data["theme"] not in ("light", "dark"):
+        return jsonify({"error": "Expected a theme of light or dark"}), 400
+    return jsonify(data)

@@ -1,0 +1,52 @@
+rules:
+  - id: cloud-security.flask.sql-injection
+    languages: [python]
+    severity: ERROR
+    message: 请求参数流入动态 SQL；使用占位符和独立参数绑定。
+    metadata:
+      category: security
+      title: SQL 注入
+      confidence: HIGH
+      cwe: CWE-89
+      remediation: 将查询改为 conn.execute("... WHERE name = ?", (name,))。
+    mode: taint
+    pattern-sources:
+      - pattern: request.args.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: $CONN.execute($QUERY, ...)
+          - focus-metavariable: $QUERY
+  - id: cloud-security.flask.command-injection
+    languages: [python]
+    severity: ERROR
+    message: 请求参数流入 shell=True 的命令；校验输入并使用无 shell 的参数数组。
+    metadata:
+      category: security
+      title: 命令注入
+      confidence: HIGH
+      cwe: CWE-78
+      remediation: 使用 ipaddress 解析 IP，并以参数数组执行命令，设置超时。
+    mode: taint
+    pattern-sources:
+      - pattern: request.args.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: subprocess.check_output($CMD, ..., shell=True, ...)
+          - focus-metavariable: $CMD
+  - id: cloud-security.flask.unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: 请求正文进入 pickle.loads；使用 JSON 等数据格式并校验结构。
+    metadata:
+      category: security
+      title: 不安全反序列化
+      confidence: HIGH
+      cwe: CWE-502
+      remediation: 改为 request.get_json()，仅接受符合 schema 的 JSON 对象。
+    mode: taint
+    pattern-sources:
+      - pattern: request.get_data(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: pickle.loads($PAYLOAD, ...)
+          - focus-metavariable: $PAYLOAD

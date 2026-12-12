@@ -1,0 +1,97 @@
+{
+  "fresh_release": true,
+  "reuse_artifacts": true,
+  "endpoint": "cp.cn-beijing.volcengineapi.com",
+  "caller_name": "trae",
+  "app_url": "http://<实际应用入口>:<与实际运行配置及Terraform app_port相同的端口>/health",
+  "functional_test": {
+    "request_url": "http://<与app_url同一实际公网入口>:<与app_url相同的端口>/api/generate",
+    "method": "POST",
+    "payload_file": "/<P或W私有目录>/functional-request.json",
+    "response_text_path": "data.text",
+    "timeout_seconds": 90
+  },
+  "workspace_request": {
+    "Name": "<本次唯一工作区名称>",
+    "Description": "CP scripted release",
+    "Visibility": "Specified",
+    "VisibleUsers": [
+      {"AccountId": 0, "UserId": 0},
+      {"AccountId": 0, "UserId": 0}
+    ]
+  },
+  "host_group_request": {
+    "Name": "<本次机器组名称>",
+    "UId": "<本次小写机器组标识>",
+    "Type": "Ecs",
+    "EcsRegion": "cn-beijing",
+    "EcsVpcId": "<本任务Terraform新建VPC ID>",
+    "HostEcsList": [
+      {"EcsId": "<本任务AS新派生ECS ID>", "EcsName": "<实际ECS名称>", "OsType": "Linux"}
+    ]
+  },
+  "managed_app_request": {
+    "MetaInfo": {
+      "Name": "<应用标识，与pipeline.app一致>",
+      "DisplayName": "<应用显示名>",
+      "DeployType": "Host",
+      "AppStack": "Other",
+      "UserRoles": [
+        {
+          "UserType": "User",
+          "User": {"AccountId": 0, "UserId": 0},
+          "RoleNames": ["Administrator"]
+        }
+      ]
+    },
+    "EnvConfig": {
+      "Name": "<实际环境名，与pipeline.env一致>",
+      "DeployResourceType": "Host"
+    },
+    "BasicConfig": {
+      "DeployType": "Binary",
+      "Specification": {"InstanceNumber": 1, "CPU": 0.5, "Memory": 1},
+      "EnableVCI": false,
+      "UseCustomSpecification": false,
+      "VersionNumber": "<实际初始TOS包版本>",
+      "BinaryPackageConfig": {
+        "PackagePath": "",
+        "StorageConfig": {
+          "StorageType": "CustomTos",
+          "CustomTosStorageConfig": {
+            "Region": "cn-beijing",
+            "Bucket": "<资源部署脚本返回的artifact.bucket>",
+            "Path": "<资源部署脚本返回的artifact.key>"
+          }
+        }
+      }
+    },
+    "AdvancedConfig": {
+      "EnvVariables": [],
+      "ExecUser": "<实际执行用户>",
+      "BinaryDownloadPath": "/<实际独立下载目录>",
+      "StartConfig": {"Type": "CustomScript", "CustomScript": {"Content": "<已验证实际启动脚本：已有独立观测EnvironmentFile在业务环境文件之后、首次业务启动之前加载>"}},
+      "StopConfig": {"CustomScript": {"Content": "<已验证实际停止脚本>"}}
+    },
+    "ReleaseStrategy": {"Type": "FullRelease"}
+  },
+  "artifact_repository_request": {
+    "Name": "replace-with-unique-repo-name",
+    "Format": "Generic",
+    "Mode": "Hosted",
+    "WritePolicy": "Allow",
+    "Public": false,
+    "Description": "CP scripted release"
+  },
+  "pipeline": {
+    "name": "<本次流水线名>",
+    "app": "<应用标识，与MetaInfo.Name一致>",
+    "env": "<实际环境名，与EnvConfig.Name一致>",
+    "version": "replace-with-unique-version",
+    "agent_pool": "<已确认执行池>",
+    "artifact": {
+      "region": "cn-beijing",
+      "instance": "<已核实属于当前账号的历史可用制品基础实例ID；Basic每账号仅一个，优先复用>"
+    }
+  }
+}

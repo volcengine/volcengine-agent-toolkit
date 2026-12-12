@@ -52,6 +52,11 @@
       "name": "volcengine-network",
       "source": "./plugins/volcengine-network",
       "description": "Operate and troubleshoot Volcengine networking products using product-specific workflows."
+    },
+    {
+      "name": "volcengine-opc",
+      "source": "./plugins/volcengine-opc",
+      "description": "面向个人开发者的火山引擎创意上云工厂。支持从产品想法或已有代码出发，完成应用开发、云资源部署、应用发布与服务运维。用户明确选择 volcengine-opc 后，按需执行完整流程或其中一个阶段。Volcengine OPC helps solo developers build applications and deploy them to Volcengine."
     }
   ]
 }
