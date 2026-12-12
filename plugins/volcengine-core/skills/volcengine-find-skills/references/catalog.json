@@ -319,6 +319,13 @@
           "keywords": ["FORCE", "原动力大会", "大会", "论坛", "议程", "参会", "会场", "展台", "门票", "论坛订阅", "参会总结"]
         },
         {
+          "name": "volcengine-ecs-diagnosis",
+          "path": "plugins/volcengine-service-support/skills/volcengine-ecs-diagnosis",
+          "summary": "Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval.",
+          "summary_zh": "基于有界证据诊断 ECS 连通性、CPU 权限缺口、磁盘历史与安全规则漂移，仅在明确确认计划后执行单规则修复。",
+          "keywords": ["ecs", "diagnosis", "troubleshooting", "排障", "连接超时", "CPU", "磁盘", "安全组", "规则恢复"]
+        },
+        {
           "name": "volcengine-sale",
           "path": "plugins/volcengine-service-support/skills/volcengine-sale",
           "summary": "Orchestrate Volcengine product transactions: purchase, price enquiry, and unsubscribe.",
