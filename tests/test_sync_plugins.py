@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -179,6 +180,113 @@ class SyncCatalogSafetyTest(unittest.TestCase):
     def test_output_outside_repository_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             SYNC.ensure_safe_output(REPO_ROOT.parent / "outside-volcengine-sync.json")
+
+    def test_marketplace_only_plugin_must_stay_out_of_catalog(self) -> None:
+        name = self.catalog["plugins"][1]["name"]
+        exempt = SYNC.MARKETPLACE_ONLY_PLUGINS | {name}
+        with mock.patch.object(SYNC, "MARKETPLACE_ONLY_PLUGINS", exempt):
+            with self.assertRaisesRegex(ValueError, "must stay out of the catalog"):
+                SYNC.validate_catalog(self.catalog)
+
+    def test_marketplace_only_plugin_directory_is_not_a_catalog_mismatch(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        removed = catalog["plugins"].pop(1)["name"]
+        self.assert_rejected(catalog)
+        exempt = SYNC.MARKETPLACE_ONLY_PLUGINS | {removed}
+        with mock.patch.object(SYNC, "MARKETPLACE_ONLY_PLUGINS", exempt):
+            SYNC.validate_catalog(catalog)
+
+
+class MarketplaceOnlyPluginSyncTest(unittest.TestCase):
+    """A plugin kept out of the catalog keeps its marketplace entries and files."""
+
+    MARKETPLACES = (
+        ".agents/plugins/marketplace.json",
+        ".claude-plugin/marketplace.json",
+        ".cursor-plugin/marketplace.json",
+    )
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.exempt = self.root / "plugins/volcengine-example-standalone"
+        for name in ("volcengine-core", "volcengine-storage"):
+            (self.root / "plugins" / name).mkdir(parents=True)
+        (self.exempt / ".codex-plugin").mkdir(parents=True)
+        self.exempt_manifest = self.exempt / ".codex-plugin/plugin.json"
+        self.exempt_manifest.write_text('{"name": "hand-written"}\n')
+        self.exempt_mcp = self.exempt / SYNC.CODEX_MCP_CONFIG
+        self.exempt_mcp.write_text('{"mcpServers": {}}\n')
+        self.entry = {
+            "name": "volcengine-example-standalone",
+            "source": "./plugins/volcengine-example-standalone",
+            "description": "kept as written",
+            "version": "0.1.0",
+        }
+        for relative in self.MARKETPLACES:
+            path = self.root / relative
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({"plugins": [
+                {"name": "volcengine-retired", "source": "./plugins/volcengine-retired"},
+                self.entry,
+                self.entry,
+            ]}))
+        self.catalog = {"marketplace": "volcengine-skills", "plugins": [
+            {
+                "name": name,
+                "display_name": name,
+                "short_description": name,
+                "description": name,
+                "domain_en": "Core",
+                "default_prompts": [],
+                "skills": [],
+            }
+            for name in ("volcengine-core", "volcengine-storage")
+        ]}
+        patches = mock.patch.multiple(
+            SYNC,
+            REPO_ROOT=self.root,
+            PLUGINS_ROOT=self.root / "plugins",
+            MARKETPLACE_ONLY_PLUGINS=frozenset({"volcengine-example-standalone"}),
+        )
+        patches.start()
+        self.addCleanup(patches.stop)
+
+    def marketplace_names(self) -> dict[str, list[str]]:
+        outputs = SYNC.marketplace_manifests(self.catalog, "0.0.0")
+        return {
+            relative: [entry["name"] for entry in outputs[self.root / relative]["plugins"]]
+            for relative in self.MARKETPLACES
+        }
+
+    def test_keeps_existing_entry_once_after_catalog_entries(self) -> None:
+        expected = ["volcengine-core", "volcengine-storage", "volcengine-example-standalone"]
+        for relative, names in self.marketplace_names().items():
+            with self.subTest(marketplace=relative):
+                self.assertEqual(names, expected)
+        outputs = SYNC.marketplace_manifests(self.catalog, "0.0.0")
+        codex = outputs[self.root / self.MARKETPLACES[0]]["plugins"]
+        self.assertEqual(codex[-1], self.entry)
+
+    def test_drops_entry_once_plugin_directory_is_gone(self) -> None:
+        shutil.rmtree(self.exempt)
+        for relative, names in self.marketplace_names().items():
+            with self.subTest(marketplace=relative):
+                self.assertEqual(names, ["volcengine-core", "volcengine-storage"])
+
+    def test_sync_neither_generates_nor_removes_its_files(self) -> None:
+        mismatches: list[str] = []
+        outputs = SYNC.generated_json(self.catalog, "0.0.0")
+        self.assertFalse(any(self.exempt in path.parents for path in outputs))
+        SYNC.sync_json_files(outputs, False, mismatches)
+        SYNC.sync_stale_mcp_files(outputs, False, mismatches)
+        self.assertEqual(mismatches, [])
+        self.assertEqual(self.exempt_manifest.read_text(), '{"name": "hand-written"}\n')
+        self.assertTrue(self.exempt_mcp.is_file())
+        outputs = SYNC.generated_json(self.catalog, "0.0.0")
+        SYNC.sync_json_files(outputs, True, mismatches)
+        self.assertEqual(mismatches, [])
 
 
 VE_URL = "https://ve.mcp.volcbiz.com/mcp?mode=confirm"

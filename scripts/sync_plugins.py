@@ -74,6 +74,11 @@ CORE_HOOK_FILES = (
 )
 NAME_RE = re.compile(r"^volcengine-[a-z0-9]+(?:-[a-z0-9]+)*$")
 CORE_PLUGIN = "volcengine-core"
+# Plugins listed only in the root marketplaces and kept out of the finder
+# catalog. The sync does not generate or remove any of their files; it keeps
+# their marketplace entries as written while their directory exists.
+# Keep in step with validate_codex_plugin_layout.py.
+MARKETPLACE_ONLY_PLUGINS = frozenset({"volcengine-opc"})
 GENERATED_MARKER_KEY = "x-generated"
 GENERATED_FROM_KEY = "x-generated-from"
 # Core skills that bundle the shared Agent rules and link them from SKILL.md.
@@ -279,10 +284,15 @@ def validate_catalog(catalog: dict[str, Any]) -> None:
             "skills/core must match the default plugin catalog: "
             f"expected={sorted(catalog_core)}, got={sorted(actual_core)}"
         )
+    catalogued_exempt = sorted(plugin_names & MARKETPLACE_ONLY_PLUGINS)
+    if catalogued_exempt:
+        errors.append(
+            f"marketplace-only plugins must stay out of the catalog: {catalogued_exempt}"
+        )
     actual_plugins = {
         path.name for path in PLUGINS_ROOT.iterdir() if path.is_dir()
-    }
-    if actual_plugins != plugin_names:
+    } - MARKETPLACE_ONLY_PLUGINS
+    if actual_plugins != plugin_names - MARKETPLACE_ONLY_PLUGINS:
         errors.append(
             "plugins directory must match catalog: "
             f"missing={sorted(plugin_names - actual_plugins)}, "
@@ -415,7 +425,7 @@ def marketplace_manifests(
                 "description": plugin["description"],
             }
         )
-    return {
+    manifests = {
         REPO_ROOT / ".agents" / "plugins" / "marketplace.json": {
             "name": catalog["marketplace"],
             "interface": {"displayName": "Volcengine Skills"},
@@ -438,6 +448,29 @@ def marketplace_manifests(
             "plugins": cursor_entries,
         },
     }
+    for path, manifest in manifests.items():
+        manifest["plugins"].extend(marketplace_only_entries(path))
+    return manifests
+
+
+def marketplace_only_entries(path: Path) -> list[dict[str, Any]]:
+    """Keep each marketplace-only plugin's existing entry, once, while its directory exists."""
+    if not path.is_file():
+        return []
+    entries = load_json(path).get("plugins")
+    kept: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for entry in entries if isinstance(entries, list) else []:
+        name = entry.get("name") if isinstance(entry, dict) else None
+        if (
+            isinstance(name, str)
+            and name in MARKETPLACE_ONLY_PLUGINS
+            and name not in seen
+            and (PLUGINS_ROOT / name).is_dir()
+        ):
+            kept.append(entry)
+            seen.add(name)
+    return kept
 
 
 def generated_json(catalog: dict[str, Any], version: str) -> dict[Path, dict[str, Any]]:
@@ -584,6 +617,8 @@ def sync_stale_mcp_files(
     if not PLUGINS_ROOT.is_dir():
         return
     for plugin_root in sorted(PLUGINS_ROOT.iterdir()):
+        if plugin_root.name in MARKETPLACE_ONLY_PLUGINS:
+            continue
         for relative in GENERATED_MCP_FILES:
             path = plugin_root / relative
             if path in outputs or not (path.is_file() or path.is_symlink()):

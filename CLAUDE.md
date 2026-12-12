@@ -49,6 +49,8 @@
 
 不要手工维护 `plugins/volcengine-core/skills/`、`skills/specialized/`、文档生成区块、plugin manifest 或 marketplace 条目；它们由 catalog 和同步脚本生成。可选 plugin 的 `skills/` 是源码，必须直接维护。
 
+只登记 marketplace 的 plugin 例外（名单在 `sync_plugins.py` 和 `validate_codex_plugin_layout.py` 的 `MARKETPLACE_ONLY_PLUGINS` 常量里，目前是 `volcengine-opc`，两处要一起改）：这类 plugin 只登记在三个根 marketplace，不进 catalog，因此 finder 找不到，`skills/specialized/` 下也没有副本。它们的 plugin manifest 和三个根 marketplace 条目都要手工维护，同步脚本会原样保留。
+
 `volcengine-ark` 的 `references/` 例外：除 `SKILL.md` 外全部由 `scripts/sync_ark_skills.py` 从上游固定提交生成，不要手改。需要更新时克隆上游后运行 `python3 scripts/sync_ark_skills.py --upstream <ark-cli 克隆目录>`，再运行 `scripts/sync_plugins.py`；与 `ve` 相关的差异只写在该 skill 的 `SKILL.md` 里。
 
 ## 当前技能
