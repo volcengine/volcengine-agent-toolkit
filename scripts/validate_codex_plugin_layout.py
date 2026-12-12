@@ -23,6 +23,9 @@ CATALOG_PATH = (
 )
 FINDER_SCRIPT = CATALOG_PATH.parents[1] / "scripts" / "find_skills.py"
 CORE_PLUGIN = "volcengine-core"
+# Plugins listed only in the root marketplaces and kept out of the finder
+# catalog. Keep in step with sync_plugins.py.
+MARKETPLACE_ONLY_PLUGINS = frozenset({"volcengine-opc"})
 LIST_FILES = (
     REPO_ROOT / "README.md",
     REPO_ROOT / "README_en.md",
@@ -211,8 +214,45 @@ def validate_catalog(
     return plugin_map, skill_map
 
 
+def present_marketplace_only_plugins() -> set[str]:
+    return {
+        name
+        for name in MARKETPLACE_ONLY_PLUGINS
+        if (REPO_ROOT / "plugins" / name).is_dir()
+    }
+
+
+def is_inside(path: Path, root: Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+    except ValueError:
+        return False
+    return True
+
+
+def marketplace_only_root(path: Path) -> Path | None:
+    for name in MARKETPLACE_ONLY_PLUGINS:
+        root = REPO_ROOT / "plugins" / name
+        if is_inside(path, root):
+            return root
+    return None
+
+
+CROSS_PLUGIN_PATH = re.compile(r"\.\./(?:\.\./)+(?:volcengine-[a-z0-9-]+)")
+
+
+def install_unsafe_links(path: Path) -> list[str]:
+    links = CROSS_PLUGIN_PATH.findall(path.read_text(encoding="utf-8"))
+    owner = marketplace_only_root(path)
+    if owner is not None:
+        # A marketplace-only plugin installs as a whole, so links between its
+        # own skills stay valid after installation.
+        links = [link for link in links if not is_inside(path.parent / link, owner)]
+    return links
+
+
 def validate_marketplaces(plugin_map: dict[str, dict[str, Any]]) -> None:
-    expected_names = set(plugin_map)
+    expected_names = set(plugin_map) | present_marketplace_only_plugins()
     codex = load_json(REPO_ROOT / ".agents" / "plugins" / "marketplace.json")
     claude = load_json(REPO_ROOT / ".claude-plugin" / "marketplace.json")
     cursor = load_json(REPO_ROOT / ".cursor-plugin" / "marketplace.json")
@@ -245,7 +285,12 @@ def validate_marketplaces(plugin_map: dict[str, dict[str, Any]]) -> None:
                 error(f"Codex install policy for {name} must be {expected_policy}")
             if policy.get("authentication") != "ON_INSTALL":
                 error(f"Codex auth policy for {name} must be ON_INSTALL")
-            expected_category = plugin_map[name].get("category", "Cloud")
+            plugin = plugin_map.get(name)
+            if plugin is None:
+                # Marketplace-only plugins have no catalog category; any other
+                # uncatalogued name is already reported above.
+                continue
+            expected_category = plugin.get("category", "Cloud")
             if entry.get("category") != expected_category:
                 error(
                     f"Codex category for {name} must be {expected_category}"
@@ -263,7 +308,9 @@ def validate_plugin_manifests(
     plugin_map: dict[str, dict[str, Any]], version: str
 ) -> None:
     plugins_root = REPO_ROOT / "plugins"
-    actual_plugins = {path.name for path in plugins_root.iterdir() if path.is_dir()}
+    actual_plugins = {
+        path.name for path in plugins_root.iterdir() if path.is_dir()
+    } - MARKETPLACE_ONLY_PLUGINS
     if actual_plugins != set(plugin_map):
         error(
             f"plugins directory differs from catalog; actual={sorted(actual_plugins)}, "
@@ -749,10 +796,9 @@ def validate_finder(skill_map: dict[str, dict[str, Any]]) -> None:
             f"finder runtime requirements are invalid: bins={sorted(bins)}, anyBins={sorted(any_bins)}"
         )
 
-    cross_plugin_path = re.compile(r"\.\./(?:\.\./)+(?:volcengine-[a-z0-9-]+)")
     for root in (REPO_ROOT / "skills", REPO_ROOT / "plugins"):
         for path in root.rglob("*.md"):
-            if cross_plugin_path.search(path.read_text(encoding="utf-8")):
+            if install_unsafe_links(path):
                 error(
                     f"cross-plugin relative path is not install-safe: {relative(path)}"
                 )
