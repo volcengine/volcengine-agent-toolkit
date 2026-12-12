@@ -30,7 +30,7 @@ For `ve arkcli ...`, `ve` translates the caller metadata. The Agent does not dup
 | Plugin | Product domain | Skills | Default |
 | --- | --- | --- | --- |
 | `volcengine-core` | Core | `volcengine-billing-and-cost-management`, `volcengine-cli`, `volcengine-troubleshooting`, `volcengine-knowledge-search`, `volcengine-find-skills`, `volcengine-feedback` | Yes |
-| `volcengine-ark` | AI | `volcengine-ark` | No |
+| `volcengine-ark` | AI | `volcengine-ark`, `volcengine-ark-cua-harness` | No |
 | `volcengine-storage` | Storage | `volcengine-tosutil`, `volcengine-tls`, `volcengine-tls-logcollector` | No |
 | `volcengine-database` | Database | `volcengine-db-supabase`, `volcengine-context-search` | No |
 | `volcengine-containers-middleware` | Containers and Middleware | `volcengine-vefaas` | No |
@@ -58,6 +58,7 @@ are maintained in their plugins; the sync script generates the copies.
 | [`volcengine-find-skills`](./skills/core/volcengine-find-skills/SKILL.md) | `volcengine-core` | List all Volcengine skills so an agent can select and install missing capabilities. |
 | [`volcengine-feedback`](./skills/core/volcengine-feedback/SKILL.md) | `volcengine-core` | Draft and submit voluntary, redacted GitHub feedback on usage issues, capability needs, practical scenarios, and successful workflows without blocking the main task. |
 | [`volcengine-ark`](./plugins/volcengine-ark/skills/volcengine-ark/SKILL.md) | `volcengine-ark` | Use Volcengine Ark through ve arkcli: look up and choose models, check model prices, activate models, manage API Keys and endpoints, run test calls and generation, and query usage and Ark bills. |
+| [`volcengine-ark-cua-harness`](./plugins/volcengine-ark/skills/volcengine-ark-cua-harness/SKILL.md) | `volcengine-ark` | Connect your agent to an Ark Managed Agents CUA sandbox, check readiness, use desktop MCP tools, run CUA tasks in a shared context, and download artifacts. |
 | [`volcengine-tosutil`](./plugins/volcengine-storage/skills/volcengine-tosutil/SKILL.md) | `volcengine-storage` | Manage TOS buckets and objects with the tosutil command-line tool. |
 | [`volcengine-tls`](./plugins/volcengine-storage/skills/volcengine-tls/SKILL.md) | `volcengine-storage` | Operate Volcengine TLS log service with volclog: contract-first discover/describe/exec, log search, analysis, ingest, export, and error recovery. |
 | [`volcengine-tls-logcollector`](./plugins/volcengine-storage/skills/volcengine-tls-logcollector/SKILL.md) | `volcengine-storage` | Design, validate, deploy, and troubleshoot TLS LogCollector collection on Linux hosts or Kubernetes through volclog. |

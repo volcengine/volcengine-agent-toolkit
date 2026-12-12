@@ -16,6 +16,7 @@ Core skills:
 Optional catalogued skills:
 
 - `volcengine-ark` — `volcengine-ark`; Use Volcengine Ark through ve arkcli: look up and choose models, check model prices, activate models, manage API Keys and endpoints, run test calls and generation, and query usage and Ark bills.
+- `volcengine-ark-cua-harness` — `volcengine-ark`; Connect your agent to an Ark Managed Agents CUA sandbox, check readiness, use desktop MCP tools, run CUA tasks in a shared context, and download artifacts.
 - `volcengine-tosutil` — `volcengine-storage`; Manage TOS buckets and objects with the tosutil command-line tool.
 - `volcengine-tls` — `volcengine-storage`; Operate Volcengine TLS log service with volclog: contract-first discover/describe/exec, log search, analysis, ingest, export, and error recovery.
 - `volcengine-tls-logcollector` — `volcengine-storage`; Design, validate, deploy, and troubleshoot TLS LogCollector collection on Linux hosts or Kubernetes through volclog.

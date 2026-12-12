@@ -156,6 +156,13 @@
           "summary": "Use Volcengine Ark through ve arkcli: look up and choose models, check model prices, activate models, manage API Keys and endpoints, run test calls and generation, and query usage and Ark bills.",
           "summary_zh": "通过 ve arkcli 使用火山方舟：模型查询与选型、模型价格、开通模型、API Key 与推理接入点、调用调试与生图生视频、用量与方舟账单。",
           "keywords": ["方舟", "火山方舟", "ark", "arkcli", "ark-cli", "豆包", "doubao", "seed", "seedream", "seedance", "大模型", "模型查询", "模型选型", "选模型", "模型列表", "模型价格", "模型费用", "开通模型", "api key", "apikey", "接入点", "endpoint", "推理", "调用模型", "调试", "生图", "生视频", "用量", "token", "精调", "finetune", "agent plan", "coding plan"]
+        },
+        {
+          "name": "volcengine-ark-cua-harness",
+          "path": "plugins/volcengine-ark/skills/volcengine-ark-cua-harness",
+          "summary": "Connect your agent to an Ark Managed Agents CUA sandbox, check readiness, use desktop MCP tools, run CUA tasks in a shared context, and download artifacts.",
+          "summary_zh": "用自建 Agent 接入火山方舟 Managed Agents 独立 CUA 沙箱，检查就绪状态，通过 MCP 操作桌面，复用 Context 委托任务并下载产物。",
+          "keywords": ["ark", "cua", "harness", "desktop mcp", "context", "方舟", "MA 沙箱", "云桌面", "任务产物"]
         }
       ]
     },
