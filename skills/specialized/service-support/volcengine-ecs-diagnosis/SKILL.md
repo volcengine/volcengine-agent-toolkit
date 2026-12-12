@@ -1,6 +1,5 @@
 ---
 name: volcengine-ecs-diagnosis
-version: "1.0.7"
 user-invocable: true
 allowed-tools: Bash, Read, Write
 description: 当用户需要排查火山引擎 ECS 连接、登录、端口或服务不可达、CPU/内存/IO、磁盘与文件系统、DNS、实例异常重启、变配失败或归属异常时使用。也适用于明确授权的单实例服务启停、原规则恢复、标签纠正及指定缓存清理。不用于资源创建、变配扩盘、拓扑或批量变更、咨询、选型比价和存量盘点。
