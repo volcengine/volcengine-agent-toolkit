@@ -201,7 +201,7 @@
       "default": false,
       "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
       "short_description": "Operate Volcengine databases and Context Search",
-      "keywords": ["数据库", "database", "postgresql", "supabase", "aidap", "baas"],
+      "keywords": ["数据库", "database", "postgresql", "supabase", "aidap", "baas", "mysql", "rds", "rds mysql"],
       "default_prompts": ["Create and configure a Volcengine Supabase workspace."],
       "skills": [
         {
@@ -210,6 +210,13 @@
           "summary": "Manage Volcengine AI-native BaaS Supabase workspaces, SQL, Auth, Realtime, and Edge Functions.",
           "summary_zh": "管理火山引擎 AI 原生 BaaS Supabase 工作区、SQL、Auth、Realtime 与 Edge Functions。",
           "keywords": ["supabase", "aidap", "postgresql", "baas", "auth", "realtime", "edge functions", "数据库"]
+        },
+        {
+          "name": "volcengine-rds-mysql",
+          "path": "plugins/volcengine-database/skills/volcengine-rds-mysql",
+          "summary": "Operate Volcengine RDS MySQL with ve: inventory, backups and binlog, PITR, SSL/TDE, parameter prechecks, resizing, billing, and DBW slow logs, audit, and tickets.",
+          "summary_zh": "使用 ve 管理火山引擎 RDS MySQL：实例、节点、终端、白名单与账号盘点，备份与 binlog、PITR、SSL/TDE、参数预检、选型变配、计费核查及 DBW 慢日志、审计与工单。",
+          "keywords": ["rds mysql", "rdsmysql", "mysql", "数据库", "实例", "备份", "binlog", "pitr", "白名单", "慢日志", "审计", "变配", "dbw"]
         },
         {
           "name": "volcengine-context-search",

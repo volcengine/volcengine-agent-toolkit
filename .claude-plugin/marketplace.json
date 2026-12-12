@@ -126,7 +126,11 @@
         "supabase",
         "aidap",
         "baas",
+        "mysql",
+        "rds",
+        "rds mysql",
         "volcengine-db-supabase",
+        "volcengine-rds-mysql",
         "volcengine-context-search"
       ],
       "category": "database"
