@@ -56,7 +56,16 @@ class FinderInstallVerificationTest(unittest.TestCase):
                     self.catalog, record["name"]
                 )
                 self.assertEqual(plugin["name"], record["plugin"])
-                self.assertEqual([item["name"] for item in resolved], [record["name"]])
+                # Info expands a plugin name, even when a skill shares it.
+                expected = (
+                    [skill["name"] for skill in plugin["skills"]]
+                    if record["name"] == plugin["name"]
+                    else [record["name"]]
+                )
+                self.assertEqual([item["name"] for item in resolved], expected)
+                self.assertEqual(
+                    FINDER.resolve_skills(self.catalog, [record["name"]]), [record]
+                )
 
     def test_sale_skill_is_owned_by_service_support_plugin(self) -> None:
         sale = next(

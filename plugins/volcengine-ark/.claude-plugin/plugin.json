@@ -31,7 +31,8 @@
     "接入点",
     "endpoint",
     "api key",
-    "volcengine-ark"
+    "volcengine-ark",
+    "volcengine-ark-cua-harness"
   ],
   "skills": [
     "./skills/"
