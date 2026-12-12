@@ -305,6 +305,52 @@
       ]
     },
     {
+      "name": "volcengine-ecs-compute",
+      "display_name": "Volcengine ECS Compute",
+      "domain": "弹性计算",
+      "domain_en": "ECS Compute",
+      "default": false,
+      "description": "Explain ECS product rules, select and price instances, diagnose ECS issues, and coordinate cloud resource changes.",
+      "short_description": "ECS consultation, instance selection, diagnosis, and task orchestration",
+      "keywords": ["ecs", "compute", "弹性计算", "云服务器"],
+      "default_prompts": [
+        "Explain the ECS rules for changing an instance type.",
+        "Compare ECS instance types and estimate my monthly budget.",
+        "Diagnose why my ECS instance is unreachable.",
+        "Plan and verify a multi-step ECS resource change."
+      ],
+      "skills": [
+        {
+          "name": "volcengine-ecs-diagnosis",
+          "path": "plugins/volcengine-ecs-compute/skills/volcengine-ecs-diagnosis",
+          "summary": "Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval.",
+          "summary_zh": "基于有界证据诊断 ECS 连通性、CPU 权限缺口、磁盘历史与安全规则漂移，仅在明确确认计划后执行单规则修复。",
+          "keywords": ["ecs", "diagnosis", "troubleshooting", "排障", "连接超时", "CPU", "磁盘", "安全组", "规则恢复"]
+        },
+        {
+          "name": "volcengine-task-orchestration",
+          "path": "plugins/volcengine-ecs-compute/skills/volcengine-task-orchestration",
+          "summary": "Coordinate cross-product cloud changes through explicit plans, approval boundaries, idempotency, resume evidence and compensation; delegate product-specific execution.",
+          "summary_zh": "协调跨产品云资源变更的计划、授权、幂等、续跑证据和补偿，产品专用执行委托对应技能。",
+          "keywords": ["orchestration", "编排", "云资源变更", "续跑", "幂等", "补偿", "任务卡"]
+        },
+        {
+          "name": "volcengine-ecs-consultation",
+          "path": "plugins/volcengine-ecs-compute/skills/volcengine-ecs-consultation",
+          "summary": "Explain ECS product rules and capability boundaries with official documentation, without changing resources.",
+          "summary_zh": "只读解释 ECS 产品规则与能力边界，并附官方文档依据。",
+          "keywords": ["ecs", "consultation", "rules", "咨询", "规则解释", "兼容性", "计费口径", "OpenAPI"]
+        },
+        {
+          "name": "volcengine-ecs-instance-selection",
+          "path": "plugins/volcengine-ecs-compute/skills/volcengine-ecs-instance-selection",
+          "summary": "Choose ECS instance types for a workload, compare prices, and plan capacity within quota without changing resources.",
+          "summary_zh": "按业务负载对比 ECS 候选规格并询价，给出容量、配额与购买预算建议。",
+          "keywords": ["ecs", "instance selection", "sizing", "pricing", "选型", "询价", "规格族", "容量规划", "配额"]
+        }
+      ]
+    },
+    {
       "name": "volcengine-service-support",
       "display_name": "Volcengine Service Support",
       "domain": "服务支持",
@@ -331,13 +377,6 @@
           "summary": "Support current Volcengine FORCE conference discovery, personalized forum planning, ticket and subscription queries, forum subscription changes, and post-event summary availability.",
           "summary_zh": "提供当前火山引擎 FORCE 原动力大会查询、个性化论坛规划、门票与订阅查询、论坛订阅变更及参会总结开放状态查询。",
           "keywords": ["FORCE", "原动力大会", "大会", "论坛", "议程", "参会", "会场", "展台", "门票", "论坛订阅", "参会总结"]
-        },
-        {
-          "name": "volcengine-ecs-diagnosis",
-          "path": "plugins/volcengine-service-support/skills/volcengine-ecs-diagnosis",
-          "summary": "Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval.",
-          "summary_zh": "基于有界证据诊断 ECS 连通性、CPU 权限缺口、磁盘历史与安全规则漂移，仅在明确确认计划后执行单规则修复。",
-          "keywords": ["ecs", "diagnosis", "troubleshooting", "排障", "连接超时", "CPU", "磁盘", "安全组", "规则恢复"]
         },
         {
           "name": "volcengine-sale",

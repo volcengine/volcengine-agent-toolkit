@@ -19,7 +19,7 @@ metadata:
       - name: VE_SKILL_NAME
         required: true
         description: Set to volcengine-ecs-diagnosis
-  x-generated-from: plugins/volcengine-service-support/skills/volcengine-ecs-diagnosis/SKILL.md
+  x-generated-from: plugins/volcengine-ecs-compute/skills/volcengine-ecs-diagnosis/SKILL.md
   x-generated: "true"
 ---
 

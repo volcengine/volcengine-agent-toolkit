@@ -30,7 +30,8 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | `volcengine-containers-middleware` | 容器与中间件 | `volcengine-vefaas` | 否 |
 | `volcengine-security` | 安全 | `volcengine-compliance`、`volcengine-cloud-trail` | 否 |
 | `volcengine-identity-access-control` | 身份与访问控制 | `volcengine-landing-zone` | 否 |
-| `volcengine-service-support` | 服务支持 | `volcengine-force-conference`、`volcengine-ecs-diagnosis`、`volcengine-sale`、`volcengine-prepare`、`volcengine-deploy`、`volcengine-iac`、`volcengine-api`、`volcengine-sdk-generator` | 否 |
+| `volcengine-ecs-compute` | 弹性计算 | `volcengine-ecs-diagnosis`、`volcengine-task-orchestration`、`volcengine-ecs-consultation`、`volcengine-ecs-instance-selection` | 否 |
+| `volcengine-service-support` | 服务支持 | `volcengine-force-conference`、`volcengine-sale`、`volcengine-prepare`、`volcengine-deploy`、`volcengine-iac`、`volcengine-api`、`volcengine-sdk-generator` | 否 |
 | `volcengine-network` | 网络 | `volcengine-na-diagnose`、`volcengine-nat-gateway`、`volcengine-nlb-operations`、`volcengine-vpc-quota-capacity`、`volcengine-vpc-network-path` | 否 |
 <!-- END GENERATED: plugin-catalog -->
 
@@ -62,8 +63,11 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | [`volcengine-compliance`](./plugins/volcengine-security/skills/volcengine-compliance/SKILL.md) | `volcengine-security` | 推荐合规基线、汇总合规结果、编写 Rego 规则，把配置审计事件和快照投递到 TOS、TLS 或 SNS。 |
 | [`volcengine-cloud-trail`](./plugins/volcengine-security/skills/volcengine-cloud-trail/SKILL.md) | `volcengine-security` | 查询操作审计日志，并管理跟踪和历史补投任务。 |
 | [`volcengine-landing-zone`](./plugins/volcengine-identity-access-control/skills/volcengine-landing-zone/SKILL.md) | `volcengine-identity-access-control` | 咨询、搭建和管理火山引擎 Landing Zone 与账号基线，并支持部署方案或蓝图。 |
+| [`volcengine-ecs-diagnosis`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-diagnosis/SKILL.md) | `volcengine-ecs-compute` | 基于有界证据诊断 ECS 连通性、CPU 权限缺口、磁盘历史与安全规则漂移，仅在明确确认计划后执行单规则修复。 |
+| [`volcengine-task-orchestration`](./plugins/volcengine-ecs-compute/skills/volcengine-task-orchestration/SKILL.md) | `volcengine-ecs-compute` | 协调跨产品云资源变更的计划、授权、幂等、续跑证据和补偿，产品专用执行委托对应技能。 |
+| [`volcengine-ecs-consultation`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-consultation/SKILL.md) | `volcengine-ecs-compute` | 只读解释 ECS 产品规则与能力边界，并附官方文档依据。 |
+| [`volcengine-ecs-instance-selection`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-instance-selection/SKILL.md) | `volcengine-ecs-compute` | 按业务负载对比 ECS 候选规格并询价，给出容量、配额与购买预算建议。 |
 | [`volcengine-force-conference`](./plugins/volcengine-service-support/skills/volcengine-force-conference/SKILL.md) | `volcengine-service-support` | 提供当前火山引擎 FORCE 原动力大会查询、个性化论坛规划、门票与订阅查询、论坛订阅变更及参会总结开放状态查询。 |
-| [`volcengine-ecs-diagnosis`](./plugins/volcengine-service-support/skills/volcengine-ecs-diagnosis/SKILL.md) | `volcengine-service-support` | 基于有界证据诊断 ECS 连通性、CPU 权限缺口、磁盘历史与安全规则漂移，仅在明确确认计划后执行单规则修复。 |
 | [`volcengine-sale`](./plugins/volcengine-service-support/skills/volcengine-sale/SKILL.md) | `volcengine-service-support` | 编排火山商品交易意图：识别开通购买、询价预估与退订三类动作并分流执行。 |
 | [`volcengine-prepare`](./plugins/volcengine-service-support/skills/volcengine-prepare/SKILL.md) | `volcengine-service-support` | 分析代码仓库并推荐 ECS、VKE 或 veFaaS 部署形态。 |
 | [`volcengine-deploy`](./plugins/volcengine-service-support/skills/volcengine-deploy/SKILL.md) | `volcengine-service-support` | 将本地目录或 Git 仓库部署到火山引擎。 |

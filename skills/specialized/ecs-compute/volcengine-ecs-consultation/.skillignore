@@ -1,0 +1,10 @@
+# 打包时排除
+.git/
+.gitignore
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+temp_data/
+artifacts/
+node_modules/

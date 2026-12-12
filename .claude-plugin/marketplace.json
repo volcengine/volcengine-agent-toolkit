@@ -217,6 +217,31 @@
       "category": "identity-and-access-control"
     },
     {
+      "name": "volcengine-ecs-compute",
+      "source": "./plugins/volcengine-ecs-compute",
+      "description": "Explain ECS product rules, select and price instances, diagnose ECS issues, and coordinate cloud resource changes.",
+      "version": "1.10.0",
+      "author": {
+        "name": "Volcengine Team"
+      },
+      "homepage": "https://github.com/volcengine/volcengine-agent-toolkit",
+      "repository": "https://github.com/volcengine/volcengine-agent-toolkit",
+      "license": "MIT",
+      "keywords": [
+        "volcengine",
+        "cloud",
+        "ecs",
+        "compute",
+        "弹性计算",
+        "云服务器",
+        "volcengine-ecs-diagnosis",
+        "volcengine-task-orchestration",
+        "volcengine-ecs-consultation",
+        "volcengine-ecs-instance-selection"
+      ],
+      "category": "ecs-compute"
+    },
+    {
       "name": "volcengine-service-support",
       "source": "./plugins/volcengine-service-support",
       "description": "Support FORCE conference attendance, route product transactions (purchase, price enquiry, unsubscribe), prepare and deploy applications, manage infrastructure as code, explore OpenAPI specifications, and generate runnable SDK examples.",
@@ -260,7 +285,6 @@
         "sdk",
         "api",
         "volcengine-force-conference",
-        "volcengine-ecs-diagnosis",
         "volcengine-sale",
         "volcengine-prepare",
         "volcengine-deploy",

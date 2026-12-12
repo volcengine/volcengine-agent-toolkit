@@ -44,6 +44,11 @@
       "description": "Design and establish Volcengine landing zones, organizations, identity, account factories, and governance baselines."
     },
     {
+      "name": "volcengine-ecs-compute",
+      "source": "./plugins/volcengine-ecs-compute",
+      "description": "Explain ECS product rules, select and price instances, diagnose ECS issues, and coordinate cloud resource changes."
+    },
+    {
       "name": "volcengine-service-support",
       "source": "./plugins/volcengine-service-support",
       "description": "Support FORCE conference attendance, route product transactions (purchase, price enquiry, unsubscribe), prepare and deploy applications, manage infrastructure as code, explore OpenAPI specifications, and generate runnable SDK examples."

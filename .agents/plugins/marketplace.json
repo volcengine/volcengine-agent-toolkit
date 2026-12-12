@@ -89,6 +89,18 @@
       "category": "Cloud"
     },
     {
+      "name": "volcengine-ecs-compute",
+      "source": {
+        "source": "local",
+        "path": "./plugins/volcengine-ecs-compute"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Cloud"
+    },
+    {
       "name": "volcengine-service-support",
       "source": {
         "source": "local",

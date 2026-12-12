@@ -1,0 +1,48 @@
+{
+  "name": "volcengine-ecs-compute",
+  "version": "1.10.0",
+  "description": "Explain ECS product rules, select and price instances, diagnose ECS issues, and coordinate cloud resource changes.",
+  "author": {
+    "name": "Volcengine Team",
+    "email": "volcengine@bytedance.com",
+    "url": "https://www.volcengine.com"
+  },
+  "homepage": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "repository": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "license": "MIT",
+  "keywords": [
+    "volcengine",
+    "cloud",
+    "ecs",
+    "compute",
+    "弹性计算",
+    "云服务器",
+    "volcengine-ecs-diagnosis",
+    "volcengine-task-orchestration",
+    "volcengine-ecs-consultation",
+    "volcengine-ecs-instance-selection"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Volcengine ECS Compute",
+    "shortDescription": "ECS consultation, instance selection, diagnosis, and task orchestration",
+    "longDescription": "Explain ECS product rules, select and price instances, diagnose ECS issues, and coordinate cloud resource changes.",
+    "developerName": "Volcengine Team",
+    "category": "Cloud",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Explain the ECS rules for changing an instance type.",
+      "Compare ECS instance types and estimate my monthly budget.",
+      "Diagnose why my ECS instance is unreachable.",
+      "Plan and verify a multi-step ECS resource change."
+    ],
+    "websiteURL": "https://github.com/volcengine/volcengine-agent-toolkit",
+    "privacyPolicyURL": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+    "termsOfServiceURL": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+    "brandColor": "#1664FF"
+  }
+}
