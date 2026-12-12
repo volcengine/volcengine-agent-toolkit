@@ -1,0 +1,109 @@
+{
+  "workdir": "/absolute/path/to/project-workdir",
+  "region": "cn-beijing",
+  "accountId": 0,
+  "instance": {
+    "id": "i-xxxxxxxxxxxxxxxxxxxx",
+    "privateIp": "<ecs-private-ip>",
+    "publicIp": "203.0.113.10"
+  },
+  "provision": {
+    "enabled": true,
+    "namespace": "opc-my-app",
+    "topicTtlDays": 7,
+    "vmpInstanceType": "vmp.standard.15d"
+  },
+  "app": {
+    "service": "my-app",
+    "serviceUnit": "my-app.service",
+    "port": 8000,
+    "metricsPath": "/metrics",
+    "logGlob": "/var/log/my-app/*.jsonl"
+  },
+  "iam": {
+    "collectorRole": "opc-collectors"
+  },
+  "tls": {
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "topicId": "00000000-0000-0000-0000-000000000000",
+    "hostGroupId": "00000000-0000-0000-0000-000000000000",
+    "hostGroupName": "my-app",
+    "label": "my-app",
+    "ruleId": "00000000-0000-0000-0000-000000000000",
+    "ruleName": "my-app-app-logs",
+    "paths": [
+      "/var/log/my-app/*.jsonl"
+    ],
+    "logQuery": "*",
+    "logWindowMinutes": 30,
+    "readbackRoleTrn": ""
+  },
+  "vmp": {
+    "workspaceId": "00000000-0000-0000-0000-000000000000",
+    "promql": "up",
+    "job": "my-app",
+    "scrapeInterval": "30s"
+  },
+  "apm": {
+    "workspace": "default",
+    "modules": [
+      "opentelemetry",
+      "self_monitoring"
+    ],
+    "fallbackModules": [
+      "opentelemetry"
+    ]
+  },
+  "paths": {
+    "baseDir": "/opt/opc-observability",
+    "configDir": "/etc/opc-observability",
+    "dataDir": "/var/lib/opc-metrics",
+    "proxyUnit": "opc-vmp-proxy.service",
+    "agentUnit": "opc-metrics.service"
+  },
+  "timeouts": {
+    "install": 300,
+    "verify": 120
+  },
+  "alert": {
+    "enabled": true,
+    "projectName": "default",
+    "aggregationPolicyId": "sys_default",
+    "notificationPolicyId": "",
+    "contacts": [],
+    "contactGroupId": "",
+    "contactFile": "observability/alert-contacts.json",
+    "contactGroupName": "",
+    "requireDelivery": true,
+    "namePrefix": "opc-my-app",
+    "metrics": {
+      "requestsTotal": "",
+      "latencyBucket": ""
+    },
+    "rules": {
+      "http5xx": {
+        "enabled": true,
+        "threshold": 0.05,
+        "for": "5m",
+        "level": "P1"
+      },
+      "latencyP95": {
+        "enabled": true,
+        "threshold": 2,
+        "for": "5m",
+        "level": "P2"
+      },
+      "unavailable": {
+        "enabled": true,
+        "threshold": 1,
+        "for": "2m",
+        "level": "P1"
+      },
+      "cpuHigh": {
+        "enabled": true,
+        "threshold": 80,
+        "level": "warning"
+      }
+    }
+  }
+}

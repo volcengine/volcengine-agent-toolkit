@@ -1,0 +1,206 @@
+{
+  "title": "部署架构图",
+  "caption": "示例应用 · ECS 单实例部署",
+  "status": "架构示例",
+  "summary": "公网入口连接应用服务，应用使用云盘和私网 MySQL；日志采集到 TLS，应用指标接入 APMPlus，模型请求访问火山方舟。",
+  "source": "示例数据，用于展示部署结构与页面样式。",
+  "groups": [
+    {
+      "id": "cloud",
+      "title": "火山引擎",
+      "detail": "cn-beijing",
+      "kind": "cloud"
+    },
+    {
+      "id": "vpc",
+      "parent": "cloud",
+      "title": "VPC",
+      "detail": "demo-vpc · <vpc-cidr>",
+      "kind": "network"
+    },
+    {
+      "id": "subnet",
+      "parent": "vpc",
+      "title": "子网",
+      "detail": "示例可用区 · <subnet-cidr>",
+      "kind": "network"
+    },
+    {
+      "id": "ecs",
+      "parent": "subnet",
+      "title": "ECS · demo-app",
+      "detail": "2 vCPU / 4 GiB",
+      "kind": "compute"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "browser",
+      "title": "公网浏览器",
+      "type": "client",
+      "column": 0,
+      "row": 1,
+      "details": [
+        "示例 H5"
+      ]
+    },
+    {
+      "id": "eip",
+      "title": "公网 EIP",
+      "type": "network",
+      "group": "cloud",
+      "column": 1,
+      "row": 1,
+      "details": [
+        "203.0.113.10",
+        "BGP 多线 · 5 Mbps"
+      ]
+    },
+    {
+      "id": "app",
+      "title": "示例应用 1.0.0",
+      "type": "compute",
+      "group": "ecs",
+      "column": 2,
+      "row": 1,
+      "details": [
+        "Ubuntu 24.04",
+        "nginx :80",
+        "Gunicorn :8000",
+        "<ecs-private-ip>",
+        "安全组仅开放 80"
+      ]
+    },
+    {
+      "id": "disk",
+      "title": "ESSD PL0",
+      "type": "storage",
+      "group": "ecs",
+      "column": 3,
+      "row": 0,
+      "details": [
+        "系统盘 20 GiB",
+        "成品盘 10 GiB",
+        "独立 ext4",
+        "/var/lib/demo-app/outputs"
+      ]
+    },
+    {
+      "id": "collector",
+      "title": "LogCollector",
+      "type": "observability",
+      "group": "ecs",
+      "column": 3,
+      "row": 1,
+      "details": [
+        "2.4.6 · active",
+        "文件 JSON 采集"
+      ]
+    },
+    {
+      "id": "rds",
+      "title": "RDS MySQL 8.0",
+      "type": "database",
+      "group": "subnet",
+      "column": 3,
+      "row": 2,
+      "details": [
+        "单节点 · 1 vCPU / 2 GiB",
+        "存储 20 GiB",
+        "<mysql-private-host> :3306",
+        "数据库 demo"
+      ]
+    },
+    {
+      "id": "tls",
+      "title": "TLS 日志服务",
+      "type": "observability",
+      "group": "cloud",
+      "column": 4,
+      "row": 0,
+      "details": [
+        "项目 demo-app",
+        "主题 application",
+        "1 分片 · 14 天",
+        "JSON 应用日志"
+      ]
+    },
+    {
+      "id": "apm",
+      "title": "APMPlus",
+      "type": "observability",
+      "group": "cloud",
+      "column": 4,
+      "row": 1,
+      "details": [
+        "workspace default",
+        "服务 demo-app",
+        "Trace + Metrics",
+        "应用链路与指标"
+      ]
+    },
+    {
+      "id": "ark",
+      "title": "火山方舟",
+      "type": "platform",
+      "group": "cloud",
+      "column": 4,
+      "row": 2,
+      "details": [
+        "北京地域",
+        "文案 DeepSeek",
+        "生图 Seedream"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "browser",
+      "to": "eip",
+      "label": "HTTP · 80",
+      "kind": "business"
+    },
+    {
+      "from": "eip",
+      "to": "app",
+      "label": "公网访问",
+      "kind": "business"
+    },
+    {
+      "from": "app",
+      "to": "disk",
+      "label": "成品读写",
+      "kind": "data"
+    },
+    {
+      "from": "app",
+      "to": "rds",
+      "label": "私网 · 3306",
+      "kind": "data"
+    },
+    {
+      "from": "app",
+      "to": "collector",
+      "label": "app.log",
+      "kind": "telemetry"
+    },
+    {
+      "from": "collector",
+      "to": "tls",
+      "label": "实例角色 / 内网",
+      "kind": "telemetry"
+    },
+    {
+      "from": "app",
+      "to": "apm",
+      "label": "内网 gRPC · 4317",
+      "kind": "telemetry"
+    },
+    {
+      "from": "app",
+      "to": "ark",
+      "label": "模型 API · HTTPS",
+      "kind": "external"
+    }
+  ]
+}

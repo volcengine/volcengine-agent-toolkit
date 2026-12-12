@@ -1,0 +1,10 @@
+# Optional official provider mirror; use with TF_CLI_CONFIG_FILE.
+provider_installation {
+  network_mirror {
+    url     = "https://mirrors.volces.com/terraform/terraformcc/"
+    include = ["registry.terraform.io/volcengine/volcenginecc"]
+  }
+  direct {
+    exclude = ["registry.terraform.io/volcengine/volcenginecc"]
+  }
+}

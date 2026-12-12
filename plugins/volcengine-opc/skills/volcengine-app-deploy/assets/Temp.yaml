@@ -1,0 +1,69 @@
+version: 2.0.0
+agentPool: public/prod-v2-public
+stages:
+  - stage: build-archive
+    displayName: 真实测试制品生成与上传
+    tasks:
+      - task: compile
+        displayName: 生成 Python 服务制品
+        timeout: 10m
+        steps:
+          - step: prepare
+            component: exec@1.0.0
+            inputs:
+              cmd: >
+                set -eu
+
+                mkdir -p payload
+
+                cd payload
+
+                printf '%s'
+                'IiIiU21hbGwgZGVwZW5kZW5jeS1mcmVlIHNlcnZpY2UgZm9yIGlzb2xhdGVkIENQIGRlcGxveW1lbnQgdmVyaWZpY2F0aW9uLiIiIgppbXBvcnQgYXJncGFyc2UKaW1wb3J0IGpzb24KZnJvbSBodHRwLnNlcnZlciBpbXBvcnQgQmFzZUhUVFBSZXF1ZXN0SGFuZGxlciwgVGhyZWFkaW5nSFRUUFNlcnZlcgpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKZnJvbSB1cmxsaWIucGFyc2UgaW1wb3J0IHVybHNwbGl0CgpWRVJTSU9OID0gUGF0aChfX2ZpbGVfXykud2l0aF9uYW1lKCJWRVJTSU9OIikucmVhZF90ZXh0KCkuc3RyaXAoKQoKCmNsYXNzIEhhbmRsZXIoQmFzZUhUVFBSZXF1ZXN0SGFuZGxlcik6CiAgICBkZWYgZG9fR0VUKHNlbGYpOgogICAgICAgIHBhdGggPSB1cmxzcGxpdChzZWxmLnBhdGgpLnBhdGgKICAgICAgICBpZiBwYXRoID09ICIvaGVhbHRoIjoKICAgICAgICAgICAgcGF5bG9hZCwgc3RhdHVzID0geyJzdGF0dXMiOiAib2siLCAidmVyc2lvbiI6IFZFUlNJT059LCAyMDAKICAgICAgICBlbGlmIHBhdGggPT0gIi8iOgogICAgICAgICAgICBwYXlsb2FkLCBzdGF0dXMgPSB7ImFwcCI6ICJjcC1za2lsbC10ZXN0IiwgInZlcnNpb24iOiBWRVJTSU9OfSwgMjAwCiAgICAgICAgZWxzZToKICAgICAgICAgICAgcGF5bG9hZCwgc3RhdHVzID0geyJlcnJvciI6ICJub3RfZm91bmQifSwgNDA0CiAgICAgICAgYm9keSA9IGpzb24uZHVtcHMocGF5bG9hZCkuZW5jb2RlKCkKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2Uoc3RhdHVzKQogICAgICAgIHNlbGYuc2VuZF9oZWFkZXIoIkNvbnRlbnQtVHlwZSIsICJhcHBsaWNhdGlvbi9qc29uIikKICAgICAgICBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LUxlbmd0aCIsIHN0cihsZW4oYm9keSkpKQogICAgICAgIHNlbGYuZW5kX2hlYWRlcnMoKQogICAgICAgIHNlbGYud2ZpbGUud3JpdGUoYm9keSkKCiAgICBkZWYgbG9nX21lc3NhZ2Uoc2VsZiwgZm10LCAqYXJncyk6CiAgICAgICAgIyBBdm9pZCBsb2dnaW5nIGFyYml0cmFyeSByZXF1ZXN0IHBhdGhzIG9yIHF1ZXJ5IHN0cmluZ3MuCiAgICAgICAgcHJpbnQoanNvbi5kdW1wcyh7ImV2ZW50IjogInJlcXVlc3RfY29tcGxldGVkIn0pLCBmbHVzaD1UcnVlKQoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICBwYXJzZXIgPSBhcmdwYXJzZS5Bcmd1bWVudFBhcnNlcigpCiAgICBwYXJzZXIuYWRkX2FyZ3VtZW50KCItLWhvc3QiLCBkZWZhdWx0PSIxMjcuMC4wLjEiKQogICAgcGFyc2VyLmFkZF9hcmd1bWVudCgiLS1wb3J0IiwgdHlwZT1pbnQsIGRlZmF1bHQ9MTg3NjUpCiAgICBhcmdzID0gcGFyc2VyLnBhcnNlX2FyZ3MoKQogICAgVGhyZWFkaW5nSFRUUFNlcnZlcigoYXJncy5ob3N0LCBhcmdzLnBvcnQpLCBIYW5kbGVyKS5zZXJ2ZV9mb3JldmVyKCkK'
+                | base64 -d > server.py
+
+                printf '%s\n' '<release-version>' > VERSION
+              shell: BASH
+          - step: upload-artifact
+            component: artifact@1.0.0/upload-artifact
+            inputs:
+              artifact: Artifact-$(PIPELINE_ID)-$(CP_STEP_NAME)-$(DATETIME).gzip
+              artifactPath: /
+              containsPackPath: false
+              instance: <artifact-instance-id>
+              packPaths:
+                - ./payload
+              region: cn-beijing
+              repo: >-
+                https://artifacts-cn-beijing.volces.com/repository/local-artifact
+        outputs:
+          - artifactOutput_upload-artifact
+          - artifactDetailUrl_upload-artifact
+        workspace: {}
+        resourcesPolicy: all
+        resources:
+          limits:
+            cpu: 1C
+            memory: 2Gi
+        dependsOn: []
+  - stage: app-deploy
+    displayName: 原生托管应用部署
+    tasks:
+      - task: appdeliver-deploy
+        displayName: 发布隔离测试应用
+        component: appdeliver@2.0.0/appdeliver-deploy
+        inputs:
+          app: <managed-app-name>
+          appStack: Other
+          appType: Managed
+          artifactList:
+            - Artifact: >-
+                $(stages.build-archive.tasks.compile.outputs.artifactOutput_upload-artifact)
+              PlaceholderName: Image
+              Type: Output
+          deployStrategy: RollingUpdate
+          env: <environment-name>
+          timeout: 10m
+          versionNumber: <release-version>
+        workspace: {}
+        dependsOn: []
