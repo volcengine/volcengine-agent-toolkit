@@ -1,7 +1,7 @@
 {
   "name": "volcengine-ecs-compute",
   "description": "Explain ECS product rules, select and price instances, diagnose ECS issues, and coordinate cloud resource changes.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "author": {
     "name": "Volcengine Team"
   },
