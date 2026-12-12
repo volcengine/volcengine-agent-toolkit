@@ -36,7 +36,8 @@ For `ve arkcli ...`, `ve` translates the caller metadata. The Agent does not dup
 | `volcengine-containers-middleware` | Containers and Middleware | `volcengine-vefaas` | No |
 | `volcengine-security` | Security | `volcengine-compliance`, `volcengine-cloud-trail` | No |
 | `volcengine-identity-access-control` | Identity and Access Control | `volcengine-landing-zone` | No |
-| `volcengine-service-support` | Service Support | `volcengine-force-conference`, `volcengine-ecs-diagnosis`, `volcengine-sale`, `volcengine-prepare`, `volcengine-deploy`, `volcengine-iac`, `volcengine-api`, `volcengine-sdk-generator` | No |
+| `volcengine-ecs-compute` | ECS Compute | `volcengine-ecs-diagnosis`, `volcengine-task-orchestration`, `volcengine-ecs-consultation`, `volcengine-ecs-instance-selection` | No |
+| `volcengine-service-support` | Service Support | `volcengine-force-conference`, `volcengine-sale`, `volcengine-prepare`, `volcengine-deploy`, `volcengine-iac`, `volcengine-api`, `volcengine-sdk-generator` | No |
 | `volcengine-network` | Network | `volcengine-na-diagnose`, `volcengine-nat-gateway`, `volcengine-nlb-operations`, `volcengine-vpc-quota-capacity`, `volcengine-vpc-network-path` | No |
 <!-- END GENERATED: plugin-catalog -->
 
@@ -69,8 +70,11 @@ are maintained in their plugins; the sync script generates the copies.
 | [`volcengine-compliance`](./plugins/volcengine-security/skills/volcengine-compliance/SKILL.md) | `volcengine-security` | Recommend compliance baselines, report posture, author custom Rego rules, and deliver Config events and snapshots to TOS, TLS, or SNS. |
 | [`volcengine-cloud-trail`](./plugins/volcengine-security/skills/volcengine-cloud-trail/SKILL.md) | `volcengine-security` | Query CloudTrail audit logs and manage trails and backfill delivery tasks. |
 | [`volcengine-landing-zone`](./plugins/volcengine-identity-access-control/skills/volcengine-landing-zone/SKILL.md) | `volcengine-identity-access-control` | Consult, set up, and manage Volcengine landing zones and account baselines, and deploy solutions or blueprints. |
+| [`volcengine-ecs-diagnosis`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-diagnosis/SKILL.md) | `volcengine-ecs-compute` | Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval. |
+| [`volcengine-task-orchestration`](./plugins/volcengine-ecs-compute/skills/volcengine-task-orchestration/SKILL.md) | `volcengine-ecs-compute` | Coordinate cross-product cloud changes through explicit plans, approval boundaries, idempotency, resume evidence and compensation; delegate product-specific execution. |
+| [`volcengine-ecs-consultation`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-consultation/SKILL.md) | `volcengine-ecs-compute` | Explain ECS product rules and capability boundaries with official documentation, without changing resources. |
+| [`volcengine-ecs-instance-selection`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-instance-selection/SKILL.md) | `volcengine-ecs-compute` | Choose ECS instance types for a workload, compare prices, and plan capacity within quota without changing resources. |
 | [`volcengine-force-conference`](./plugins/volcengine-service-support/skills/volcengine-force-conference/SKILL.md) | `volcengine-service-support` | Support current Volcengine FORCE conference discovery, personalized forum planning, ticket and subscription queries, forum subscription changes, and post-event summary availability. |
-| [`volcengine-ecs-diagnosis`](./plugins/volcengine-service-support/skills/volcengine-ecs-diagnosis/SKILL.md) | `volcengine-service-support` | Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval. |
 | [`volcengine-sale`](./plugins/volcengine-service-support/skills/volcengine-sale/SKILL.md) | `volcengine-service-support` | Orchestrate Volcengine product transactions: purchase, price enquiry, and unsubscribe. |
 | [`volcengine-prepare`](./plugins/volcengine-service-support/skills/volcengine-prepare/SKILL.md) | `volcengine-service-support` | Analyze a repository and recommend ECS, VKE, or veFaaS deployment shapes. |
 | [`volcengine-deploy`](./plugins/volcengine-service-support/skills/volcengine-deploy/SKILL.md) | `volcengine-service-support` | Deploy a local directory or Git repository to Volcengine. |

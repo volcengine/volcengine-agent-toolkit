@@ -1,0 +1,26 @@
+{
+  "name": "volcengine-ecs-compute",
+  "description": "Explain ECS product rules, select and price instances, diagnose ECS issues, and coordinate cloud resource changes.",
+  "version": "1.10.0",
+  "author": {
+    "name": "Volcengine Team"
+  },
+  "homepage": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "repository": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "license": "MIT",
+  "keywords": [
+    "volcengine",
+    "cloud",
+    "ecs",
+    "compute",
+    "弹性计算",
+    "云服务器",
+    "volcengine-ecs-diagnosis",
+    "volcengine-task-orchestration",
+    "volcengine-ecs-consultation",
+    "volcengine-ecs-instance-selection"
+  ],
+  "skills": [
+    "./skills/"
+  ]
+}

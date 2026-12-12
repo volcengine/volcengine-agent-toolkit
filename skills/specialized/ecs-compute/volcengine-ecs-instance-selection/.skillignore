@@ -1,0 +1,13 @@
+# Repository packaging convention; not interpreted by Git or all Skill hosts.
+temp_data/
+**/__pycache__/
+**/*.pyc
+.env
+.env.*
+*.pem
+*.key
+.venv/
+.DS_Store
+
+# 开发期测试，不进发布包
+scripts/test_*.py

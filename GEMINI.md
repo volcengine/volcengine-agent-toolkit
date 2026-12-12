@@ -27,8 +27,11 @@ Optional catalogued skills:
 - `volcengine-compliance` — `volcengine-security`; Recommend compliance baselines, report posture, author custom Rego rules, and deliver Config events and snapshots to TOS, TLS, or SNS.
 - `volcengine-cloud-trail` — `volcengine-security`; Query CloudTrail audit logs and manage trails and backfill delivery tasks.
 - `volcengine-landing-zone` — `volcengine-identity-access-control`; Consult, set up, and manage Volcengine landing zones and account baselines, and deploy solutions or blueprints.
+- `volcengine-ecs-diagnosis` — `volcengine-ecs-compute`; Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval.
+- `volcengine-task-orchestration` — `volcengine-ecs-compute`; Coordinate cross-product cloud changes through explicit plans, approval boundaries, idempotency, resume evidence and compensation; delegate product-specific execution.
+- `volcengine-ecs-consultation` — `volcengine-ecs-compute`; Explain ECS product rules and capability boundaries with official documentation, without changing resources.
+- `volcengine-ecs-instance-selection` — `volcengine-ecs-compute`; Choose ECS instance types for a workload, compare prices, and plan capacity within quota without changing resources.
 - `volcengine-force-conference` — `volcengine-service-support`; Support current Volcengine FORCE conference discovery, personalized forum planning, ticket and subscription queries, forum subscription changes, and post-event summary availability.
-- `volcengine-ecs-diagnosis` — `volcengine-service-support`; Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval.
 - `volcengine-sale` — `volcengine-service-support`; Orchestrate Volcengine product transactions: purchase, price enquiry, and unsubscribe.
 - `volcengine-prepare` — `volcengine-service-support`; Analyze a repository and recommend ECS, VKE, or veFaaS deployment shapes.
 - `volcengine-deploy` — `volcengine-service-support`; Deploy a local directory or Git repository to Volcengine.

@@ -41,7 +41,6 @@
     "sdk",
     "api",
     "volcengine-force-conference",
-    "volcengine-ecs-diagnosis",
     "volcengine-sale",
     "volcengine-prepare",
     "volcengine-deploy",
