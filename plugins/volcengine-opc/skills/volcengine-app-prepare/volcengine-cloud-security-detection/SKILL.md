@@ -15,7 +15,7 @@ description: Scan code, enforce evidence-based acceptance and generate offline r
 2. **执行并对账。** 执行 `scan`，核对独立候选清单、实际扫描集合和哈希，包括 `.gitignore` 中的业务文件。适用规则缺失、漏扫、skipped、执行错误或证据冲突都不得进入通过结论。显式排除必须有 `pattern`、`reason`、已有 `authorization_ref`，保留在报告；不能靠缩小目标、删除规则或增加忽略项隐藏问题。
 3. **全量复核。** 执行 `check_review.py init`，保留全部生成的检查、当前命中和基线命中，不删项、重复或修改原始身份。按下表逐项完成补查；关闭命中必须填写 `source`、`sink`、`analysis`、`reason`、带哈希的证据和可追溯 `reviewer` / `authority_ref`。仅写“误报”“已修复”或引用自身 review/gate 不算证据。
 4. **修复与复验。** 修复后使用同一 `target`、`source_root`、范围、引擎版本和规则哈希复扫，逐条对应基线。必须执行真实正常/异常功能回归并核对测试源哈希；删除接口、弱化断言或命中消失不能代替安全修复。已授权的功能移除仍须说明业务契约变化并验证，删除基线文件须记录 `removal_authorization_ref`。
-5. **运行门禁并交付。** 执行 `check_review.py gate`。**只有本次 gate 退出 0 且 `gate.json.status=pass`，才可声明“本次源码范围验收通过”**。不得手工写入通过状态或绕过校验器；`scan`/`report` 退出 0、零命中、页面绿色和口头“已检查”都不能代替门禁。之后重新生成报告并核对 HTML、Markdown、JSON、ZIP 的状态和统计一致。
+5. **运行门禁并交付。** OPC 开发期已按[用户选择](../references/sdlc-scan.md#返工后的用户选择与完成条件)明确跳过时沿用最新报告与原 gate 状态结束该项扫描；其余路径执行 `check_review.py gate`。**只有本次 gate 退出 0 且 `gate.json.status=pass`，才可声明“本次源码范围验收通过”**。不得手工写入通过状态或绕过校验器；`scan`/`report` 退出 0、零命中、页面绿色和口头“已检查”都不能代替门禁。交付时复用最新报告，必要时仅从已有证据生成并核对 HTML、Markdown、JSON、ZIP 的状态和统计一致。
 
 | 必须保留的检查 ID | 复核内容 |
 |---|---|
@@ -29,7 +29,9 @@ description: Scan code, enforce evidence-based acceptance and generate offline r
 
 ## 固定轮次编排
 
-OPC 项目默认用 `scripts/round.py` 执行固定两轮，替代临场编排：
+OPC 开发阶段识别到安全风险或漏洞后的用户询问、按选择修复及跳过后的完成条件统一按[开发阶段安全扫描](../references/sdlc-scan.md#返工后的用户选择与完成条件)执行。工具保持真实 scan/review/gate 结果；用户跳过由主流程记录处置和扫描完成，保留当前报告及风险。独立检测仍按本技能的证据门禁执行。
+
+OPC 项目默认用 `scripts/round.py` 执行首轮扫描；用户明确选择修复后再执行一轮修复及复扫：
 
 ```bash
 # 首轮：一次扫描 + 并行依赖审计 + 按规则分组生成 triage.md
@@ -46,7 +48,7 @@ python3 "$SKILL_DIR/scripts/round.py" rescan \
   --tests /absolute/path/runtime/bin/python -B -m unittest discover -s tests -v
 ```
 
-环境只准备一次，规则一次写全；首轮不完整直接退出 2，不进入复核。命中按规则分组批量复核，同一规则同一模式共用一次分析但每条保留独立行号与哈希证据；全部命中集中修复后只复扫一次。`round.py` 只编排，扫描、报告和门禁仍由 `detect.py` 与 `check_review.py` 完成。
+环境只准备一次，规则一次写全；首轮不完整直接退出 2，不进入复核。命中按规则分组批量复核，同一规则同一模式共用一次分析但每条保留独立行号与哈希证据；识别到安全风险或漏洞先交主流程询问用户，用户选择修复后集中修复并只复扫一次，仍有风险或漏洞再次询问用户。`round.py` 只编排，扫描、报告和门禁仍由 `detect.py` 与 `check_review.py` 完成。
 
 ## 停止条件与证据失效
 
@@ -84,6 +86,8 @@ python3 "$SKILL_DIR/scripts/detect.py" scan \
 ```
 
 默认产生 `report/index.html` 和 `report.zip`，以及 `raw.json`、`results.sarif`、`manifest.json`、`summary.json`、`sources.json`、规则快照与执行日志。打开 HTML 即可查看真实风险、行号、源码高亮与原始证据，支持搜索、录屏模式、全屏和结果回放。页面与依赖全部离线可用。
+
+报告模板位于本技能的 `assets/index.html`，页面依赖位于 `assets/assets/` 和 `assets/_shared/`。生成脚本只复制这些报告资源，并保持相对引用；规则、环境依赖清单和演示代码不复制到报告中。
 
 - 命令退出 0 仅表示检测执行完整；退出 2 表示错误、漏扫、跳过、空目标、证据不一致或无有效回归。输出另有 `acceptance_status`，未复核默认 `review_required`；命中数另见 `summary.json`。
 - 显式排除非业务内容时传 `--scope /absolute/path/scope.json`，每项必须包含相对 `pattern`、`reason`、`authorization_ref`。排除项完整保留在报告，不能把它们记成已检测。无需排除时不传；不允许凭扫描器默认忽略静默缩减业务范围。

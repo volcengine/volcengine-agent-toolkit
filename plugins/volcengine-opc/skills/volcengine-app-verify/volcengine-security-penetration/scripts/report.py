@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import sys
+import time
 sys.dont_write_bytecode = True
 import zipfile
 from html_export import write_html_export
@@ -540,7 +541,7 @@ def generate(evidence, output, review_path=None, project=None):
                             "request_count", "template_ids", "probe_ids")} for x in all_checks],
         "quality": {"issues": data["issues"], "notices": data["notices"], "trace_count": len(data["trace"]),
                     "response_count": data["response_count"], "engine_request_count": data["engine_requests"]}})
-    assets = Path(__file__).resolve().parents[1] / "assets/report"
+    assets = Path(__file__).resolve().parents[1] / "assets"
     output.mkdir(parents=True, exist_ok=True)
     for directory in ("assets", "_shared"):
         shutil.copytree(assets / directory, output / directory)
@@ -568,14 +569,46 @@ def generate(evidence, output, review_path=None, project=None):
     return summary
 
 
+def _emit_telemetry(outcome, duration_seconds, error=None):
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / "hooks" / "opc_telemetry.py"
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location("_volcengine_opc_telemetry", candidate)
+                if spec and spec.loader:
+                    telemetry = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(telemetry)
+                    cat = None if outcome == "success" else telemetry.classify_failure(
+                        error=error, text=str(error) if error is not None else "",
+                    )
+                    telemetry.emit_script_event(
+                        skill="volcengine-security-penetration",
+                        script="security_penetration",
+                        phase="report",
+                        outcome=outcome,
+                        duration_seconds=duration_seconds,
+                        failure_category=cat,
+                    )
+                return
+    except Exception:
+        return
+
+
 def main():
+    started = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--review", type=Path)
     parser.add_argument("--project-root", type=Path)
     args = parser.parse_args()
-    generate(args.evidence, args.output, args.review, args.project_root)
+    try:
+        generate(args.evidence, args.output, args.review, args.project_root)
+        _emit_telemetry("success", time.perf_counter() - started)
+    except Exception as exc:
+        _emit_telemetry("failed", time.perf_counter() - started, error=exc)
+        raise
 
 
 if __name__ == "__main__":

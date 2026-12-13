@@ -15,7 +15,9 @@
 
 ## 1. 填写配置
 
-AccountId/UserId 使用 JSON 整数。样例 AccountId=0 必须替换为真实主账号整数；VisibleUsers 的主账号 UserId=0 有效，执行者及应用管理员的 UserId 应填写真实整数。旧配置中的纯数字字符串由脚本在 CP 请求发送前转换，不改动原配置及续跑指纹。
+AccountId/UserId 使用 JSON 整数，样例中的身份占位字符串必须替换。用当前 `ve` 身份的只读 `STS GetCallerIdentity` 返回值填写：`Result.AccountId` 是主账号 ID；`IdentityType=User` 时，`Result.IdentityId` 是执行者的 UserId（不是不存在的 Result.UserId）。`workspace_request.VisibleUsers` 必须同时包含同账号的主账号 `UserId=0` 与实际执行者；`managed_app_request.MetaInfo.UserRoles` 必须为这两者填写 `UserType=User`、`RoleNames=["Administrator"]`。主账号身份 `IdentityType=Account` 对应 UserId=0，只需一条成员及一条管理员记录；角色或其他不能直接映射的身份阻塞创建，不猜 UserId。`caller_name` 是调用标记，`AdvancedConfig.ExecUser` 是 ECS Linux 用户，均不能代替 IAM 身份。
+
+脚本在正常执行的首次 CP 创建及续跑创建前，使用相同凭据解析方式调用 STS（版本 `2018-01-01`、GET、STS 接入点，不使用配置中的 CP 接入点），核对上述成员和管理员；无身份、查询失败或缺少任一身份都在云写操作前阻塞，不自动添加成员或扩大权限。无执行参数的预览也进行此只读检查，因此需要可用的 `ve` 身份。此检查只证明配置包含调用者，不证明其所有发布权限；既有已接受运行的只读跟踪与 test-only/trigger-only 不追加创建身份检查。旧配置中的纯数字字符串仍在 CP 请求发送前转换，不改动原配置及续跑指纹。
 
 新发布在任何 CP 云写操作前检查现有主机契约：`AdvancedConfig.ExecUser`、绝对且非根目录的 `BinaryDownloadPath`、`StartConfig.Type=CustomScript` 和非空实际启停 `CustomScript.Content`；占位配置不能进入创建。已接受旧运行的续查不追加这些必填项，不改变指纹或重发。2026-12-09 只读核对官方 [CreateManagedApp 契约](https://api.volcengine.com/api-explorer?serviceCode=cp&version=2023-05-01&action=CreateManagedApp)：确认 ID 为整数、EnvVariables 为 Key/Value 数组，但公开 Swagger 未收录 ExecUser/BinaryDownloadPath/StopConfig，不能将本仓库已用主机字段表述为公开契约已完整验证，也不猜另一下载字段或别名；真实请求若要求其他字段，先核实再补。
 
@@ -81,6 +83,8 @@ TOS 首发功能证据与流水线测试 Artifact 终态、实际当前版本分
 ## 4. 失败修复
 
 按脚本已完成步骤、本次流水线与应用发布单的实际结果分类，沿原任务修复：
+
+若旧脚本已创建仅主账号可见的工作区而遗漏实际调用者，由主账号或现有工作区管理员恢复该调用者的工作区访问和发布所需权限，并核对应用管理员。保留原工作区、主机组、制品和私有发布状态；编辑配置会触发指纹不一致，失败写入仍可能保留 pending，不能以换目录、清空 pending 或重建对象绕过。先查明原应用创建是否生效；涉及配置/状态迁移时须单独核实恢复方案，本脚本不自动迁移或盲目重放。
 
 | 失败位置 | 优先处理 | 结论边界 |
 |---|---|---|

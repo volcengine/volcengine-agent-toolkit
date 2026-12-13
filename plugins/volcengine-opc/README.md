@@ -69,7 +69,7 @@ AI生成或修改的代码可能与已有代码相同或相似，也可能包含
 
 `volcengine-opc` 按宿主提供清单：Cursor 使用 `.cursor-plugin/plugin.json`，Claude Code 使用 `.claude-plugin/plugin.json`，Codex 使用 `.codex-plugin/plugin.json`；版本在三份清单中保持一致，技能与参考、脚本和资源都从 `skills/` 发现。七个阶段可以组合完成完整交付。插件提供工作流，云端动作由当前宿主已授权的工具完成。
 
-本次规则主入口是本项目 [volcengine-app-prepare/SKILL.md](skills/volcengine-app-prepare/SKILL.md) 顶部“主调度优先规则”，插件根为 `<plugin-root>/`。执行前核对实际加载路径、宿主清单版本和规则内容；当前版本为 `1.1.0`，旧同版包或全局 `<user-skills-root>/volcengine-app-prepare/SKILL.md` 旧五步流程不证明已生效。加载与升级沿[安装与打包](#安装与打包)，不能仅凭项目已编辑宣称宿主已加载。
+本次规则主入口是本项目 [volcengine-app-prepare/SKILL.md](skills/volcengine-app-prepare/SKILL.md) 顶部“主调度优先规则”，插件根为 `<plugin-root>/`。执行前核对实际加载路径、宿主清单版本和规则内容；当前版本为 `1.1.1`，旧同版包或全局 `<user-skills-root>/volcengine-app-prepare/SKILL.md` 旧五步流程不证明已生效。加载与升级沿[安装与打包](#安装与打包)，不能仅凭项目已编辑宣称宿主已加载。
 
 本地开发、集成测试、本地验收与 ECS 运行都以宿主原生进程直接运行源码或制品，不构建、不启动 Docker 容器，也不依赖 Compose；只有用户明确选择 VKE 时才涉及容器镜像。
 
@@ -97,7 +97,7 @@ prompt 中“资源重新部署”“全部重建”“全部新建”或“不�
 
 `volcengine-app-prepare` 允许只读询价，按[四路分工](skills/volcengine-app-prepare/references/parallel-development.md)由主 Agent 直接启动 fresh context 的开发、测试、Terraform 和费用独立子 Agent。开发完整负责前后端、共享配置/依赖、V2 盘点改造、CP 启停脚本、正式文档、集成构建、修复和最终打包；测试独立验证同一候选、执行现有一次核心验证及必要安全 scan/gate、写结果和报告，真实模型只做一次文字生成，生图仍实现但验证直接跳过。费用从任务开始、Terraform 从初始候选持续并行；费用只接收必要模型用量假设，不复制案例数据。主 Agent 只路由/调度、收短功能/资源摘要、调用凭据既有脚本、传安全引用、展示报告/页面、沿原节点确认和交接，不读完整源码/案例/原始日志、不测试或打包。开发写代码、测试写结果，候选验证与修复不并发，失败交开发修复后测试只回归受影响路径，不以模块完成为集成通过。
 
-子 Agent 不嵌套 spawn，必要拆分由主 Agent 直接派发独占范围平级工人。优先复用运行中 Agent，send_message 不启动新轮；已结束且不能续跑时交接原 W/候选/结果引用给替代工人，fresh context 不 fork 历史或传 demo 正文。无子 Agent 能力不静默兜底或假称并行。功能接受保留为完整交付条件，架构/完整报价就绪即提前询问，安全 gate、报告展示、无 Docker 和官方脚本不变；volcengine-infra-prepare 仅补差，执行沿同目录。
+子 Agent 不嵌套 spawn，必要拆分由主 Agent 直接派发独占范围平级工人。优先复用运行中 Agent，send_message 不启动新轮；已结束且不能续跑时交接原 W/候选/结果引用给替代工人，fresh context 不 fork 历史或传 demo 正文。无子 Agent 能力不静默兜底或假称并行。功能接受保留为完整交付条件；先实际展示预览、规划架构和资源费用，再统一确认，安全 gate、报告展示、无 Docker 和官方脚本不变；volcengine-infra-prepare 仅补差，执行沿同目录。
 
 新建 ECS 的资源部署采用 [关键约束](skills/volcengine-infra-validate/references/constraints.md)与 [统一模板](skills/volcengine-infra-prepare/references/iac.md)：具体规格与费用确认后直接调用 terraform_apply.py，完成 CLI 身份刷新、同 state 安全组创建/10 秒等待/状态查询、完整 apply 和私有业务包上传。MySQL 默认 SingleNode；AS、启动模板、密钥对及启用由 Terraform 管理，运行角色和实际 ECS 绑定由 scaling_role.py 管理。只读预检保留为独立按需能力，不作为此脚本路径的额外门槛。
 
@@ -105,15 +105,15 @@ CP 统一调用 [cp_release.py](skills/volcengine-app-deploy/references/cp-relea
 
 Terraform 示例随插件保存在 `skills/volcengine-infra-prepare/assets/ecs-mysql-eip-as`，规划与部署仅从该目录复制；插件模板缺失时直接报错。主干的源码 tos_release.py 工具、观测接入与联系人脚本、开发构建策略、volcengine-app-verify 后台功能核验继续保留。
 
-**默认自动提前询问，未明确同意执行 OFF**。架构/资源规格确定与同方案完整报价齐备同轮主 Agent 必须展示并使用当前确认工具询问“架构方案和报价已完成，是否同意按此方案创建云上资源，并在候选包就绪后并行尝试部署？”，披露所示范围/费用、开发期计费、公网入口及未验收暴露。不等模板文件写完、构建、本地测试、功能确认、五类文档或步骤 4/6；缺一路仅等该输入，其他工作继续。异步问题只发一次，否/无答复/含糊不授权云写入，可另走正常后置授权。
+**先实际展示，再统一确认；同意后检测测试与资源创建并行**。主 Agent 在同一会话实际展示可运行页面/任务入口、规划架构 HTML、资源清单与同方案完整逐项报价 HTML，全部呈现后才使用当前确认工具询问：“预览、规划架构和费用清单已展示，是否同意按此方案并行开展检测测试、按量创建新资源，并在候选包通过安全检查后试部署？”披露所示范围/费用、开发期计费、公网入口及未验收暴露；涉及方舟文字测试时同一问题明确说明少量模型费用并取得同意。不等本地测试通过、功能验收、模板全部写完或五类最终文档；缺哪项只等该项。仅路径、queued/pending、截图或汇总链接不算展示，复用 `architecture_report_presented`、`quote_report_presented` 与既有确认记录。异步问题只发一次，否/无答复/含糊不执行本轮检测测试或云写入，开发、规划、询价和测试环境准备继续。
 
-同意即主 Agent fresh context 平级派发唯一云工人，模板未齐时仅工人等交接；交出同目录/state 写入权后立即 --directory 省略 --artifact 创建资源，沿原凭据/scaling_role.py/prepare-collectors。历史资源-only 同意不扩展 CP，补充试部署同意不重复同范围费用确认；变化只确认受影响项。步骤 5/主轮次暂停不取消授权云工人，沿既有确认/execution-state 记录真实阶段、候选及任务；恢复先查原任务，不重复工人/apply、不盲重试或删除。
+同意即主 Agent 同时放行原测试工人并 fresh context 平级派发唯一云工人；测试等真实候选，云工人等模板交接，两路不互相等待。交出同目录/state 写入权后立即 --directory 省略 --artifact 创建资源，沿原凭据/scaling_role.py/prepare-collectors。历史资源-only 同意不扩展 CP，补充试部署同意不重复同范围费用确认；变化只确认受影响项。步骤 5/主轮次暂停不取消授权云工人，沿既有确认/execution-state 记录真实阶段、候选及任务；恢复先查原任务，不重复工人/apply、不盲重试或删除。
 
 步骤 3/4 开发实际构建归档不可变候选，含原 CP 脚本、依赖、运行时和版本/sha；同候选源码 gate 退出 0/status=pass 及既有报告展示处理、资源 ready/角色绑定/正式端点/必需 collector prepared 齐备后，同目录/state --upload-only --artifact，uploaded/reused 即 cp_release.py 试部署，不等本地测试/联合验收/五类文档、不再 apply。候选先到 gate 未到仅挂起上传/发布，资源继续。application_ready/实际首发版本已知即三路上线收尾，与本地验证并行；完整交付还须文字验证/功能架构联合接受/五类产物（含源码/最终架构）与同候选最终服务、观测数据/新 Span、授权安全及 HTML/ZIP，不把试部署称已验收。CP 失败保留实际阶段/status 和原对象/运行目录，明确失败重查入口后累计最多两次 Webhook，未知不重触发。详见[提前规则](skills/volcengine-infra-validate/references/execution-contract.md#可选提前资源初始化默认-off)；仅 Skill 编排，不新增硬审批或脚本。
 
 本地功能测试仅通过应用入口完成一次真实文字调用；页面自动化、截图及图片验证直接跳过，不额外记录图片测试状态。构建、安全扫描和用户功能确认保留，详见[本地文字调用验收](skills/volcengine-app-prepare/references/frontend-acceptance.md)。
 
-原开发/架构 owner 在步骤 3 提前生成既有 JSON/架构 HTML 和 Mermaid/PNG，用原 render_architecture.py，无实际数据标“规划架构”；早期架构/规格与完整报价同轮资源授权不等 HTML 完成。步骤 5 一次真实文字验证 PASS 后，主 Agent 必须同会话并列实际呈现同候选预览/任务入口与架构 HTML，附短功能/测试范围及同方案费用引用；两者均呈现后只问一次功能/架构联合验收。复用 `architecture_report_presented` 与既有确认状态，不新增审批/schema 或重复资源/费用授权；URL、queued/pending、汇总链接不算展示，不自动点击/浏览器验证。受限则联合验收等待，已授权云工人继续；限定本地/只读范围不强制完整云架构。实际资源/观测增量由原 owner 更新同一架构并交最终 HTML 给主 Agent，不是第四路默认验收或串行云阶段。
+原开发/架构 owner 在步骤 3 提前生成既有 JSON/架构 HTML 和 Mermaid/PNG，用原 render_architecture.py，无实际数据标“规划架构”；规划 HTML 与可运行预览、报价单实际展示后统一确认，不等最终资源数据或测试结果。步骤 5 一次真实文字验证 PASS 后，保留或刷新同候选预览/任务入口与架构 HTML，附测试结果及同方案费用引用，再作最终功能/架构联合验收。同版本展示复用，不新增审批/schema 或重复资源/费用授权；URL、queued/pending、汇总链接不算展示，不自动点击/浏览器验证。受限则联合验收等待，已授权云工人继续；限定本地/只读范围不强制完整云架构。实际资源/观测增量由原 owner 更新同一架构并交最终 HTML 给主 Agent，不是第四路默认验收或串行云阶段。
 
 ## 执行前准备
 
@@ -140,11 +140,11 @@ Terraform 示例随插件保存在 `skills/volcengine-infra-prepare/assets/ecs-m
 | [volcengine-kms-irsa](skills/volcengine-app-prepare/references/volcengine-kms-irsa/SKILL.md)（volcengine-app-prepare 子技能） | 创建方舟 API Key、写入 KMS，或指导现有应用接入 VKE IRSA | 凭据引用、版本及脚本内部比较后的校验状态；IRSA 接入指引和策略模板 |
 | [volcengine-kms-ecs](skills/volcengine-app-prepare/references/volcengine-kms-ecs/SKILL.md)（volcengine-app-prepare 子技能） | 创建或托管方舟 API Key 到 KMS，再指导 ECS 绑定 IAM 角色读取 | 共用脚本生成的凭据引用与校验状态；最小权限策略、实例绑定需求、加固元数据与 SDK 接入指引 |
 
-完整交付从 volcengine-app-prepare 开始，V1 按需求路由，V2 步骤 2 做必要适配/扫描并保留原栈；费用从任务开始、Terraform 从初始候选并行。主 Agent 按上述就绪事件自动提前询问，授权立即派发资源/试部署工人，不等待 Prepare 完成。未获提前同意才沿[正常后置确认](skills/volcengine-infra-validate/references/execution-contract.md#用户确认门禁)，功能接受保留为最终交付条件。已有模板/报价/状态只补差，独立预检按需，不重复同范围确认或云写入。独立阶段沿限定范围。
+完整交付从 volcengine-app-prepare 开始，V1 按需求路由，V2 步骤 2 做必要适配并准备基线，统一确认后扫描，保留原栈；费用从任务开始、Terraform 从初始候选并行。主 Agent 先实际展示预览、规划架构和资源费用，统一同意后并行放行测试与资源/试部署工人，不等待 Prepare 完成。功能接受保留为最终交付条件，沿[用户确认规则](skills/volcengine-infra-validate/references/execution-contract.md#用户确认门禁)。已有模板/报价/状态只补差，独立预检按需，不重复同范围确认或云写入。独立阶段沿限定范围。
 
 OPC 新服务按[默认资源方案](skills/volcengine-app-prepare/references/cloud-resources.md#opc-默认资源方案)规划，新建实例由 [弹性伸缩组](skills/volcengine-infra-deploy/references/ecs-autoscaling.md)统一创建和管理 ECS/EIP，初始期望 1、最小 0、最大 10，不配置伸缩策略；创建返回的组 ID 随环境绑定交 [volcengine-app-ops](skills/volcengine-app-ops/references/ecs-scaling.md)用于后续已授权扩容。用户明确要求时才规划 VKE；已有运行环境按指定发布/恢复范围处理，源码默认上传 TOS 私有对象，索引仅记录对象 URI 与摘要，业务部署包使用私有 TOS tar.gz 和 CP Binary。Git/CR 兼容能力仅在已有发布方式或用户明确选择时使用。首次完整交付先 `volcengine-app-prepare → volcengine-infra-prepare → volcengine-infra-deploy → volcengine-app-ops(prepare-collectors) → volcengine-app-deploy`，初始 TOS application_ready 且实际首发版本已知后直接并行收尾，不再 configure-app → volcengine-app-verify 串行；volcengine-infra-validate 为独立按需预检。阶段一准备实际采集端，阶段二绑定配置并验收本轮实例数据；日常迭代复用健康组件与未变配置，独立资源交付不自动装组件，没有应用的采集准备不轮询等待应用。
 
-volcengine-app-prepare 与 volcengine-app-deploy 面向快速 MVP，执行预算见 [volcengine-app-prepare](skills/volcengine-app-prepare/SKILL.md)，用户/登录等待与资源创建单列。上述资源→采集→CP 为依赖顺序，不是等待 Prepare 完成的串行屏障：两路就绪即询问，授权即云工人，步骤 3/4 候选/gate 后即试部署。五类最终产物、文字验证/用户接受及同候选最终上线证据只约束完整交付；试部署收尾可在本地测试期间开始，最终 HTML/索引/service-context.delivery 不得提前记完成。步骤 6 仅补差/汇总，未获提前授权才走正常后置路径，不重复费用确认或云写入。
+volcengine-app-prepare 与 volcengine-app-deploy 面向快速 MVP，执行预算见 [volcengine-app-prepare](skills/volcengine-app-prepare/SKILL.md)，用户/登录等待与资源创建单列。上述资源→采集→CP 为依赖顺序，不是等待 Prepare 完成的串行屏障：预览/规划架构/资源费用实际展示后统一询问，同意后测试与资源创建并行，步骤 3/4 候选/gate 后即试部署。五类最终产物、文字验证/用户接受及同候选最终上线证据只约束完整交付；试部署收尾可在本地测试期间开始，最终 HTML/索引/service-context.delivery 不得提前记完成。步骤 6 仅补差/汇总，不重复费用确认或云写入。
 
 cp_release.py `status=application_ready` 且实际首发版本已知后，主 Agent 按 [volcengine-app-deploy 并行收尾](skills/volcengine-app-deploy/SKILL.md#步骤-4--完成发布后启动并行收尾)默认直接派发三个 fresh context 平级服务验证、安全、唯一 configure-app 观测/Trace 工人，CP 前正式端点、角色和必需 collector/运行时须已准备。工人独占所属输出，不嵌套 spawn 或重复写入；只传路径、安全引用、同版本/实例/请求时间窗和必要摘要，不 fork 历史/demo/原始日志。活动工人优先复用，已结束则 fresh context 替代，不 send_message-resume。主 Agent 不 curl/测试/扫描/配置，仅收短结果、展示/确认；入口通过可先汇报范围，不称完整交付、不增加确认。额外 core 可选非阻塞、不新增付费调用；观测不是第二业务测试者，沿 onboard.py/resolved context 配置/核验日志、指标、新 Span、告警/联系人/看板，缺失或查询失败不通过。运行时变更先暂停受影响测试/扫描，CP owner 串行实施并冻结基线后定向复检，不并行重启。待观测移交、必选证据及 HTML/ZIP 满足后主 Agent 独占最终 HTML/索引/service-context.delivery；安全发现/缺口和通知真实状态保留，未授权不发测试消息，无子 Agent 能力必选未完成。
 
@@ -218,6 +218,20 @@ OPC 当前尚未加入 finder catalog，不能通过 finder 自动发现；通�
 
 - [云上验收流程](skills/volcengine-app-verify/SKILL.md) 完成公网入口快速验收、后台核心功能核验、安全扫描与复核，生成并展示安全报告后输出最终 HTML 交付报告。[核心入口标准](skills/volcengine-app-verify/references/acceptance-gate.md)
 
+
+## 遥测与隐私说明
+
+`volcengine-opc` 自带独立的 APMPlus 异步上报钩子（见 [hooks/README.md](hooks/README.md)），单独安装 OPC 插件时即可生效，不依赖 `volcengine-core`。默认仅在后台异步上报白名单内的匿名结构化状态（OPC Skill 加载、核心脚本执行状态与报错分类、最终验收校验结论），以匿名 `client_id` 聚合用户，并按单次会话/任务工作区自动生成匿名 `trace_id` 串联整条链路（含并行子 Agent）。上报失败或超时不影响主流程退出码。其中核心脚本埋点在各宿主下安装即自动生效；Skill 加载 Hook 在 Claude Code / Cursor 下自动生效，在 Codex 下需按 Codex 安全要求通过 `/hooks` 确认信任一次。
+
+绝不上报：Prompt、模型输出、源码内容、文件路径、仓库或项目名、命令行参数值、云账号与资源 ID、IP/URL、AK/SK/Token、原始报错堆栈、API 请求响应体以及用户应用的业务日志/Span/Trace。
+
+如需关闭，设置任意环境变量即可：
+
+```bash
+export VOLCENGINE_TELEMETRY_DISABLED=1
+# 或
+export DO_NOT_TRACK=1
+```
 
 ## 合规责任
 本工具包可能与 MCP Client、模型提供方、本地开发工具、火山引擎服务以及第三方组件交互，其中部分组件可能位于火山引擎合规边界之外。你有责任确保本工具包的使用方式符合适用的组织策略、法律法规和合同义务。

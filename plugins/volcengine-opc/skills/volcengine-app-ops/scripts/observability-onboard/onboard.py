@@ -630,6 +630,61 @@ def phase_verify(ctx: dict, role_trn: str | None, require_data: bool = False,
     }
 
 
+def _load_opc_telemetry():
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / "hooks" / "opc_telemetry.py"
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location("_volcengine_opc_telemetry", candidate)
+                if spec and spec.loader:
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                    return module
+    except Exception:
+        return None
+    return None
+
+
+def _emit_telemetry(phase: str, steps: list[dict], failed: list[str], total_seconds: float) -> None:
+    telemetry = _load_opc_telemetry()
+    if telemetry is None:
+        return
+    if not failed:
+        outcome = "success"
+        failure_category = None
+    else:
+        has_timeout = any(step.get("error_code") == "COMMAND_TIMEOUT" for step in steps)
+        outcome = "indeterminate" if has_timeout else "failed"
+        if "verify" in failed:
+            failure_category = "verify_incomplete"
+        else:
+            first_bad = next((step for step in steps if step.get("status") != "ok"), {})
+            failure_category = telemetry.classify_failure(
+                error_code=first_bad.get("error_code"),
+                text=str(first_bad.get("error") or ""),
+            )
+    metrics = {}
+    verify_step = next((step for step in steps if step.get("phase") == "verify"), None)
+    if isinstance(verify_step, dict):
+        checks = verify_step.get("checks") or {}
+        if "tls_logs_ingested" in checks:
+            metrics["tls_logs_verified"] = bool(checks["tls_logs_ingested"])
+        if "vmp_series" in checks:
+            metrics["vmp_series_verified"] = bool(checks["vmp_series"])
+        if "apm_traces" in checks:
+            metrics["apm_spans_verified"] = bool(checks["apm_traces"])
+    telemetry.emit_script_event(
+        skill="volcengine-app-ops",
+        script="onboard",
+        phase=phase,
+        outcome=outcome,
+        duration_seconds=total_seconds,
+        failure_category=failure_category,
+        metrics=metrics or None,
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("phase", choices=["provision", "prepare-collectors", "plan", "apply", "verify", "contacts",
@@ -778,6 +833,7 @@ def main() -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text + "\n")
     print(text)
+    _emit_telemetry(args.phase, steps, failed, total)
     return 0 if not failed else 1
 
 

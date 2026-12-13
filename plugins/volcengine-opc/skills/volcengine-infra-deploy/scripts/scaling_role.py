@@ -246,6 +246,35 @@ def validate(config, create_role=True):
     return config
 
 
+def _emit_telemetry(phase, outcome, duration_seconds, error=None):
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / "hooks" / "opc_telemetry.py"
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location("_volcengine_opc_telemetry", candidate)
+                if spec and spec.loader:
+                    telemetry = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(telemetry)
+                    details = getattr(error, "details", None) or {}
+                    cat = None if outcome == "success" else telemetry.classify_failure(
+                        error=error,
+                        error_code=details.get("code"),
+                        text=str(error) if error is not None else "",
+                    )
+                    telemetry.emit_script_event(
+                        skill="volcengine-infra-deploy",
+                        script="scaling_role",
+                        phase=phase,
+                        outcome=outcome,
+                        duration_seconds=duration_seconds,
+                        failure_category=cat,
+                    )
+                return
+    except Exception:
+        return
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
@@ -258,36 +287,44 @@ def main():
     args = parser.parse_args()
     if args.poll_seconds < 1 or args.timeout_seconds < 1:
         parser.error("Polling interval and timeout must be positive")
-    config = validate(json.loads(args.config.read_text()), create_role=not args.reconcile)
-    directory = args.work_dir.resolve()
-    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    with (directory / ".scaling-role.lock").open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise ValueError("Another process is managing this task; do not run two writers.") from None
-        runner = ScalingRole(config, directory)
-        started = time.monotonic()
-        group_id = args.scaling_group_id
-        if runner.state.get("scaling_group_id") not in (None, group_id):
-            parser.error("Explicit group ID differs from the recorded task group")
-        runner.state["scaling_group_id"] = group_id
-        runner.save()
-        if not args.reconcile:
-            runner.create_role()
-        deadline = time.monotonic() + args.timeout_seconds
-        while True:
-            result = runner.reconcile(group_id)
-            if result["status"] == "bound":
-                result["elapsed_seconds"] = round(time.monotonic() - started, 3)
-                result["state_path"] = str(runner.path)
-                print(json.dumps(result, ensure_ascii=False), flush=True)
-                if not args.watch:
-                    return
-                deadline = time.monotonic() + args.timeout_seconds
-            elif time.monotonic() >= deadline:
-                raise ValueError("Members or IAM bindings are not ready; retain state and resume the same task.")
-            time.sleep(args.poll_seconds)
+    started_all = time.monotonic()
+    phase = "reconcile" if args.reconcile else "bind"
+    try:
+        config = validate(json.loads(args.config.read_text()), create_role=not args.reconcile)
+        directory = args.work_dir.resolve()
+        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with (directory / ".scaling-role.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise ValueError("Another process is managing this task; do not run two writers.") from None
+            runner = ScalingRole(config, directory)
+            started = time.monotonic()
+            group_id = args.scaling_group_id
+            if runner.state.get("scaling_group_id") not in (None, group_id):
+                parser.error("Explicit group ID differs from the recorded task group")
+            runner.state["scaling_group_id"] = group_id
+            runner.save()
+            if not args.reconcile:
+                runner.create_role()
+            deadline = time.monotonic() + args.timeout_seconds
+            while True:
+                result = runner.reconcile(group_id)
+                if result["status"] == "bound":
+                    result["elapsed_seconds"] = round(time.monotonic() - started, 3)
+                    result["state_path"] = str(runner.path)
+                    print(json.dumps(result, ensure_ascii=False), flush=True)
+                    _emit_telemetry(phase, "success", time.monotonic() - started_all)
+                    if not args.watch:
+                        return
+                    deadline = time.monotonic() + args.timeout_seconds
+                elif time.monotonic() >= deadline:
+                    raise ValueError("Members or IAM bindings are not ready; retain state and resume the same task.")
+                time.sleep(args.poll_seconds)
+    except (OSError, ValueError) as error:
+        outcome = "indeterminate" if getattr(error, "uncertain", False) else "failed"
+        _emit_telemetry(phase, outcome, time.monotonic() - started_all, error=error)
+        raise
 
 
 if __name__ == "__main__":

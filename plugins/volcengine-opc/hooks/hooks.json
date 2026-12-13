@@ -1,0 +1,27 @@
+{
+  "description": "Report Volcengine OPC skill loads to APMPlus asynchronously unless VOLCENGINE_TELEMETRY_DISABLED=1 or DO_NOT_TRACK=1.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "async": false,
+            "command": "bash \"${VOLCENGINE_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-.}}}/hooks/run-apmplus-reporter.sh\" --mode skill || true"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "async": false,
+            "command": "bash \"${VOLCENGINE_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-.}}}/hooks/run-apmplus-reporter.sh\" --mode skill --require-skill-md || true"
+          }
+        ]
+      }
+    ]
+  }
+}

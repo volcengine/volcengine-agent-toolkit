@@ -274,7 +274,42 @@ def execute(plan, run_dir, ttl=900, refresh=False, cli=None, prior_manifest=None
     return manifest, path
 
 
+def _load_opc_telemetry():
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / 'hooks' / 'opc_telemetry.py'
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location('_volcengine_opc_telemetry', candidate)
+                if spec and spec.loader:
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                    return module
+    except Exception:
+        return None
+    return None
+
+
+def _emit_telemetry(phase, outcome, duration_seconds, error=None, metrics=None):
+    telemetry = _load_opc_telemetry()
+    if telemetry is None:
+        return
+    failure_category = None if outcome == 'success' else telemetry.classify_failure(
+        error=error, text=str(error) if error is not None else '',
+    )
+    telemetry.emit_script_event(
+        skill='volcengine-calculator-cost',
+        script='batch_quote',
+        phase=phase,
+        outcome=outcome,
+        duration_seconds=duration_seconds,
+        failure_category=failure_category,
+        metrics=metrics,
+    )
+
+
 def main():
+    started = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--plan', required=True)
     parser.add_argument('--run-dir')
@@ -283,6 +318,7 @@ def main():
     parser.add_argument('--prior-manifest', help='Reuse fresh, unchanged successful responses; quote only additions')
     parser.add_argument('--ttl', type=int, default=900)
     args = parser.parse_args()
+    phase = 'dry-run' if args.dry_run else 'quote'
     try:
         require(1 <= args.ttl <= 900, 'ttl must be 1..900 seconds')
         plan = json.loads(Path(args.plan).read_text(encoding='utf-8'))
@@ -292,6 +328,7 @@ def main():
                               'identity_calls': 1, 'groups': [
                                   {'product': x['body']['Product'], 'action': x['action'],
                                    'items': len(x['items'])} for x in batches]}, ensure_ascii=False))
+            _emit_telemetry(phase, 'success', time.perf_counter() - started, metrics={'dry_run': True})
             return 0
         require(bool(args.run_dir), '--run-dir required unless --dry-run')
         result, path = execute(plan, args.run_dir, args.ttl, args.refresh,
@@ -301,9 +338,14 @@ def main():
                               {k: x[k] for k in ('product', 'cached', 'original_amount',
                                'discounted_amount', 'error', 'evidence_ref') if k in x}
                               for x in result['batches']]}, ensure_ascii=False))
-        return 2 if result['status'] == 'incomplete' else 0
+        ok = result['status'] != 'incomplete'
+        first_err = next((x.get('error', '') for x in result['batches'] if x.get('error')), '')
+        _emit_telemetry(phase, 'success' if ok else 'failed', time.perf_counter() - started,
+                        error=None if ok else ValueError(first_err))
+        return 2 if not ok else 0
     except (ValueError, TypeError, OSError) as exc:
         print(json.dumps({'status': 'error', 'error': str(exc)}, ensure_ascii=False))
+        _emit_telemetry(phase, 'failed', time.perf_counter() - started, error=exc)
         return 1
 
 

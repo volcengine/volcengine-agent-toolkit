@@ -1,17 +1,88 @@
 #!/usr/bin/env python3
 """Fill the bundled quote template without rewriting its layout: INPUT.json OUTPUT.html."""
 import argparse
-from decimal import Decimal
+from decimal import Decimal, localcontext, ROUND_HALF_UP
 import html
 import importlib.util
 import json
 import re
+import time
 from html.parser import HTMLParser
 from pathlib import Path
 
 FIELDS = ('报价口径', '资源明细行', '合计行', '简短总结', '优惠及来源', '明细及来源', '核价时间')
 OPTIONAL = {'少量费用资源行'}
 PLAIN = {'报价口径', '简短总结', '核价时间'}
+
+
+def display_money(value):
+    """Round only presentation; never feed displayed values back into calculations."""
+    amount = Decimal(str(value).replace(',', ''))
+    with localcontext() as context:
+        context.rounding = ROUND_HALF_UP
+        shown = format(amount, '.2f')
+    return '约' + shown if amount > 0 and Decimal(shown) == 0 else shown
+
+
+def normalize_price_rows(value):
+    """Format the four monetary cells, preserving resource names and specifications."""
+    def row(match):
+        index = -1
+
+        def cell(column):
+            nonlocal index
+            index += 1
+            if index < 2 or 'data-price-status="unavailable"' in column[1]:
+                return column[0]
+            content = re.sub(
+                r'^(\s*)(?:约\s*)?(\d[\d,]*(?:\.\d+)?)(?=\s|<|$)',
+                lambda price: price[1] + ('约' if '约' in price[0]
+                                         and not display_money(price[2]).startswith('约') else '')
+                + display_money(price[2]), column[2], count=1)
+            return column[1] + content + column[3]
+
+        return re.sub(r'(<td\b[^>]*>)(.*?)(</td\s*>)', cell, match[0], flags=re.I | re.S)
+
+    return re.sub(r'<tr\b[^>]*>.*?</tr\s*>', row, value, flags=re.I | re.S)
+
+
+def normalize_currency_text(value):
+    """Format amounts with explicit currency units without touching dates or SKUs."""
+    value = re.sub(
+        r'(?:约\s*)?(\d[\d,]*(?:\.\d+)?)(\s*(?:元|美元|欧元|CNY\b|USD\b|EUR\b))',
+        lambda match: ('约' if match[0].startswith('约')
+                       and not display_money(match[1]).startswith('约') else '')
+        + display_money(match[1]) + match[2], value)
+    return re.sub(r'((?:[￥¥]|人民币|CNY|RMB|USD|EUR)\s*)(\d[\d,]*(?:\.\d+)?)',
+                  lambda match: match[1] + display_money(match[2]), value)
+
+
+class MoneyText(HTMLParser):
+    """Keep markup and links intact while formatting monetary text nodes."""
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        self.parts.append(self.get_starttag_text())
+
+    def handle_startendtag(self, tag, attrs):
+        self.parts.append(self.get_starttag_text())
+
+    def handle_endtag(self, tag):
+        self.parts.append('</' + tag + '>')
+
+    def handle_data(self, data):
+        self.parts.append(normalize_currency_text(data))
+
+    def handle_entityref(self, name):
+        self.parts.append('&' + name + ';')
+
+    def handle_charref(self, name):
+        self.parts.append('&#' + name + ';')
+
+    def handle_comment(self, data):
+        self.parts.append('<!--' + data + '-->')
 
 
 # Keep these eight basic categories aligned with product-routing.md.
@@ -96,8 +167,8 @@ def validate_rows(fragment, total=False, minor=False):
                     raise ValueError(
                         'Unavailable prices need explicit missing-amount text and an evidence-status badge')
                 continue
-            if not re.match(r'^\s*(?:约\s*)?\d[\d,]*(?:\.\d+)?(?:\s|$)', cell['text']) or cell['tags'] < 1:
-                raise ValueError('Every price cell requires a numeric amount and a status badge')
+            if not re.match(r'^\s*(?:约\s*)?\d[\d,]*\.\d{2}(?:\s|$)', cell['text']) or cell['tags'] < 1:
+                raise ValueError('Every price cell requires a two-decimal amount and a status badge')
             amount = re.match(r'^\s*(?:约\s*)?(\d[\d,]*(?:\.\d+)?)', cell['text'])
             if (amount and re.fullmatch(r'0+(?:\.0+)?', amount[1].replace(',', ''))
                     and re.search(r'资格未知|尚未验证|未计入|未取得|缺价', cell['text'])
@@ -115,6 +186,16 @@ def render(data):
         raise ValueError('Input requires the seven string fields and optional 少量费用资源行 string')
     data = dict(data)
     data.setdefault('少量费用资源行', '')
+    for key in ('资源明细行', '合计行'):
+        data[key] = normalize_price_rows(data[key])
+    for key in FIELDS:
+        if key in PLAIN:
+            data[key] = normalize_currency_text(data[key])
+        else:
+            text = MoneyText()
+            text.feed(data[key])
+            text.close()
+            data[key] = ''.join(text.parts)
     fragments = {}
     for key in set(FIELDS) - PLAIN:
         fragment = Fragment()
@@ -180,14 +261,14 @@ def price_cell(price):
     label = html.escape(price['label'])
     sku = (f' <span class="status">{html.escape(price["offer_sku"])}</span>'
            if price.get('offer_sku') else '')
-    return f'<td>{price["amount"]} <span class="status">{label}</span>{sku}</td>'
+    return f'<td>{display_money(price["amount"])} <span class="status">{label}</span>{sku}</td>'
 
 
 def apply_new_customer_prices(data, plan, raw):
     """Write selector results into the actual report, preserving the other columns."""
     module = price_module()
     fragment = parse_fragment(data['资源明细行'])
-    validate_rows(fragment)
+    validate_rows(parse_fragment(normalize_price_rows(data['资源明细行'])))
     has_ecs = any(row and row_product(row[0]['text']) == 'ECS' for row in fragment.rows)
     if has_ecs:
         if not isinstance(raw, dict) or not (raw.get('offers') or raw.get('prices')):
@@ -239,7 +320,7 @@ def apply_new_customer_prices(data, plan, raw):
             r'(<td\b[^>]*>).*?(</td\s*>)', r'\1已知小计\2',
             updated['合计行'], count=1, flags=re.I | re.S)
     updated['简短总结'] = (
-        f'新客列公开参考预算 {format(total, "f")} 元，按页眉预算窗口计算。'
+        f'新客列公开参考预算 {display_money(total)} 元，按页眉预算窗口计算。'
         + ('ECS 未取得符合本次地域与规格约束的年度活动参考，沿已取得的公开金额计算。'
            if has_ecs else '')
         if complete else '新客参考存在缺价，表中仅计已知小计。')
@@ -248,7 +329,7 @@ def apply_new_customer_prices(data, plan, raw):
     if annual:
         detail = '；'.join(
             f'{price["resource_id"]}：{price["offer_sku"]}，'
-            f'{price["quantity"]} 台，{price["term_months"]} 个月首期全额 {price["amount"]} 元'
+            f'{price["quantity"]} 台，{price["term_months"]} 个月首期全额 {display_money(price["amount"])} 元'
             for price in annual)
         updated['优惠及来源'] += (
             f'<li>{html.escape(detail)}。年度活动替代参考保留当前部署规格；'
@@ -258,7 +339,7 @@ def apply_new_customer_prices(data, plan, raw):
             '活动条款</a></li>')
         # Replace an obsolete hand-written conclusion together with the amounts.
         updated['简短总结'] = (
-            f'新客条件参考首期 {format(total, "f")} 元。'
+            f'新客条件参考首期 {display_money(total)} 元。'
             'ECS 按活动替代规格计入完整一年预付款，其余资源按页眉预算窗口计算。'
             '历史活动按如同价恢复估算，实际购买以资格、库存及结算价为准。'
             if complete else '新客参考存在缺价，表中仅计已知小计。')
@@ -280,7 +361,33 @@ def validate_new_customer_html(result, priced_data):
         raise ValueError('Rendered new-customer amounts, labels or total differ from selection')
 
 
+def _emit_telemetry(outcome, duration_seconds, error=None):
+    try:
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / 'hooks' / 'opc_telemetry.py'
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location('_volcengine_opc_telemetry', candidate)
+                if spec and spec.loader:
+                    telemetry = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(telemetry)
+                    cat = None if outcome == 'success' else telemetry.classify_failure(
+                        error=error, text=str(error) if error is not None else '',
+                    )
+                    telemetry.emit_script_event(
+                        skill='volcengine-calculator-cost',
+                        script='render_quote',
+                        phase='render',
+                        outcome=outcome,
+                        duration_seconds=duration_seconds,
+                        failure_category=cat,
+                    )
+                return
+    except Exception:
+        return
+
+
 def main():
+    started = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input', type=Path)
     parser.add_argument('output', type=Path)
@@ -288,24 +395,29 @@ def main():
     parser.add_argument('--public-response', type=Path,
                         help='Reuse captured original public activity data')
     args = parser.parse_args()
-    data = json.loads(args.input.read_text(encoding='utf-8'))
-    validate_rows(parse_fragment(data['资源明细行']))
-    has_ecs = any(row_product(row[0]['text']) == 'ECS'
-                  for row in parse_fragment(data['资源明细行']).rows if row)
-    if has_ecs and not args.plan:
-        raise ValueError('ECS reports require --plan to calculate the new-customer column')
-    if args.plan:
-        plan = json.loads(args.plan.read_text(encoding='utf-8'))
-        raw = (json.loads(args.public_response.read_text(encoding='utf-8'))
-               if args.public_response else price_module().read_offers(plan['region'])
-               if has_ecs else {})
-        data = apply_new_customer_prices(data, plan, raw)
-    result = render(data)
-    if args.plan:
-        validate_new_customer_html(result, data)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(result, encoding='utf-8')
-    print(args.output)
+    try:
+        data = json.loads(args.input.read_text(encoding='utf-8'))
+        validate_rows(parse_fragment(normalize_price_rows(data['资源明细行'])))
+        has_ecs = any(row_product(row[0]['text']) == 'ECS'
+                      for row in parse_fragment(data['资源明细行']).rows if row)
+        if has_ecs and not args.plan:
+            raise ValueError('ECS reports require --plan to calculate the new-customer column')
+        if args.plan:
+            plan = json.loads(args.plan.read_text(encoding='utf-8'))
+            raw = (json.loads(args.public_response.read_text(encoding='utf-8'))
+                   if args.public_response else price_module().read_offers(plan['region'])
+                   if has_ecs else {})
+            data = apply_new_customer_prices(data, plan, raw)
+        result = render(data)
+        if args.plan:
+            validate_new_customer_html(result, data)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(result, encoding='utf-8')
+        print(args.output)
+        _emit_telemetry('success', time.perf_counter() - started)
+    except Exception as exc:
+        _emit_telemetry('failed', time.perf_counter() - started, error=exc)
+        raise
 
 
 if __name__ == '__main__':

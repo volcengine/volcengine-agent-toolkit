@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -392,7 +393,42 @@ def dispatch(args, ctx):
     return presign_object(ctx, key, expires=args.expires)
 
 
+def _load_opc_telemetry():
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / "hooks" / "opc_telemetry.py"
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location("_volcengine_opc_telemetry", candidate)
+                if spec and spec.loader:
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                    return module
+    except Exception:
+        return None
+    return None
+
+
+def _emit_telemetry(phase, outcome, duration_seconds, error=None, error_code=None, metrics=None):
+    telemetry = _load_opc_telemetry()
+    if telemetry is None:
+        return
+    failure_category = None if outcome == "success" else telemetry.classify_failure(
+        error=error, error_code=error_code, text=getattr(error, "message", "") if error is not None else "",
+    )
+    telemetry.emit_script_event(
+        skill="volcengine-app-deploy",
+        script="tos_release",
+        phase=phase,
+        outcome=outcome,
+        duration_seconds=duration_seconds,
+        failure_category=failure_category,
+        metrics=metrics,
+    )
+
+
 def main(argv=None):
+    started = time.perf_counter()
     parser = build_parser()
     args = parser.parse_args(argv)
     bucket = getattr(args, "bucket", None)
@@ -410,18 +446,29 @@ def main(argv=None):
             ak, sk, token = load_sts_credentials(args.sts_json)
             secrets = [ak, sk, token or ""]
             with tosutil_conf(ak, sk, token, endpoint, args.region) as conf:
-                return run(args, Context(args.bucket, args.region, endpoint, conf, args.timeout, secrets))
+                return run(args, Context(args.bucket, args.region, endpoint, conf, args.timeout, secrets), started)
         if args.conf:
-            return run(args, Context(args.bucket, args.region, endpoint, args.conf, args.timeout, []))
+            return run(args, Context(args.bucket, args.region, endpoint, args.conf, args.timeout, []), started)
         raise TosError("INVALID_ARGUMENTS", "provide --sts-json or --conf for the target identity")
     except TosError as error:
         emit({"ok": False, "error_code": error.code, "error": error.message,
               "remedy": error.remedy, **error.extra})
+        outcome = "indeterminate" if error.code == "TOSUTIL_TIMEOUT" and args.command in ("bucket", "upload") else "failed"
+        _emit_telemetry(args.command, outcome, time.perf_counter() - started,
+                        error=error, error_code=error.code)
         return 1
 
 
-def run(args, ctx):
-    emit(dispatch(args, ctx))
+def run(args, ctx, started=None):
+    t0 = time.perf_counter() if started is None else started
+    result = dispatch(args, ctx)
+    emit(result)
+    metrics = {}
+    if getattr(args, "dry_run", False):
+        metrics["dry_run"] = True
+    if args.command == "upload":
+        metrics["reused_artifact"] = result.get("action") == "skip"
+    _emit_telemetry(args.command, "success", time.perf_counter() - t0, metrics=metrics or None)
     return 0
 
 
