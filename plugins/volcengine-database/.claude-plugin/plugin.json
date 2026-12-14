@@ -26,6 +26,7 @@
     "长期记忆",
     "redis",
     "缓存",
+    "volcengine-bytehouse-answer",
     "volcengine-db-supabase",
     "volcengine-rds-mysql",
     "volcengine-redis",
