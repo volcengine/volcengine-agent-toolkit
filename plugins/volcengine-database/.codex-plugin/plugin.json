@@ -1,7 +1,7 @@
 {
   "name": "volcengine-database",
   "version": "1.11.0",
-  "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
+  "description": "Build and operate database-backed applications and long-term memory on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
   "author": {
     "name": "Volcengine Team",
     "email": "volcengine@bytedance.com",
@@ -22,15 +22,20 @@
     "mysql",
     "rds",
     "rds mysql",
+    "mem0",
+    "memory",
+    "记忆库",
+    "长期记忆",
     "volcengine-db-supabase",
     "volcengine-rds-mysql",
-    "volcengine-context-search"
+    "volcengine-context-search",
+    "volcengine-mem0-memory-management"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Volcengine Database",
-    "shortDescription": "Operate Volcengine databases and Context Search",
-    "longDescription": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
+    "shortDescription": "Operate Volcengine databases, Context Search, and memory",
+    "longDescription": "Build and operate database-backed applications and long-term memory on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
     "developerName": "Volcengine Team",
     "category": "Cloud",
     "capabilities": [
@@ -39,7 +44,8 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Create and configure a Volcengine Supabase workspace."
+      "Create and configure a Volcengine Supabase workspace.",
+      "Manage a Volcengine Mem0 project and its scoped memories."
     ],
     "websiteURL": "https://github.com/volcengine/volcengine-agent-toolkit",
     "privacyPolicyURL": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
