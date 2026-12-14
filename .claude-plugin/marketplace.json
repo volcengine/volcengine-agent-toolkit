@@ -134,8 +134,11 @@
         "memory",
         "记忆库",
         "长期记忆",
+        "redis",
+        "缓存",
         "volcengine-db-supabase",
         "volcengine-rds-mysql",
+        "volcengine-redis",
         "volcengine-context-search",
         "volcengine-mem0-memory-management"
       ],
