@@ -7,11 +7,10 @@ description: >-
   and authorized lifecycle operations. Use for 火山 Redis instance IDs, Redis access or
   configuration questions, capacity/version compatibility, and application integration or
   recovery workflows. Not for unrelated self-hosted Redis or internal MetaRedis Kubernetes operations.
-version: 1.0.0
-user-invocable: true
 allowed-tools: Bash, Read, Write
 license: MIT
 metadata:
+  version: "1.0.0"
   openclaw:
     requires:
       bins: [ve, python3, jq]
