@@ -38,7 +38,7 @@ python3 scripts/terraform_apply.py --directory "$IAC_DIR" --output-parent "$PRIV
 
 安全组定向 apply 后根模块输出可能尚未写入 state；就绪查询的地域由 `terraform console` 使用同次 `--var-file` / `-var` 求值 `var.region`，不依赖此时的 region 输出。完整 apply 后的制品上传仍使用模板已有的 region 输出，不硬编码地域。
 
-提前资源创建不传 --artifact。真实构建候选、同候选源码 gate 退出 0/status=pass 及既有安全报告展示处理、实际资源 ready、角色绑定、必需 collector/运行时 prepared 后，立即以下方 --upload-only 上传；artifact.status=uploaded/reused 且明确试部署授权后交 CP，不等本地文字测试、功能确认或五类最终文档。候选先到而 gate 未到只挂起上传/发布，资源继续；候选不记已验收，最终交付另须本地验证/用户接受与同候选上线证据。相同桶/路径/sha 的成功上传直接复用；新候选只补受影响 gate/验证及 upload-only，不重跑 apply。历史资源-only 同意不扩展为 CP，补同意不重复同范围费用确认；基础设施/费用变化只确认受影响项再写入。
+提前资源创建不传 --artifact。真实构建候选、同候选满足[源码安全检查完成条件](../volcengine-app-prepare/references/sdlc-scan.md#返工后的用户选择与完成条件) 及既有安全报告展示处理、实际资源 ready、角色绑定、必需 collector/运行时 prepared 后，立即以下方 --upload-only 上传；artifact.status=uploaded/reused 且明确试部署授权后交 CP，不等本地文字测试、功能确认或五类最终文档。候选先到而源码安全检查未完成只挂起上传/发布，资源继续；候选不记已验收，最终交付另须本地验证/用户接受与同候选上线证据。相同桶/路径/sha 的成功上传直接复用；新候选只补受影响 gate/验证及 upload-only，不重跑 apply。历史资源-only 同意不扩展为 CP，补同意不重复同范围费用确认；基础设施/费用变化只确认受影响项再写入。
 
 ```bash
 python3 scripts/terraform_apply.py --directory "$IAC_DIR" --output-parent "$PRIVATE_DIR" \

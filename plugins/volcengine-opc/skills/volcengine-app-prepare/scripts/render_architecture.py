@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import time
 from pathlib import Path
 
 
@@ -58,22 +59,54 @@ def validate(data):
             raise ValueError(f'{key} must be a string')
 
 
+def _emit_telemetry(outcome, duration_seconds, error=None):
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / 'hooks' / 'opc_telemetry.py'
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location('_volcengine_opc_telemetry', candidate)
+                if spec and spec.loader:
+                    telemetry = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(telemetry)
+                    cat = None if outcome == 'success' else telemetry.classify_failure(
+                        error=error, text=str(error) if error is not None else '',
+                    )
+                    telemetry.emit_script_event(
+                        skill='volcengine-app-prepare',
+                        script='render_architecture',
+                        phase='render',
+                        outcome=outcome,
+                        duration_seconds=duration_seconds,
+                        failure_category=cat,
+                    )
+                return
+    except Exception:
+        return
+
+
 def main():
+    started = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input', type=Path)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
-    data = json.loads(args.input.read_text(encoding='utf-8'))
-    validate(data)
-    template = (Path(__file__).resolve().parents[1] / 'assets' / 'architecture-template.html').read_text(encoding='utf-8')
-    payload = json.dumps(data, ensure_ascii=False).replace('&', '\\u0026').replace('<', '\\u003c').replace('>', '\\u003e')
-    pattern = r'(<script id="architecture-data" type="application/json">).*?(</script>)'
-    if len(re.findall(pattern, template, flags=re.S)) != 1:
-        raise ValueError('Template data block is missing or duplicated')
-    result = re.sub(pattern, lambda match: match[1] + payload + match[2], template, flags=re.S)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(result, encoding='utf-8')
-    print(args.output)
+    try:
+        data = json.loads(args.input.read_text(encoding='utf-8'))
+        validate(data)
+        template = (Path(__file__).resolve().parents[1] / 'assets' / 'architecture-template.html').read_text(encoding='utf-8')
+        payload = json.dumps(data, ensure_ascii=False).replace('&', '\\u0026').replace('<', '\\u003c').replace('>', '\\u003e')
+        pattern = r'(<script id="architecture-data" type="application/json">).*?(</script>)'
+        if len(re.findall(pattern, template, flags=re.S)) != 1:
+            raise ValueError('Template data block is missing or duplicated')
+        result = re.sub(pattern, lambda match: match[1] + payload + match[2], template, flags=re.S)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(result, encoding='utf-8')
+        print(args.output)
+        _emit_telemetry('success', time.perf_counter() - started)
+    except Exception as exc:
+        _emit_telemetry('failed', time.perf_counter() - started, error=exc)
+        raise
 
 
 if __name__ == '__main__':

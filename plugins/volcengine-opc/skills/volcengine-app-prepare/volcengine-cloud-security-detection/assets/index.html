@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="火山引擎线上安全智能检测，真实代码检测证据与离线结果展示。">
+  <title>火山引擎线上安全智能检测</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <link rel="stylesheet" href="./assets/report.css">
+  <script defer src="./_shared/js/echarts.min.js"></script>
+  <script defer src="./assets/data.js"></script>
+  <script defer src="./assets/app.js"></script>
+</head>
+<body>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.6"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8l-5-5Z"/><path d="M14 3v5h5M8 12h8m-8 4h6"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8V4Z"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+      <symbol id="i-diff" viewBox="0 0 24 24"><path d="M6 3v18M3 6h6m6-2h6m-6 4h6m-6 8h6m-3-3v6"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5m0 3v.1"/></symbol>
+    </defs>
+  </svg>
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="火山引擎线上安全智能检测首页">
+      <span class="brand-mark"><img class="brand-logo" src="data:image/png;base64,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" alt="火山引擎" width="148" height="74"></span>
+      <span class="brand-name">线上安全智能检测<span class="brand-caption">VOLCENGINE · ONLINE SECURITY</span></span>
+    </a>
+    <div class="topbar-context"><span class="context-divider"></span><span>安全检测工作台</span><span class="preview-badge" id="record-kind">检测记录</span><span class="heading-status"><span class="status-chip" id="scan-status"></span><span id="target-label"></span></span></div>
+    <div class="topbar-actions">
+      <button class="button subtle" id="record-button" aria-pressed="false">录屏模式</button>
+      <button class="button subtle" id="play-button">自动回放</button>
+      <button class="button subtle" id="fullscreen-button" aria-label="进入全屏" title="进入全屏">全屏</button>
+      <a class="button primary" href="线上安全检测报告.html" download="线上安全检测报告.html" data-download-html>下载</a>
+    </div>
+  </header>
+  <aside class="sidebar" aria-label="主导航">
+    <div class="sidebar-group-label">WORKSPACE</div>
+    <div class="workspace-name"><span class="workspace-avatar">安</span><div>线上安全检测<small>代码证据工作区</small></div></div>
+    <div class="sidebar-group-label nav-label">安全工作流</div>
+    <nav class="side-nav">
+      <button class="nav-item active" data-go-stage="0"><svg><use href="#i-shield"/></svg><span>代码检测</span><span class="nav-dot"></span></button>
+      <button class="nav-item" id="sidebar-evidence"><svg><use href="#i-doc"/></svg><span>证据文件</span></button>
+    </nav>
+    <div class="sidebar-session"><span class="small-dot"></span><span>当前记录</span><strong id="session-id"></strong><small id="session-time"></small></div>
+  </aside>
+  <main class="main">
+    <div class="eyebrow section-label"><span>ONLINE SECURITY</span><span class="eyebrow-line"></span><span>智能检测 / 代码证据</span></div>
+    <div id="incomplete-note" class="incomplete-note" hidden></div>
+    <nav class="stage-nav" aria-label="展示步骤">
+      <button class="stage active" data-go-stage="0"><span class="stage-number">01</span><span class="stage-copy"><strong>检测总览</strong><small id="stage-overview-note"></small></span><svg><use href="#i-grid"/></svg></button>
+      <button class="stage" data-go-stage="1"><span class="stage-number">02</span><span class="stage-copy"><strong>风险定位</strong><small>追到具体代码</small></span><svg><use href="#i-pin"/></svg></button>
+      <button class="stage" data-go-stage="2" id="compare-stage"><span class="stage-number">03</span><span class="stage-copy"><strong>修复对比</strong><small id="stage-compare-note"></small></span><svg><use href="#i-diff"/></svg></button>
+      <button class="stage" data-go-stage="3"><span class="stage-number">04</span><span class="stage-copy"><strong id="verify-stage-label">结果校验</strong><small id="stage-verify-note"></small></span><svg><use href="#i-shield"/></svg></button>
+    </nav>
+    <section class="metrics" id="metrics" aria-label="检测统计"></section>
+    <section class="passed-panel" id="passed-panel" aria-label="通过" hidden>
+      <div class="passed-heading"><div><span class="panel-eyebrow">PASSED CHECKS</span><h2>通过 <span class="passed-count" id="passed-count"></span></h2></div><button class="text-button" id="passed-evidence">查看扫描证据 <svg><use href="#i-arrow"/></svg></button></div>
+      <div class="passed-items" id="passed-items"></div>
+      <p class="passed-note" id="passed-note"></p>
+    </section>
+    <section class="workbench" id="workbench" aria-label="风险分析">
+      <aside class="findings-panel">
+        <div class="panel-heading"><div><span class="panel-eyebrow">FINDINGS</span><h2>风险清单 <span class="count-badge" id="finding-count"></span></h2></div><span class="tiny-badge" id="finding-version"></span></div>
+        <div class="search-wrap"><svg><use href="#i-search"/></svg><input id="finding-search" type="search" placeholder="搜索风险、CWE 或代码" aria-label="搜索风险"><kbd>/</kbd></div>
+        <div class="filter-row"><span>全部命中</span><span id="finding-files"></span></div>
+        <div class="findings-list" id="findings-list"></div>
+        <div class="no-results" id="no-results" hidden><svg><use href="#i-search"/></svg><strong>没有匹配的风险</strong><button class="text-button" id="clear-search">清空搜索</button></div>
+        <div class="scope-note"><svg><use href="#i-doc"/></svg><div><strong>检测范围</strong><span id="scope-summary"></span></div></div>
+      </aside>
+      <section class="detail-panel" id="detail-panel" aria-label="风险详情"></section>
+    </section>
+    <section class="verification" id="verification" hidden aria-label="检测结果校验"></section>
+    <footer class="main-footer">
+      <div class="generation-row"><p class="generation-time" id="footer-context"></p><button class="text-button" id="evidence-button"><svg><use href="#i-doc"/></svg>查看原始证据<svg><use href="#i-arrow"/></svg></button></div>
+      <hr class="footer-rule">
+      <p class="report-notice">* 当前的扫描效果依赖于用户本地模型能力，不代表火山引擎真实安全能力的最新体现，为了获得更完整的安全使用体验，建议您登陆火山引擎的安全控制面进行进一步的配置和扫描。</p>
+    </footer>
+    <div class="playback-rail" id="playback-rail" hidden><span class="playback-dot"></span><span>正在回放已记录结果</span><div class="playback-track"><span id="playback-progress"></span></div><button class="text-button" id="stop-playback">停止回放</button></div>
+  </main>
+  <div class="modal-backdrop" id="evidence-modal" hidden>
+    <section class="evidence-dialog" role="dialog" aria-modal="true" aria-labelledby="evidence-title" tabindex="-1">
+      <header class="dialog-heading"><div><span class="panel-eyebrow">SCAN EVIDENCE</span><h2 id="evidence-title">证据文件</h2><p>本轮执行记录、源码快照与检测结果</p></div><button class="icon-button" id="close-evidence" aria-label="关闭证据面板"><svg><use href="#i-close"/></svg></button></header>
+      <div class="evidence-controls"><label>记录版本<select id="evidence-version"></select></label><div class="evidence-tabs" role="tablist" aria-label="证据类型">
+        <button class="active" data-evidence="summary" role="tab" aria-selected="true">检测摘要</button><button data-evidence="raw" role="tab" aria-selected="false">原始 JSON</button><button data-evidence="sarif" role="tab" aria-selected="false">SARIF</button><button data-evidence="manifest" role="tab" aria-selected="false">执行记录</button><button data-evidence="regression" role="tab" aria-selected="false">回归日志</button><button data-evidence="comparison" role="tab" aria-selected="false">比较记录</button>
+      </div></div>
+      <pre class="evidence-content" id="evidence-content" tabindex="0"></pre>
+      <footer class="dialog-footer"><span id="evidence-filename"></span><button class="button subtle" id="export-current"><svg><use href="#i-download"/></svg>下载当前证据</button><button class="button primary" id="export-bundle"><svg><use href="#i-download"/></svg>导出结果 JSON</button></footer>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>请启用 JavaScript 查看离线报告；原始证据保存在 evidence 目录。</noscript>
+</body>
+</html>

@@ -5,7 +5,7 @@
 这是 Skill 调度与确认规则，不是既有 `terraform_apply.py` 的宿主硬阻断，也不新增可执行审批门禁或审批框架。 volcengine-app-prepare 步骤 5 等待功能确认、结束或暂停主轮次不取消已授权且运行中的资源工人，也不放弃其跟踪；独立开发/测试继续推进。主 Agent 在结束或暂停前，沿既有 `W/docs/delivery-confirmations.md` 与 `execution-state.json` 的现有结构保存可恢复的工人/任务标识及原 Terraform 目录、state、状态/结果与证据位置引用，后续先恢复跟踪原工人/任务，不因主轮次结束重复派发；不新增字段/schema。
 
 - 默认自动提前询问、执行未同意 OFF。架构/规格确定与对应完整报价齐备同轮主 Agent 必须展示并询问资源创建及候选试部署，披露开发期计费/所示范围费用/公网暴露；不等模板文件写完、构建、本地测试、功能确认、最终文档或步骤 4/6。缺一路只等该输入，异步问题只发一次。授权即 fresh context 平级派发唯一云工人，模板仍补齐时仅工人等交接，交接后同目录/state --directory 省略 --artifact 执行。历史仅资源同意不扩展 CP，补试部署授权不重复同范围费用确认。开发/构建/测试/gate/归档归独立工人，主 Agent 不接管。
-- 步骤 3/4 实际构建归档不可变候选；同候选源码 gate 退出 0/status=pass 与既有报告展示处理、资源 ready/角色绑定/必需 collector 与运行时 prepared 后 upload-only，uploaded/reused 即获授权 CP 试部署，不等本地验证/功能接受/五类文档。候选先到而 gate 未到仅挂起上传/发布，资源继续；不得空包/占位包或称候选已验收。最终交付仍须一次本地文字验证、功能接受、五类产物及同候选最终入口/观测数据和新 Span/授权安全证据。实际阶段/任务/候选/状态沿既有确认和 execution-state 结构；失败/未知保留 state，先查原任务，不重复工人/apply、不盲重试/删除。主轮次暂停不取消授权云工人。
+- 步骤 3/4 实际构建归档不可变候选；同候选满足[源码安全检查完成条件](../../volcengine-app-prepare/references/sdlc-scan.md#返工后的用户选择与完成条件) 与既有报告展示处理、资源 ready/角色绑定/必需 collector 与运行时 prepared 后 upload-only，uploaded/reused 即获授权 CP 试部署，不等本地验证/功能接受/五类文档。候选先到而源码安全检查未完成仅挂起上传/发布，资源继续；不得空包/占位包或称候选已验收。最终交付仍须一次本地文字验证、功能接受、五类产物及同候选最终入口/观测数据和新 Span/授权安全证据。实际阶段/任务/候选/状态沿既有确认和 execution-state 结构；失败/未知保留 state，先查原任务，不重复工人/apply、不盲重试/删除。主轮次暂停不取消授权云工人。
 
 - 完整上云默认采用 ECS + AS + EIP + TOS + MySQL + CP，沿插件内 volcengine-infra-prepare/assets/ecs-mysql-eip-as 模板和既有脚本：Terraform 创建网络、AS、MySQL 与 TOS 桶，AS 派生 ECS/EIP，terraform_apply.py 在 apply 后上传业务包，cp_release.py 消费已上传对象完成 CP 托管应用及流水线发布。各子 Agent 与后续阶段沿此默认方案；用户明确选择或已有运行目标的其他发布路径按实际范围处理。
 

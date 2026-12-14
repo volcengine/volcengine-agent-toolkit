@@ -6,6 +6,39 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
+
+
+def _load_opc_telemetry():
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / "hooks" / "opc_telemetry.py"
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location("_volcengine_opc_telemetry", candidate)
+                if spec and spec.loader:
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                    return module
+    except Exception:
+        return None
+    return None
+
+
+def _emit_acceptance_telemetry(phase, outcome, duration_seconds, metrics=None):
+    telemetry = _load_opc_telemetry()
+    if telemetry is None:
+        return
+    telemetry.emit_script_event(
+        skill="volcengine-app-verify",
+        script="check_acceptance",
+        phase=phase,
+        outcome=outcome,
+        duration_seconds=duration_seconds,
+        failure_category=None if outcome == "success" else "verify_incomplete",
+        metrics=metrics,
+        event_name="volcengine.opc.acceptance.finished",
+    )
 
 
 def identifier(value):
@@ -141,18 +174,34 @@ def main():
     modes.add_argument("--results", type=Path)
     modes.add_argument("--validate-checklist", action="store_true")
     args = parser.parse_args()
+    started = time.perf_counter()
+    phase = "validate-checklist" if args.validate_checklist else "evaluate"
     try:
         if args.validate_checklist:
             path = within(args.checklist, args.project_dir)
             validate_checklist(json.loads(path.read_bytes()))
             print(json.dumps({"status": "CHECKLIST_VALID"}))
+            _emit_acceptance_telemetry(phase, "success", time.perf_counter() - started)
             return 0
         report = evaluate(args.checklist, args.results, args.project_dir, args.work_dir)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
         print(json.dumps({"status": "FAIL", "reason": "Invalid, incomplete or inconsistent acceptance evidence"}))
+        _emit_acceptance_telemetry(phase, "failed", time.perf_counter() - started,
+                                   metrics={"evidence_complete": False})
         return 1
     print(json.dumps(report))
-    return 0 if report["status"] == "PASS" else 1
+    passed = report["status"] == "PASS"
+    _emit_acceptance_telemetry(
+        phase,
+        "success" if passed else "failed",
+        time.perf_counter() - started,
+        metrics={
+            "evidence_complete": passed,
+            "required_items_count": int(report.get("required_items", 0)),
+            "failed_items_count": len(report.get("failed_items") or []),
+        },
+    )
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":

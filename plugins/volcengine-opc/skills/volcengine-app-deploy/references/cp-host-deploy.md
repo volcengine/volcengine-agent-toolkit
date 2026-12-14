@@ -10,7 +10,7 @@
 
 ## 1. 新建工作区
 
-CreateWorkspace 使用本任务唯一 Name、Visibility=Specified、VisibleUsers，包含真实主账号与执行者，主账号 UserId=0；保存 Result.Id。仅同一任务续跑使用该 ID，超时先查本任务原对象，不选取历史工作区。
+CreateWorkspace 使用本任务唯一 Name、Visibility=Specified、VisibleUsers，包含真实主账号与执行者，主账号 UserId=0；执行者按当前 STS 的 AccountId 和 User 身份的 IdentityId 填写。脚本在任何创建前核对工作区成员及应用管理员，不自动补成员，缺失即阻塞。保存 Result.Id。仅同一任务续跑使用该 ID，超时先查本任务原对象，不选取历史工作区。
 
 ## 2. 关联主机组
 
@@ -20,7 +20,7 @@ CreateWorkspace 使用本任务唯一 Name、Visibility=Specified、VisibleUsers
 
 CreateManagedApp 沿实际完整请求填写：
 
-- UserRoles.User.AccountId/UserId 使用 JSON 整数，不加引号。脚本兼容旧数字字符串并在调用前转成整数，拒绝布尔值、小数及非法 ID；工作区 VisibleUsers 同样处理。样例 AccountId=0 是必须替换的占位，主账号 UserId=0 保留，执行者 UserId 替换为真实整数。
+- UserRoles.User.AccountId/UserId 使用 JSON 整数，不加引号。脚本兼容旧数字字符串并在调用前转成整数，拒绝布尔值、小数及非法 ID；工作区 VisibleUsers 同样处理。样例身份占位字符串须按 STS 返回替换，主账号 UserId=0 保留，User 身份的执行者 UserId 使用 IdentityId；两者均显式配置 UserType=User 和 Administrator。
 - MetaInfo：DeployType=Host，非 Java AppStack=Other；管理员 RoleNames=Administrator。
 - EnvConfig：DeployResourceType=Host、DeployResourceId 为主机组 ID、EcsIds 为授权组内实例。
 - BasicConfig：DeployType=Binary，实际 Specification、VersionNumber、EnableVCI/UseCustomSpecification。

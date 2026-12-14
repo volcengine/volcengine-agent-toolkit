@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import time
 import zipfile
 from html_export import write_html_export
 from evidence import finding_keys, object_hash, sha256, source_path
@@ -150,7 +151,10 @@ def build_report(run, baseline=None, output=None, demo=False):
         destination.mkdir(parents=True, exist_ok=False)
     page = destination / "report"
     page.mkdir(exist_ok=False)
-    shutil.copytree(SKILL / "assets/report", page, dirs_exist_ok=True)
+    template = SKILL / "assets"
+    shutil.copyfile(template / "index.html", page / "index.html")
+    for name in ("assets", "_shared"):
+        shutil.copytree(template / name, page / name)
     for label, source in [("current", run)] + ([("before", Path(baseline).resolve())] if before else []):
         evidence = page / "evidence" / label
         evidence.mkdir(parents=True)
@@ -166,7 +170,7 @@ def build_report(run, baseline=None, output=None, demo=False):
     safe_js = serialized.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     (page / "assets/data.js").write_text("window.SCAN_DATA = " + safe_js + ";\n", encoding="utf-8")
     comparison = data["comparison"]
-    lines = ["# 火山引擎云安全智能检测", "", f"- 检测状态：{current['manifest']['scan_status']}",
+    lines = ["# 火山引擎线上安全智能检测", "", f"- 检测状态：{current['manifest']['scan_status']}",
              f"- 范围验收状态：{current['acceptance']['status']}（绑定保存时源码；当前版本须重新执行 gate）",
              f"- 风险命中：{current['summary']['finding_count']}", f"- 检测文件：{len(current['manifest']['scanned_paths'])}",
              f"- 检测耗时：{current['manifest']['elapsed_seconds']} 秒"]
@@ -184,7 +188,7 @@ def build_report(run, baseline=None, output=None, demo=False):
     lines += ["", "\\* 当前的扫描效果依赖于用户本地模型能力，不代表火山引擎真实安全能力的最新体现，为了获得更完整的安全使用体验，建议您登陆火山引擎的安全控制面进行进一步的配置和扫描。"]
     (destination / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (page / "evidence/comparison.json").write_text(json.dumps(comparison, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    write_html_export(page, "云安全检测报告.html")
+    write_html_export(page, "线上安全检测报告.html")
     with zipfile.ZipFile(destination / "report.zip", "w", zipfile.ZIP_DEFLATED) as bundle:
         for file in sorted(page.rglob("*")):
             if file.is_file():
@@ -193,10 +197,42 @@ def build_report(run, baseline=None, output=None, demo=False):
     return page / "index.html"
 
 
+def _emit_telemetry(outcome, duration_seconds, error=None):
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / "hooks" / "opc_telemetry.py"
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location("_volcengine_opc_telemetry", candidate)
+                if spec and spec.loader:
+                    telemetry = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(telemetry)
+                    cat = None if outcome == "success" else telemetry.classify_failure(
+                        error=error, text=str(error) if error is not None else "",
+                    )
+                    telemetry.emit_script_event(
+                        skill="volcengine-cloud-security-detection",
+                        script="security_detection",
+                        phase="report",
+                        outcome=outcome,
+                        duration_seconds=duration_seconds,
+                        failure_category=cat,
+                    )
+                return
+    except Exception:
+        return
+
+
 if __name__ == "__main__":
+    started = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    print(build_report(args.run, args.baseline, args.output))
+    try:
+        print(build_report(args.run, args.baseline, args.output))
+        _emit_telemetry("success", time.perf_counter() - started)
+    except Exception as exc:
+        _emit_telemetry("failed", time.perf_counter() - started, error=exc)
+        raise

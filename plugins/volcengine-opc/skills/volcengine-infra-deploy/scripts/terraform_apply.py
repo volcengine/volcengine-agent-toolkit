@@ -200,6 +200,40 @@ def upload_artifact(directory, environment, profile, artifact, key=None):
     return {"status": "uploaded", **target}
 
 
+def _load_opc_telemetry():
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / "hooks" / "opc_telemetry.py"
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location("_volcengine_opc_telemetry", candidate)
+                if spec and spec.loader:
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                    return module
+    except Exception:
+        return None
+    return None
+
+
+def _emit_telemetry(phase, outcome, duration_seconds, error=None, metrics=None):
+    telemetry = _load_opc_telemetry()
+    if telemetry is None:
+        return
+    failure_category = None if outcome == "success" else telemetry.classify_failure(
+        error=error, text=str(error) if error is not None else "",
+    )
+    telemetry.emit_script_event(
+        skill="volcengine-infra-deploy",
+        script="terraform_apply",
+        phase=phase,
+        outcome=outcome,
+        duration_seconds=duration_seconds,
+        failure_category=failure_category,
+        metrics=metrics,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", required=True, type=Path)
@@ -231,63 +265,72 @@ def main():
     if args.upload_only and (not args.artifact or args.template or not args.directory.is_dir()):
         parser.error("--upload-only requires --artifact and an existing --directory, without --template")
     started = time.perf_counter()
-    directory = args.directory.resolve()
-    if args.template:
-        source = Path(__file__).resolve().parents[2] / "volcengine-infra-prepare" / "assets" / args.template
-        if not source.is_dir():
-            parser.error("Requested example is missing from the plugin")
-        if directory.exists():
-            parser.error("--template requires a new directory; resume an existing task without --template")
-        shutil.copytree(source, directory)
-    variables = [f"-var-file={path.resolve()}" for path in args.var_file]
-    # Last CLI variable wins over tfvars, keeping SDK and provider on one identity.
-    variables.append(f"-var=profile={args.profile}")
-    environment = os.environ.copy()
-    # Static environment credentials outrank the selected profile in this provider.
-    for key in ("VOLCENGINE_ACCESS_KEY", "VOLCENGINE_SECRET_KEY", "VOLCENGINE_SESSION_TOKEN",
-                "VOLCSTACK_ACCESS_KEY_ID", "VOLCSTACK_ACCESS_KEY", "VOLCSTACK_SECRET_ACCESS_KEY",
-                "VOLCSTACK_SECRET_KEY", "VOLCSTACK_SESSION_TOKEN"):
-        environment.pop(key, None)
-    environment["VOLCENGINE_PROFILE"] = args.profile
-    cache_directory = args.plugin_cache_dir or environment.get("TF_PLUGIN_CACHE_DIR")
-    if cache_directory and not args.upload_only:
-        cache_directory = Path(cache_directory).expanduser().resolve()
-        cache_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-        environment["TF_PLUGIN_CACHE_DIR"] = str(cache_directory)
-    log_dir = Path(tempfile.mkdtemp(prefix="opc-apply-", dir=args.output_parent.resolve()))
-    identity, refresh_seconds = refresh_identity(args.profile, environment)
-    init_seconds = apply_seconds = 0
-    security_group = None
-    if not args.upload_only:
-        init_seconds = run(directory, log_dir, environment, "init", "-input=false", "-no-color")
-        if any(re.search(r'variable\s+"security_group_rules_ready"\s*\{', path.read_text())
-               for path in directory.glob("*.tf")):
-            security_group = prepare_security_group(
-                directory, log_dir, environment, args.profile, args.security_group_resource,
-                variables, args.parallelism,
-            )
-            variables.append("-var=security_group_rules_ready=true")
-        apply_seconds = run(directory, log_dir, environment, "apply", "-input=false", "-auto-approve",
-                            "-no-color", f"-parallelism={args.parallelism}", *variables)
-    artifact_result = None
-    upload_seconds = 0
-    if args.artifact:
-        upload_started = time.perf_counter()
-        artifact_result = upload_artifact(directory, environment, args.profile,
-                                          args.artifact.resolve(), args.artifact_key)
-        upload_seconds = round(time.perf_counter() - upload_started, 3)
-    print(json.dumps({"status": "upload-only" if args.upload_only else "applied", "directory": str(directory),
-                      "logs": str(log_dir),
-                      "identity": identity,
-                      "security_group": security_group,
-                      "artifact": artifact_result,
-                      "parallelism": args.parallelism,
-                      "timing_seconds": {"identity_refresh": refresh_seconds,
-                                         "init": init_seconds, "apply": apply_seconds,
-                                         "security_group": security_group["total_seconds"] if security_group else 0,
-                                         "artifact_upload": upload_seconds,
-                                         "total": round(time.perf_counter() - started, 3)}},
-                     ensure_ascii=False))
+    phase = "upload-only" if args.upload_only else "apply"
+    try:
+        directory = args.directory.resolve()
+        if args.template:
+            source = Path(__file__).resolve().parents[2] / "volcengine-infra-prepare" / "assets" / args.template
+            if not source.is_dir():
+                parser.error("Requested example is missing from the plugin")
+            if directory.exists():
+                parser.error("--template requires a new directory; resume an existing task without --template")
+            shutil.copytree(source, directory)
+        variables = [f"-var-file={path.resolve()}" for path in args.var_file]
+        # Last CLI variable wins over tfvars, keeping SDK and provider on one identity.
+        variables.append(f"-var=profile={args.profile}")
+        environment = os.environ.copy()
+        # Static environment credentials outrank the selected profile in this provider.
+        for key in ("VOLCENGINE_ACCESS_KEY", "VOLCENGINE_SECRET_KEY", "VOLCENGINE_SESSION_TOKEN",
+                    "VOLCSTACK_ACCESS_KEY_ID", "VOLCSTACK_ACCESS_KEY", "VOLCSTACK_SECRET_ACCESS_KEY",
+                    "VOLCSTACK_SECRET_KEY", "VOLCSTACK_SESSION_TOKEN"):
+            environment.pop(key, None)
+        environment["VOLCENGINE_PROFILE"] = args.profile
+        cache_directory = args.plugin_cache_dir or environment.get("TF_PLUGIN_CACHE_DIR")
+        if cache_directory and not args.upload_only:
+            cache_directory = Path(cache_directory).expanduser().resolve()
+            cache_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+            environment["TF_PLUGIN_CACHE_DIR"] = str(cache_directory)
+        log_dir = Path(tempfile.mkdtemp(prefix="opc-apply-", dir=args.output_parent.resolve()))
+        identity, refresh_seconds = refresh_identity(args.profile, environment)
+        init_seconds = apply_seconds = 0
+        security_group = None
+        if not args.upload_only:
+            init_seconds = run(directory, log_dir, environment, "init", "-input=false", "-no-color")
+            if any(re.search(r'variable\s+"security_group_rules_ready"\s*\{', path.read_text())
+                   for path in directory.glob("*.tf")):
+                security_group = prepare_security_group(
+                    directory, log_dir, environment, args.profile, args.security_group_resource,
+                    variables, args.parallelism,
+                )
+                variables.append("-var=security_group_rules_ready=true")
+            apply_seconds = run(directory, log_dir, environment, "apply", "-input=false", "-auto-approve",
+                                "-no-color", f"-parallelism={args.parallelism}", *variables)
+        artifact_result = None
+        upload_seconds = 0
+        if args.artifact:
+            upload_started = time.perf_counter()
+            artifact_result = upload_artifact(directory, environment, args.profile,
+                                              args.artifact.resolve(), args.artifact_key)
+            upload_seconds = round(time.perf_counter() - upload_started, 3)
+        total_seconds = round(time.perf_counter() - started, 3)
+        print(json.dumps({"status": "upload-only" if args.upload_only else "applied", "directory": str(directory),
+                          "logs": str(log_dir),
+                          "identity": identity,
+                          "security_group": security_group,
+                          "artifact": artifact_result,
+                          "parallelism": args.parallelism,
+                          "timing_seconds": {"identity_refresh": refresh_seconds,
+                                             "init": init_seconds, "apply": apply_seconds,
+                                             "security_group": security_group["total_seconds"] if security_group else 0,
+                                             "artifact_upload": upload_seconds,
+                                             "total": total_seconds}},
+                         ensure_ascii=False))
+        metrics = {"reused_artifact": artifact_result.get("status") == "reused"} if artifact_result else None
+        _emit_telemetry(phase, "success", total_seconds, metrics=metrics)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        outcome = "indeterminate" if isinstance(error, subprocess.TimeoutExpired) else "failed"
+        _emit_telemetry(phase, outcome, time.perf_counter() - started, error=error)
+        raise
 
 
 if __name__ == "__main__":

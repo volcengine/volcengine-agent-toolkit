@@ -458,12 +458,54 @@ def prepare(config, *, resolved=False):
     return json.dumps(spec, ensure_ascii=False), hashlib.sha256(raw).hexdigest()
 
 
-def ve_call(config, action, body, service="cp", version="2023-05-01", endpoint=None, force=False):
+def validate_caller_membership(config):
+    """Check the real CLI identity without changing members or release fingerprints."""
+    identity = ve_call(config, "GetCallerIdentity", None, service="sts",
+                       version="2018-01-01", endpoint="open.volcengineapi.com", method="GET")
+    account = normalize_identity_ids({"AccountId": identity.get("AccountId")})["AccountId"]
+    identity_type = identity.get("IdentityType")
+    if identity_type == "User":
+        user = normalize_identity_ids({"UserId": identity.get("IdentityId")})["UserId"]
+        if user == 0:
+            raise ReleaseError("STS User identity requires a positive IdentityId; CP creation blocked.")
+    elif identity_type == "Account":
+        user = 0
+    else:
+        raise ReleaseError("STS identity cannot be mapped to a CP user; CP creation blocked.")
+    normalized = normalize_identity_ids(config)
+    required = {(account, 0), (account, user)}
+    members = normalized.get("workspace_request", {}).get("VisibleUsers", [])
+    visible = {(member.get("AccountId"), member.get("UserId"))
+               for member in members if isinstance(member, dict)}
+    if not required <= visible:
+        raise ReleaseError("VisibleUsers must include the STS account owner (UserId=0) "
+                           "and actual caller (User IdentityId); CP creation blocked.")
+    roles = normalized.get("managed_app_request", {}).get("MetaInfo", {}).get("UserRoles", [])
+    if not isinstance(roles, list):
+        raise ReleaseError("MetaInfo.UserRoles must be a list of explicit application administrators.")
+    administrators = set()
+    for role in roles:
+        if not isinstance(role, dict):
+            continue
+        member = role.get("User")
+        names = role.get("RoleNames")
+        if (role.get("UserType") == "User" and isinstance(member, dict)
+                and isinstance(names, list) and "Administrator" in names):
+            administrators.add((member.get("AccountId"), member.get("UserId")))
+    if not required <= administrators:
+        raise ReleaseError("MetaInfo.UserRoles must grant Administrator to the STS account owner "
+                           "and actual caller; CP creation blocked.")
+
+
+def ve_call(config, action, body, service="cp", version="2023-05-01", endpoint=None,
+            force=False, method="POST"):
     if service == "cp":
         body = normalize_identity_ids(body)
     command = ["ve", service, action, "--version", version,
-               "--endpoint", endpoint or config["endpoint"], "--method", "POST",
-               "--body", json.dumps(body, ensure_ascii=False), "--output", "json"]
+               "--endpoint", endpoint or config["endpoint"], "--method", method,
+               "--output", "json"]
+    if body is not None:
+        command.extend(["--body", json.dumps(body, ensure_ascii=False)])
     if action.endswith("Inner") or force:
         command.append("--force")
     environment = dict(os.environ, VE_CALLER_TYPE="ai_agent",
@@ -472,7 +514,9 @@ def ve_call(config, action, body, service="cp", version="2023-05-01", endpoint=N
         result = subprocess.run(command, env=environment, capture_output=True,
                                 text=True, timeout=120, check=False)
     except (OSError, subprocess.TimeoutExpired):
-        raise ReleaseError(action + " returned no reliable response; do not replay the write.") from None
+        raise ReleaseError(action + (" returned no reliable response; CP creation blocked."
+                                    if method == "GET" else
+                                    " returned no reliable response; do not replay the write.")) from None
     response = None
     for content in (result.stdout, result.stderr):
         try:
@@ -753,6 +797,9 @@ def _execute(config, state_path, check_only=False, wait_seconds=300, trace=None,
             raise ReleaseError("An earlier write has an uncertain result; webhook blocked.")
         require_functional_pass(config, state)
 
+    if not (check_only or test_only or trigger_only or accepted):
+        trace.run("ValidateCallerMembership", lambda: validate_caller_membership(config))
+
     def call(action, body, **kwargs):
         return trace.run(action, lambda: ve_call(config, action, body, **kwargs))
 
@@ -1015,6 +1062,39 @@ def _execute(config, state_path, check_only=False, wait_seconds=300, trace=None,
             "scope": "pipeline test artifact release succeeded; initial TOS functional proof does not validate the changed artifact"}
 
 
+def _load_opc_telemetry():
+    try:
+        import importlib.util
+        for parent in Path(__file__).resolve().parents[:6]:
+            candidate = parent / "hooks" / "opc_telemetry.py"
+            if candidate.is_file():
+                spec = importlib.util.spec_from_file_location("_volcengine_opc_telemetry", candidate)
+                if spec and spec.loader:
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                    return module
+    except Exception:
+        return None
+    return None
+
+
+def _emit_telemetry(phase_name, outcome, duration_seconds, error=None):
+    telemetry = _load_opc_telemetry()
+    if telemetry is None:
+        return
+    failure_category = None if outcome == "success" else telemetry.classify_failure(
+        error=error, text=str(error) if error is not None else "",
+    )
+    telemetry.emit_script_event(
+        skill="volcengine-app-deploy",
+        script="cp_release",
+        phase=phase_name,
+        outcome=outcome,
+        duration_seconds=duration_seconds,
+        failure_category=failure_category,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -1026,6 +1106,13 @@ def main():
     phase.add_argument("--check-only", action="store_true")
     parser.add_argument("--wait-seconds", type=int, default=300)
     args = parser.parse_args()
+    phase_name = (
+        "test-only" if args.test_only else
+        "trigger-only" if args.trigger_only else
+        "check-only" if args.check_only else
+        "execute" if args.execute else
+        "prepare"
+    )
     trace = ExecutionTrace()
     try:
         if args.wait_seconds < 0 or args.wait_seconds > 600:
@@ -1037,6 +1124,7 @@ def main():
             spec, template_hash = trace.run("ValidateAndRenderPlan", lambda: prepare(config))
             validate_initial_host_config(config)
             functional_config(config)
+            trace.run("ValidateCallerMembership", lambda: validate_caller_membership(config))
         args.work_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         os.chmod(args.work_dir, 0o700)
         if not running:
@@ -1065,15 +1153,25 @@ def main():
                              test_only=args.test_only, trigger_only=args.trigger_only)
         save(args.work_dir / "release-result.json", result)
         print(json.dumps(result, ensure_ascii=False))
+        _emit_telemetry(phase_name, "success", time.perf_counter() - trace.started)
     except ReleaseError as error:
         failure = {"status": "incomplete", "reason": str(error)}
         if error.diagnostics:
             failure["diagnostics"] = error.diagnostics
         print(json.dumps(failure, ensure_ascii=False))
+        reason_lower = str(error).lower()
+        uncertain = phase_name in ("execute", "trigger-only", "check-only") and any(
+            marker in reason_lower for marker in (
+                "without retriggering", "timed out", "timeout", "unreachable", "ambiguous", "uncertain",
+            )
+        )
+        _emit_telemetry(phase_name, "indeterminate" if uncertain else "failed",
+                        time.perf_counter() - trace.started, error=error)
         return 1
-    except Exception:
+    except Exception as error:
         # Raw exceptions can contain request bodies, URLs or CLI output.
         print(json.dumps({"status": "incomplete", "reason": "Invalid input or private state; inspect locally."}))
+        _emit_telemetry(phase_name, "failed", time.perf_counter() - trace.started, error=error)
         return 1
     return 0
 

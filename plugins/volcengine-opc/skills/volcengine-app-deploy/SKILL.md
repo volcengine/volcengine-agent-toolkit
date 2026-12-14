@@ -14,7 +14,7 @@ metadata:
 
 ## 步骤 1 · 接收已创建资源和已上传制品
 
-**提前试部署入口**：主 Agent 架构/规格和同方案完整报价齐备同轮询问，明确资源+候选试部署授权后云工人先创建资源。接收步骤 3/4 已实际构建归档的不可变候选、源码/构建引用、版本/sha256、CP 原启停脚本、目标运行时和依赖供应；同候选源码 gate 退出 0/status=pass 且完成既有安全报告展示处理，资源 ready、实际成员角色绑定、必需 collector/运行时 prepared、artifact.status=uploaded/reused 后**立即调用步骤 3**，不等本地文字测试、功能确认或五类最终文档。历史仅资源同意不能扩展 CP，须补明确试部署同意，不重复同范围费用确认。候选/gate 未齐仅等待发布，资源准备继续；不以空包/占位或计划代替真实候选，不称已验收。
+**提前试部署入口**：主 Agent 架构/规格和同方案完整报价齐备同轮询问，明确资源+候选试部署授权后云工人先创建资源。接收步骤 3/4 已实际构建归档的不可变候选、源码/构建引用、版本/sha256、CP 原启停脚本、目标运行时和依赖供应；同候选满足[源码安全检查完成条件](../volcengine-app-prepare/references/sdlc-scan.md#返工后的用户选择与完成条件) 且完成既有安全报告展示处理，资源 ready、实际成员角色绑定、必需 collector/运行时 prepared、artifact.status=uploaded/reused 后**立即调用步骤 3**，不等本地文字测试、功能确认或五类最终文档。历史仅资源同意不能扩展 CP，须补明确试部署同意，不重复同范围费用确认。候选/源码安全检查未齐仅等待发布，资源准备继续；不以空包/占位或计划代替真实候选，不称已验收。
 
 默认 ECS 业务制品是 tar.gz，包含当前源码、必要构建输出、依赖声明及启停配置；CP 按 `DeployType=Binary` 下载并运行，不要求容器镜像、Dockerfile 或 CR 推送。服务直接使用 CP 配置的启动方式，镜像路径仅适用于原项目已采用的容器或用户明确选择的 VKE。
 
@@ -33,6 +33,8 @@ TOS 上传失败时回 volcengine-infra-deploy 修复同一资源与对象，不
 即使输入 prompt 要求“资源重新部署”“重新部署资源”“重建资源”“全部重建”“全部新建”或“不复用资源”，CP 制品实例及仓库仍选择当前账号已有可用对象，保持 `reuse_artifacts=true`；不将泛化重部署或重建要求解释为删除、重建制品库，已有可用实例时不配置 `artifact_instance_create`。工作区、机器组、托管应用和流水线仍按新任务创建，同一任务恢复沿原对象。
 
 按[配置样例](assets/cp-release-config.example.json)填写本任务新派生 ECS、新 TOS 桶中的包和新 CP 对象。Basic 制品基础实例每账号仅一个，优先使用本账号已验证配置中的实例 ID，填 `pipeline.artifact.instance`、保持 `reuse_artifacts=true`，不配置 `artifact_instance_create` 或重复新建。已有仓库 URL 直接填入；需要选择仓库时由脚本查询、优先复用，未找到才创建。实例 ID 缺失或归属有问题时才通过 CLI 排查，不猜测 ID 或接口。后端按[ECS KMS 接入](../volcengine-app-prepare/references/volcengine-kms-ecs/SKILL.md)使用本任务实例角色自动读 Key，CP 只传本任务 KMS 引用。停止脚本兼容首次服务不存在。
+
+工作区 VisibleUsers 与应用 UserRoles 必须同时包含当前 STS 主账号（AccountId、UserId=0）和实际 IAM 执行者（User 身份的 IdentityId），两者均显式授予应用 Administrator。脚本在创建前只读核验实际调用身份，缺失或无法映射即阻塞，不自动补成员；caller_name 与 ECS ExecUser 均不代表 IAM 身份。具体字段及旧失败任务恢复边界见[CP 发布脚本](references/cp-release-script.md#1-填写配置)。
 
 ## 步骤 3 · 部署初始 TOS，暂不触发流水线
 
@@ -82,6 +84,8 @@ python3 "$SKILL_DIR/scripts/cp_release.py" \
 `--trigger-only` 只复用原 CP 对象，检查匹配功能证据和当前健康后 POST/等待本次运行、RecordID、目标版本终态；最终 `succeeded` 只表示流水线测试 Artifact 发布成功。首发 TOS 功能结果单列，不能验证改变后的制品；按原最终版本策略只定向复检受影响项，不强制全量或图片复测。已接受运行可沿 `--check-only` 只查，重复 `--execute` 仅跟踪原运行、不重建或重发；只有 `--trigger-only` 在明确失败时允许重查入口后一次重试，跨重启累计最多两次 Webhook，未知/仅超时不重发。禁止手工 Webhook curl/ve API。
 
 主 Agent 独占 `W/docs/delivery-confirmations.md`、`execution-state.json`、最终 `W/docs/delivery-report.html` 和交付索引；工人只写所属结果，不改这些文件。主 Agent 展示本轮安全 HTML/ZIP 和架构等成品；观测工人结束并交出上下文写入权后，才汇总最终报告及 `W/ops/service-context.json` 的 `delivery` 最终字段。完整交付须本轮实际最终版本入口 PASS、必选观测配置及真实数据到达（含本轮新 Span，配置读回/查询失败不算通过）、授权扫描及复核实际完成并生成 HTML/ZIP，再沿原报告展示规则交付。保留安全发现、执行错误和覆盖缺口，不把扫描完成写成无风险；必选证据不足不记完成，后台核心核验仍非阻塞。
+
+**最终报告必须使用固定模板**：主 Agent 生成首份草稿前，亲自读取[交付报告规范](../volcengine-app-verify/references/delivery-report.md#输出与模板)与[原始模板](../volcengine-app-verify/assets/delivery-report.html)，以原模板为输入，仅替换 `{{FIELD}}` 占位符；不能从空文件手写 HTML、另设计 CSS 或删改模板模块，也不能用工人已读规范代替主 Agent 读取。每次更新仍从原模板和当前字段映射生成。按规范完成模板一致性、资源/费用/用时行及相对链接核对后才展示和记录完整交付；正文可见不等于模板符合要求。模板缺失、无法读取或核对未通过时保留准确待办，不另写页面兜底，不标记完整交付。
 
 报告草稿随已返回的资源、费用、架构和报告引用增量更新，不等全部工人结束才整理，未齐项保持待验证。最后一次实际 CP 流水线/业务重启或基线变更后，由原工人仅做一次受影响最终复检：唯一观测工人复用 resolved context 执行 `onboard.py verify --context <resolved> --require-data`，不重新配置或重启应用；轻量 GET 必须经过真实应用 HTTP 埋点，读回当前 ECS、时间不早于本次最终 verify 开始的新请求 Span，不用 Collector `fakeSpan`、首发/历史 Span 代替，不追加付费文字生成、全量 core 或源码审计。制品变化仍须重查受影响安全/核心项，旧业务 proof 不验证新 Artifact；无可归属新 Span 或查询失败不通过，全部必选证据与联合接受齐备后主 Agent 一次最终汇总。
 

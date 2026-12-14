@@ -16,8 +16,8 @@
     "Description": "CP scripted release",
     "Visibility": "Specified",
     "VisibleUsers": [
-      {"AccountId": 0, "UserId": 0},
-      {"AccountId": 0, "UserId": 0}
+      {"AccountId": "<STS Result.AccountId，替换为JSON整数>", "UserId": 0},
+      {"AccountId": "<同一STS Result.AccountId，替换为JSON整数>", "UserId": "<STS User的Result.IdentityId，替换为JSON整数>"}
     ]
   },
   "host_group_request": {
@@ -39,7 +39,12 @@
       "UserRoles": [
         {
           "UserType": "User",
-          "User": {"AccountId": 0, "UserId": 0},
+          "User": {"AccountId": "<STS Result.AccountId，替换为JSON整数>", "UserId": 0},
+          "RoleNames": ["Administrator"]
+        },
+        {
+          "UserType": "User",
+          "User": {"AccountId": "<同一STS Result.AccountId，替换为JSON整数>", "UserId": "<STS User的Result.IdentityId，替换为JSON整数>"},
           "RoleNames": ["Administrator"]
         }
       ]
@@ -68,7 +73,7 @@
     },
     "AdvancedConfig": {
       "EnvVariables": [],
-      "ExecUser": "<实际执行用户>",
+      "ExecUser": "<ECS上实际Linux执行用户，与IAM调用身份不同>",
       "BinaryDownloadPath": "/<实际独立下载目录>",
       "StartConfig": {"Type": "CustomScript", "CustomScript": {"Content": "<已验证实际启动脚本：已有独立观测EnvironmentFile在业务环境文件之后、首次业务启动之前加载>"}},
       "StopConfig": {"CustomScript": {"Content": "<已验证实际停止脚本>"}}
