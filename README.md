@@ -26,7 +26,7 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | `volcengine-core` | 核心 | `volcengine-billing-and-cost-management`、`volcengine-cli`、`volcengine-troubleshooting`、`volcengine-knowledge-search`、`volcengine-find-skills`、`volcengine-feedback` | 是 |
 | `volcengine-ark` | 人工智能 | `volcengine-ark`、`volcengine-ark-cua-harness` | 否 |
 | `volcengine-storage` | 存储 | `volcengine-tosutil`、`volcengine-tls`、`volcengine-tls-logcollector` | 否 |
-| `volcengine-database` | 数据库 | `volcengine-bytehouse-answer`、`volcengine-db-supabase`、`volcengine-rds-mysql`、`volcengine-redis`、`volcengine-context-search`、`volcengine-mem0-memory-management` | 否 |
+| `volcengine-database` | 数据库 | `volcengine-bytehouse-answer`、`volcengine-bytehouse-diagnose`、`volcengine-db-supabase`、`volcengine-rds-mysql`、`volcengine-redis`、`volcengine-context-search`、`volcengine-mem0-memory-management` | 否 |
 | `volcengine-containers-middleware` | 容器与中间件 | `volcengine-vefaas` | 否 |
 | `volcengine-security` | 安全 | `volcengine-compliance`、`volcengine-cloud-trail` | 否 |
 | `volcengine-identity-access-control` | 身份与访问控制 | `volcengine-landing-zone` | 否 |
@@ -57,6 +57,7 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | [`volcengine-tls`](./plugins/volcengine-storage/skills/volcengine-tls/SKILL.md) | `volcengine-storage` | 使用 volclog 操作火山引擎日志服务 TLS：按契约发现/描述/执行，覆盖日志检索、分析、导入、导出与错误恢复。 |
 | [`volcengine-tls-logcollector`](./plugins/volcengine-storage/skills/volcengine-tls-logcollector/SKILL.md) | `volcengine-storage` | 通过 volclog 设计、校验、部署并排查 Linux 主机或 Kubernetes 上的 TLS LogCollector 日志采集。 |
 | [`volcengine-bytehouse-answer`](./plugins/volcengine-database/skills/volcengine-bytehouse-answer/SKILL.md) | `volcengine-database` | 解答 ByteHouse CDW 和 CE 产品使用问题，并检索用户有权访问的知识库。 |
+| [`volcengine-bytehouse-diagnose`](./plugins/volcengine-database/skills/volcengine-bytehouse-diagnose/SKILL.md) | `volcengine-database` | 排查 ByteHouse CDW 查询失败、慢查询、数据导入异常和集群健康问题。 |
 | [`volcengine-db-supabase`](./plugins/volcengine-database/skills/volcengine-db-supabase/SKILL.md) | `volcengine-database` | 管理火山引擎 AI 原生 BaaS Supabase 工作区、SQL、Auth、Realtime 与 Edge Functions。 |
 | [`volcengine-rds-mysql`](./plugins/volcengine-database/skills/volcengine-rds-mysql/SKILL.md) | `volcengine-database` | 使用 ve 管理火山引擎 RDS MySQL：实例、节点、终端、白名单与账号盘点，备份与 binlog、PITR、SSL/TDE、参数预检、选型变配、计费核查及 DBW 慢日志、审计与工单。 |
 | [`volcengine-redis`](./plugins/volcengine-database/skills/volcengine-redis/SKILL.md) | `volcengine-database` | 查询与巡检托管 Redis，结合云监控、慢日志、大热 Key 和操作审计诊断，核验漂移并执行已授权变更。 |

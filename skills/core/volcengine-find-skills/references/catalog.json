@@ -227,6 +227,21 @@
           ]
         },
         {
+          "name": "volcengine-bytehouse-diagnose",
+          "path": "plugins/volcengine-database/skills/volcengine-bytehouse-diagnose",
+          "summary": "Investigate ByteHouse CDW query failures, slow workloads, ingestion problems, and cluster health.",
+          "summary_zh": "排查 ByteHouse CDW 查询失败、慢查询、数据导入异常和集群健康问题。",
+          "keywords": [
+            "bytehouse",
+            "cdw",
+            "diagnostics",
+            "slow query",
+            "ingestion",
+            "排障",
+            "慢查询"
+          ]
+        },
+        {
           "name": "volcengine-db-supabase",
           "path": "plugins/volcengine-database/skills/volcengine-db-supabase",
           "summary": "Manage Volcengine AI-native BaaS Supabase workspaces, SQL, Auth, Realtime, and Edge Functions.",

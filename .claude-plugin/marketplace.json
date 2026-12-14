@@ -137,6 +137,7 @@
         "redis",
         "缓存",
         "volcengine-bytehouse-answer",
+        "volcengine-bytehouse-diagnose",
         "volcengine-db-supabase",
         "volcengine-rds-mysql",
         "volcengine-redis",
