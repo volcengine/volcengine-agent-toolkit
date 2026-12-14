@@ -24,11 +24,11 @@ AS/配置/启动模板/密钥对及启用继续沿统一 Terraform；只有实�
 - 正常后置部署可同脚本 apply/上传。提前授权先 --directory 省略 --artifact；资源 ready、角色/必需采集/运行时 prepared、真实候选及同版源码 gate/报告处理齐备后，同目录/state --upload-only --artifact，不再 apply/重建；uploaded/reused 且明确试部署同意后 CP 发布，不等本地测试/功能确认/五类最终文档。历史资源-only 授权不含 CP。模板输出 tos_bucket/tos_endpoint/region，原 SDK 上传私有 Binary，不以 content/base64 伪装 tar.gz 或引入 provisioner。
 - 资源已就绪后仅更新包或重试上传，调用同一 terraform_apply.py --upload-only --artifact，读取同目录已有输出并上传，不再 init/apply 或刷新云端 state。基础设施有实际变化时才重新 apply；新包引用与 CP 版本同步。
 
-完整上云由 volcengine-app-prepare 的独立 Terraform 子 Agent 仅从插件内 `volcengine-infra-prepare/assets/ecs-mysql-eip-as` 首次复制到 `P` 中本任务目录并适配；不要只按文字重新生成。volcengine-infra-prepare 接收同一目录，只补缺失或变化项，volcengine-infra-deploy 直接传 `--directory` 执行，不传 `--template` 再复制。直接进入资源规划且没有任务模板时才从同源复制；已有目录续跑不覆盖，插件模板缺失时直接报错。
+完整上云由 volcengine-app-prepare 的独立 Terraform 子 Agent 仅从插件内 `volcengine-infra-prepare/assets/ecs-mysql-eip-as` 首次复制到 `.runtime/infra/<任务目录>` 并适配；不要只按文字重新生成。volcengine-infra-prepare 接收同一目录，只补缺失或变化项，volcengine-infra-deploy 直接传 `--directory` 执行，不传 `--template` 再复制。直接进入资源规划且没有任务模板时才从同源复制；已有目录续跑不覆盖，插件模板缺失时直接报错。
 
 模板可以在确认前生成，但文件完成不是提前提问前置。架构/规格和完整报价就绪即按[提前规则](../../volcengine-infra-validate/references/execution-contract.md#可选提前资源初始化默认-off)询问，授权即派发工人；模板交接后才调用 [terraform_apply.py](../../volcengine-infra-deploy/scripts/terraform_apply.py) 显式传 --profile、省略 --artifact，沿身份刷新 → init → 安全组时序 → 完整 apply；候选/gate/资源准备齐备后 upload-only 与 CP 试部署并行本地测试。未获提前授权则沿正常后置确认。安全组等待仍为必要时序，不追加独立预检，失败保留同 state。
 
-使用项目外持久插件缓存目录，通过 --plugin-cache-dir 复用 provider 下载；保留锁文件和已有 provider 版本，同一缓存不要并发执行多个 init。并发默认 10，仅有实际证据时调整 --parallelism，不同时运行多个 apply 操作同一 state。脚本返回身份刷新、init、apply、TOS 上传和总耗时，云端资源创建仍需等待真实就绪。
+使用 `.runtime/cache/providers` 插件缓存目录，通过 --plugin-cache-dir 复用 provider 下载；保留锁文件和已有 provider 版本，同一缓存不要并发执行多个 init。并发默认 10，仅有实际证据时调整 --parallelism，不同时运行多个 apply 操作同一 state。脚本返回身份刷新、init、apply、TOS 上传和总耗时，云端资源创建仍需等待真实就绪。
 
 按本任务 tfvars 的 region/profile 显式查询实际 AS 成员、ECS/EIP 和 MySQL，避免默认地域导致空结果。原生 ecs/vpc/autoscaling/sts 命令按 `--help` 使用 PascalCase 参数；RDS/CP 等支持 JSON body 的接口沿各自契约，不把 `--body` 通用于所有服务。
 

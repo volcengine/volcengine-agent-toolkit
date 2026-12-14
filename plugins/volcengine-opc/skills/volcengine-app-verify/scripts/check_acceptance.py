@@ -114,8 +114,14 @@ def validate_checklist(checklist):
 def evaluate(checklist_path, results_path, project_dir, work_dir):
     """校验当前版本、实际验收结果与证据文件。"""
     project, work = Path(project_dir).resolve(), Path(work_dir).resolve()
-    if work == project or project in work.parents:
-        raise ValueError("Work directory must be outside the project")
+    runtime = project / ".runtime"
+    requested = Path(work_dir).absolute()
+    requested_runtime = Path(project_dir).absolute() / ".runtime"
+    in_runtime = work == runtime or runtime in work.parents
+    if any(requested == root or root in requested.parents for root in (runtime, requested_runtime)) and not in_runtime:
+        raise ValueError("Work directory must remain under .runtime after resolving symlinks")
+    if (work == project or project in work.parents) and not in_runtime:
+        raise ValueError("Project work directory must be under .runtime")
     checklist_path = within(checklist_path, project)
     results_path = within(results_path, work)
     checklist_bytes = checklist_path.read_bytes()
@@ -159,8 +165,6 @@ def evaluate(checklist_path, results_path, project_dir, work_dir):
             raise ValueError("Passed item lacks evidence")
         for receipt in evidence:
             path = within(receipt["path"], work)
-            if path == project or project in path.parents:
-                raise ValueError("Raw evidence must be outside the project")
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != receipt["sha256"]:
                 raise ValueError("Evidence file or digest differs")
     return {"status": "FAIL" if failed else "PASS", "failed_items": failed, "required_items": sum(item["required"] for item in items), "checklist_sha256": digest}

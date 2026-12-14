@@ -4,12 +4,12 @@
 
 凭据创建与运行身份接入是两个阶段。ECS 和 VKE 使用相同的方舟 Key → KMS 创建、托管和脚本内部比较流程，区别在于后续分别使用实例角色与 IRSA 读取。共用脚本保存在并列的 `volcengine-kms-irsa/scripts/`；从 ECS 入口仅执行凭据准备部分。回读响应仅在受控脚本内捕获和比较，Agent 只接收校验状态与非秘密引用，不能调用直接返回凭据明文的工具完成比较。
 
-`SKILL_DIR` 为 ECS 子技能的绝对路径，`W` 为项目外受限工作目录。按目标选择命令，默认只查看计划，已授权执行时追加 `--execute`：
+`SKILL_DIR` 为 ECS 子技能的绝对路径，凭据工作目录为项目外受限工作目录。按目标选择命令，默认只查看计划，已授权执行时追加 `--execute`：
 
 ```bash
 # Store the Key and compare the captured readback internally; emit status only.
 python3 "$SKILL_DIR/../volcengine-kms-irsa/scripts/sync_apikey_to_kms.py" \
-  --work-dir "$W" --region "$REGION" --secret-name "$SECRET_NAME"
+  --work-dir "<凭据工作目录>" --region "$REGION" --secret-name "$SECRET_NAME"
 ```
 
 已有方舟 API Key、尚未托管到 KMS 时，指定准确的数字 ID：
@@ -18,7 +18,7 @@ python3 "$SKILL_DIR/../volcengine-kms-irsa/scripts/sync_apikey_to_kms.py" \
 # Retrieve the value by numeric ID inside the script; never pass a raw API Key.
 python3 "$SKILL_DIR/../volcengine-kms-irsa/scripts/upload_kms.py" \
   --api-key-id "$ARK_KEY_ID" \
-  --work-dir "$W" --region "$REGION" --secret-name "$SECRET_NAME"
+  --work-dir "<凭据工作目录>" --region "$REGION" --secret-name "$SECRET_NAME"
 ```
 
 已有 KMS 凭据时跳过上述命令，核对来源与归属后使用其引用。共用流程创建 `Generic` 凭据，内容为含 `api_key`、`api_key_id`、`base_url` 的 JSON；后端按该格式读取。执行身份和实例运行角色分开，实例角色只需要读权限。

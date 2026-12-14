@@ -2,14 +2,14 @@
 
 - 全部 ready/completed/failed/unknown 先处理再等确认；工人短报后继续原任务，pending 不取消授权工作，明确停止优先。扫描范围/主机版本及授权已知即启动，有界期限独立于人工等待，部分完成保留并只续未完成项。宿主不能跨轮恢复时明确限制，不承诺自动调度或新增无限轮询。
 
-这是 Skill 调度与确认规则，不是既有 `terraform_apply.py` 的宿主硬阻断，也不新增可执行审批门禁或审批框架。 volcengine-app-prepare 步骤 5 等待功能确认、结束或暂停主轮次不取消已授权且运行中的资源工人，也不放弃其跟踪；独立开发/测试继续推进。主 Agent 在结束或暂停前，沿既有 `W/docs/delivery-confirmations.md` 与 `execution-state.json` 的现有结构保存可恢复的工人/任务标识及原 Terraform 目录、state、状态/结果与证据位置引用，后续先恢复跟踪原工人/任务，不因主轮次结束重复派发；不新增字段/schema。
+这是 Skill 调度与确认规则，不是既有 `terraform_apply.py` 的宿主硬阻断，也不新增可执行审批门禁或审批框架。 volcengine-app-prepare 步骤 5 等待功能确认、结束或暂停主轮次不取消已授权且运行中的资源工人，也不放弃其跟踪；独立开发/测试继续推进。主 Agent 在结束或暂停前，沿既有 `delivery-confirmations.md` 与 `execution-state.json` 的现有结构保存可恢复的工人/任务标识及原 Terraform 目录、state、状态/结果与证据位置引用，后续先恢复跟踪原工人/任务，不因主轮次结束重复派发；不新增字段/schema。
 
 - 默认自动提前询问、执行未同意 OFF。架构/规格确定与对应完整报价齐备同轮主 Agent 必须展示并询问资源创建及候选试部署，披露开发期计费/所示范围费用/公网暴露；不等模板文件写完、构建、本地测试、功能确认、最终文档或步骤 4/6。缺一路只等该输入，异步问题只发一次。授权即 fresh context 平级派发唯一云工人，模板仍补齐时仅工人等交接，交接后同目录/state --directory 省略 --artifact 执行。历史仅资源同意不扩展 CP，补试部署授权不重复同范围费用确认。开发/构建/测试/gate/归档归独立工人，主 Agent 不接管。
 - 步骤 3/4 实际构建归档不可变候选；同候选满足[源码安全检查完成条件](../../volcengine-app-prepare/references/sdlc-scan.md#返工后的用户选择与完成条件) 与既有报告展示处理、资源 ready/角色绑定/必需 collector 与运行时 prepared 后 upload-only，uploaded/reused 即获授权 CP 试部署，不等本地验证/功能接受/五类文档。候选先到而源码安全检查未完成仅挂起上传/发布，资源继续；不得空包/占位包或称候选已验收。最终交付仍须一次本地文字验证、功能接受、五类产物及同候选最终入口/观测数据和新 Span/授权安全证据。实际阶段/任务/候选/状态沿既有确认和 execution-state 结构；失败/未知保留 state，先查原任务，不重复工人/apply、不盲重试/删除。主轮次暂停不取消授权云工人。
 
 - 完整上云默认采用 ECS + AS + EIP + TOS + MySQL + CP，沿插件内 volcengine-infra-prepare/assets/ecs-mysql-eip-as 模板和既有脚本：Terraform 创建网络、AS、MySQL 与 TOS 桶，AS 派生 ECS/EIP，terraform_apply.py 在 apply 后上传业务包，cp_release.py 消费已上传对象完成 CP 托管应用及流水线发布。各子 Agent 与后续阶段沿此默认方案；用户明确选择或已有运行目标的其他发布路径按实际范围处理。
 
-- 默认 ECS 的开发、测试、打包和部署不依赖容器镜像：在项目外直接运行源码完成本地核心验证，归档同一版本源码、必要构建输出、依赖声明和启停配置为 tar.gz，由 terraform_apply.py 上传 TOS，再由 cp_release.py 按 Binary 发布。主 Agent 和子 Agent 不自动新增 Dockerfile、构建 x86/ARM 业务镜像或为归档重复验收；仅原项目明确采用容器或用户选用 VKE 时沿已有容器路径。ECS 操作系统镜像选择仍由基础设施模板管理。
+- 默认 ECS 的开发、测试、打包和部署不依赖容器镜像：在 `.runtime/staging` 直接运行源码完成本地核心验证，归档同一版本源码、必要构建输出、依赖声明和启停配置为 tar.gz，由 terraform_apply.py 上传 TOS，再由 cp_release.py 按 Binary 发布。主 Agent 和子 Agent 不自动新增 Dockerfile、构建 x86/ARM 业务镜像或为归档重复验收；仅原项目明确采用容器或用户选用 VKE 时沿已有容器路径。ECS 操作系统镜像选择仍由基础设施模板管理。
 
 - volcengine-app-prepare 四路 fresh context 平级并行，费用从任务开始、Terraform 从初始候选适配；架构/规格确定先返回，不等文件齐备。开发集成/构建/候选归档，测试独立 scan/gate/验证，主 Agent 仅路由、调度、摘要、展示、确认、交接及原凭据脚本。volcengine-infra-prepare 只补差，同方案完整报价和架构就绪触发[提前询问](execution-contract.md#可选提前资源初始化默认-off)；授权即派发工人，规划交接后同目录/state 执行，不重复制模板、重算未变费用。
 

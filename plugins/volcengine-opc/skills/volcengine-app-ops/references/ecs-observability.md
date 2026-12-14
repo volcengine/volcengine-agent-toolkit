@@ -4,7 +4,7 @@
 
 ## 交接契约
 
-沿用同一个项目外工作目录 `W`。正式配置保存在应用项目的 `docs/` 和部署文件，实际资源绑定、执行记录、原始查询和脱敏证据保存在 `W`。默认可使用 `W/docs/observability-preparation.md` 和 `W/docs/observability-report.md`，交接始终传实际路径及版本。
+各阶段沿用同一个项目根目录下的 `.runtime`，以下 `.runtime/` 路径均相对于已确定的应用源码根目录。运行必需配置保存在应用的配置/部署目录，生成说明保存在 `.runtime/records`，实际资源绑定、执行记录、原始查询和脱敏证据保存在 `.runtime` 中。默认可使用 `.runtime/records/observability-preparation.md` 和 `.runtime/records/observability-report.md`，交接始终传实际路径及版本。
 
 | 字段组 | 读取与交付内容 |
 |---|---|
@@ -57,7 +57,7 @@ VMP 的 `metrics_collector.py` 已有 Prometheus 时保留二进制；缺失时�
 
 ### 核对发布与运行方式
 
-先读取 volcengine-app-deploy 的实际版本、启动/请求时间窗、配置及实例映射。cp_release.py `status=application_ready` 且实际首发版本已知、Webhook 未触发时，主 Agent 默认直接 fresh context 派发服务验证、安全、唯一 configure-app 三路，不等流水线终态；服务工人兼入口与锁内 --test-only，观测工人不是第二个业务测试者。观测工人独占 `W/ops/`、`W/observability/` 及观测上下文/报告，沿既有 onboard.py 和 resolved context 统一处理日志/指标/新 Span/告警/联系人/看板，不重复写入或嵌套 spawn。CP 首发前正式端点、实际角色及必需 collector/运行时须已就绪，SDK/探针与启动参数沿 volcengine-app-prepare；只补缺项，不重复注入或重启。运行时/参数/环境/启动变更先报主 Agent，暂停受影响测试/扫描，由 CP owner 更新并冻结基线后定向复检；云助手不直接注入或重启业务，固定基线扫描中不并行重启。公网文字及原必选触发前检查通过后主 Agent 最后路由 trigger-only，首发证据不验证改变后的流水线 Artifact。
+先读取 volcengine-app-deploy 的实际版本、启动/请求时间窗、配置及实例映射。cp_release.py `status=application_ready` 且实际首发版本已知、Webhook 未触发时，主 Agent 默认直接 fresh context 派发服务验证、安全、唯一 configure-app 三路，不等流水线终态；服务工人兼入口与锁内 --test-only，观测工人不是第二个业务测试者。观测工人独占 `.runtime/ops/`、`.runtime/observability/` 及观测上下文/报告，沿既有 onboard.py 和 resolved context 统一处理日志/指标/新 Span/告警/联系人/看板，不重复写入或嵌套 spawn。CP 首发前正式端点、实际角色及必需 collector/运行时须已就绪，SDK/探针与启动参数沿 volcengine-app-prepare；只补缺项，不重复注入或重启。运行时/参数/环境/启动变更先报主 Agent，暂停受影响测试/扫描，由 CP owner 更新并冻结基线后定向复检；云助手不直接注入或重启业务，固定基线扫描中不并行重启。公网文字及原必选触发前检查通过后主 Agent 最后路由 trigger-only，首发证据不验证改变后的流水线 Artifact。
 
 | 运行方式 | 执行路径及边界 |
 |---|---|
@@ -129,7 +129,7 @@ but never count initial Spans as post-restart receipt. Configuration-only
 success is not data receipt.
 
 ```bash
-python3 onboard.py verify --context /path/to/W/observability/context.resolved.json --require-data
+python3 onboard.py verify --context /path/to/project/.runtime/observability/context.resolved.json --require-data
 ```
 
 No ephemeral-role flag is enabled by default. This final step is

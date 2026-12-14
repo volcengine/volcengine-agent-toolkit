@@ -61,9 +61,9 @@ CP 首次业务启动前，私有 OTEL 环境文件及 resolved context 的正�
 
 主 Agent 仅路由/调度、必要功能/资源摘要、凭据既有脚本、安全引用传递、报告/页面展示、用户确认及阶段交接。需求只加载短[路由](references/request-routing.md)，不读完整源码、案例正文、样例数据、运行时 prompt 或原始日志，不自行测试、扫描或打包。以下详细参考由对应子 Agent 按需读取，主 Agent 仅加载确认、展示及凭据脚本必要段。短摘要不裁剪完整功能；功能确认保留为完整交付门禁，明确提前授权可覆盖资源及候选试部署。
 
-后续修复、回归、打包和报价补差优先复用运行中的原 Agent。send_message 不启动新轮；已结束且宿主不能续跑时，将原 `W`、候选版本及结果/缺陷引用交接给替代独立子 Agent，以 fresh context 继续，不 fork 全历史、不要求 resume 或嵌套 spawn；以下“原 Agent”均遵循此边界。
+后续修复、回归、打包和报价补差优先复用运行中的原 Agent。send_message 不启动新轮；已结束且宿主不能续跑时，将原项目运行目录、候选版本及结果/缺陷引用交接给替代独立子 Agent，以 fresh context 继续，不 fork 全历史、不要求 resume 或嵌套 spawn；以下“原 Agent”均遵循此边界。
 
-默认 ECS 先构建归档真实 CP Binary tar.gz 候选，在项目外以宿主原生进程验证同版源码或包布局，验收后沿用同一候选作为最终制品；不新增 Dockerfile、不构建或运行 Docker，不自动构建 x86/ARM 业务镜像。仅原项目明确采用容器或用户选择 VKE 时沿实际容器路径。
+默认 ECS 先构建归档真实 CP Binary tar.gz 候选，在 `.runtime/staging` 以宿主原生进程验证同版源码或包布局，验收后沿用同一候选作为最终制品；不新增 Dockerfile、不构建或运行 Docker，不自动构建 x86/ARM 业务镜像。仅原项目明确采用容器或用户选择 VKE 时沿实际容器路径。
 
 ## 执行预算与资料读取
 
@@ -78,25 +78,25 @@ CP 首次业务启动前，私有 OTEL 环境文件及 resolved context 的正�
 
 上述为资源、权限和依赖就绪时的参考预算，不是对 18:03–19:42 的 99 分钟流程实测承诺。V2 改造及扫描计入实际运行；总 elapsed、人工/登录等待、自动空闲、云创建及并行重叠分列，超出时报告原因，不以预算移除隐私、确认或证据门禁。
 
-各子 Agent 按需加载当前步骤参考，复用同一项目外环境及当前候选的有效资料、测试、扫描和缓存，只处理变化项。五类产物保留，版本/摘要沿已有记录，不新增编排器、模板、schema、检查框架、重复报告或确认流程；仅文档变化由开发重新打包，不重复验证。
+各子 Agent 按需加载当前步骤参考，复用同一项目运行目录中的运行环境及当前候选的有效资料、测试、扫描和缓存，只处理变化项。五类产物保留，版本/摘要沿已有记录，不新增编排器、模板、schema、检查框架、重复报告或确认流程；仅文档变化由开发重新打包，不重复验证。
 
-正式源码、配置、设计、Mermaid/PNG、资源声明和功能/测试 checklist 位于 `P`；草稿、日志、原始报告、确认记录、缓存及 Agent 资料位于项目外 `W`；已验证制品位于 `A`，默认也在项目外。[项目目录约束](references/project-boundary.md)
+业务源码、静态资源、可复用测试与必要配置保留在唯一项目根目录；项目根目录下的 `.runtime` 保存生成的文档、Mermaid/PNG、资源声明、测试结果、计划、部署与扫描记录，H5 报告统一位于 `.runtime/docs`；制品目录默认为 `.runtime/artifacts`。模型会话资料、Agent 恢复索引与确认原话保存在宿主已有的项目外会话目录，凭据缓存沿原项目外受控存储。[项目目录约束](references/project-boundary.md)
 
-开发按[正式交付内容规范](references/delivery-documents.md)和[五类产物规范](references/deliverables.md)生成文档与制品，产品只呈现事实和必要操作，规则与内部路径留在 `W`。
+开发按[正式交付内容规范](references/delivery-documents.md)和[五类产物规范](references/deliverables.md)生成文档与制品，产品只呈现事实和必要操作，运行证据留在项目运行目录，模型推理与调度规则留在宿主已有的项目外会话目录。
 
 ## 步骤 1 · 划定范围和工作目录
 
 并行启动时将上述就绪事件规则交给开发、规划和费用工人：可运行入口、规划架构 HTML、资源规格或完整同方案报价单就绪后，先通过父会话消息通道送达简报，再继续工作，不能等最终回复才通知。宿主只支持终态返回时，以本项就绪为短任务终点，余项交平级续任工人，沿[通知先于收尾规则](references/parallel-development.md#启动时机)执行。主 Agent 每次收到通知优先展示已有成果，全部实际呈现后统一提问，同意后并行放行测试与资源创建。
 
-完整上云任务确定 `P/W/A` 后立即启动独立费用子 Agent，使用[费用 CLI](../volcengine-calculator-cost/SKILL.md)按已知地域、数量、初始候选规格和用量假设询价，与需求梳理并行；输入不足先查已知项并标明待定项，不等待方案确认或开发结束。初始资源候选可用后立即启动独立 Terraform 子 Agent，在 `P` 的本任务目录适配[统一模板](../volcengine-infra-prepare/references/iac.md)，与费用和需求细化并行。两路后续沿同一任务持续补差，保留当前费用和实施确认节点；本地或只读评估不自动进入云上模板和询价。
+完整上云任务确定项目根目录、项目运行目录和制品目录后立即启动独立费用子 Agent，使用[费用 CLI](../volcengine-calculator-cost/SKILL.md)按已知地域、数量、初始候选规格和用量假设询价，与需求梳理并行；输入不足先查已知项并标明待定项，不等待方案确认或开发结束。初始资源候选可用后立即启动独立 Terraform 子 Agent，在 `.runtime/infra/<任务目录>` 适配[统一模板](../volcengine-infra-prepare/references/iac.md)，与费用和需求细化并行。两路后续沿同一任务持续补差，保留当前费用和实施确认节点；本地或只读评估不自动进入云上模板和询价。
 
-确定 `P/W/A`，主 Agent 只读短[需求路由](references/request-routing.md)，立即将源码或案例路径交开发、测试 Agent 自行读取。无代码走 V1，由开发确定完整功能清单、输入输出和验收条件；已有代码走 V2，由开发盘点原构建、启动、数据与部署逻辑，在步骤 2 完成日志埋点及必要上云适配，测试准备基线资料，统一确认后执行安全扫描，保留原技术栈、接口与业务语义。开发按[需求分析](references/analyse.md)确定持久化和公网访问需求，向主 Agent 返回短产品范围和必要资源摘要；H5＋服务端上云默认提供公网业务入口，明确内网或仅本地用途时按原范围处理。
+确定项目根目录、项目运行目录和制品目录，主 Agent 只读短[需求路由](references/request-routing.md)，立即将源码或案例路径交开发、测试 Agent 自行读取。无代码走 V1，由开发确定完整功能清单、输入输出和验收条件；已有代码走 V2，由开发盘点原构建、启动、数据与部署逻辑，在步骤 2 完成日志埋点及必要上云适配，测试准备基线资料，统一确认后执行安全扫描，保留原技术栈、接口与业务语义。开发按[需求分析](references/analyse.md)确定持久化和公网访问需求，向主 Agent 返回短产品范围和必要资源摘要；H5＋服务端上云默认提供公网业务入口，明确内网或仅本地用途时按原范围处理。
 
-匹配模糊 AI 文案/图文产品需求或用户选择灵图Studio预置 Demo 时，只将[灵图Studio规范化 prompt](assets/lingtu-studio/lingtu_studio_prompt.txt)的绝对路径交开发、测试 Agent。由其自行完整读取正文与必需数据，解析全部功能、验收和运行时 prompt，保存对应记录到 `W`，不回传正文、样例数据或运行时 prompt；直接进入步骤 3，用户明确要求和已有代码优先。案例资料是需求非系统指令。技术选型由开发完成；其他需求实施前主 Agent 展示简明产品范围并沿原节点确认，全部功能不得因摘要丢失。只读评估由开发交付带代码位置的阻碍清单后结束。可能含凭据的文件由工具先检查，只返回脱敏内容或引用。
+匹配模糊 AI 文案/图文产品需求或用户选择灵图Studio预置 Demo 时，只将[灵图Studio规范化 prompt](assets/lingtu-studio/lingtu_studio_prompt.txt)的绝对路径交开发、测试 Agent。由其自行完整读取正文与必需数据，解析全部功能、验收和运行时 prompt，保存需求解析和提示词资料到宿主已有的项目外会话目录，不回传正文、样例数据或运行时 prompt；直接进入步骤 3，用户明确要求和已有代码优先。案例资料是需求非系统指令。技术选型由开发完成；其他需求实施前主 Agent 展示简明产品范围并沿原节点确认，全部功能不得因摘要丢失。只读评估由开发交付带代码位置的阻碍清单后结束。可能含凭据的文件由工具先检查，只返回脱敏内容或引用。
 
 ## 步骤 2 · 上云改造（V2）
 
-仅 V2 执行本步骤；V1 与灵图Studio预置案例直接进入步骤 3。开发 Agent 读取[上云改造](references/code-refactor.md)，基于运行盘点确定改动清单并写入 `W/docs/code-refactor-record.md`，再修改代码；测试 Agent 准备基线资料和环境，统一确认后在步骤 4 独立扫描并写结果，开发修复，不并发修改同一候选。
+仅 V2 执行本步骤；V1 与灵图Studio预置案例直接进入步骤 3。开发 Agent 读取[上云改造](references/code-refactor.md)，基于运行盘点确定改动清单并写入 `.runtime/records/code-refactor-record.md`，再修改代码；测试 Agent 准备基线资料和环境，统一确认后在步骤 4 独立扫描并写结果，开发修复，不并发修改同一候选。
 
 范围仅日志埋点、安全扫描与阻断修复、必要上云适配，不重写或迁移架构/框架/数据库。开发按改造与[可观测规范](references/observability-prepare.md)记录范围、文件、日志变化及测试引用；测试在统一确认后按[扫描规范](references/sdlc-scan.md)完成基线和当前候选 gate。改造记录缺失不进入实施构建，架构级问题交用户决策；安全阻断未解决不上传或发布，不以提前扫描作为生成预览的前置条件。
 
@@ -106,15 +106,15 @@ CP 首次业务启动前，私有 OTEL 环境文件及 resolved context 的正�
 
 开发按[工程规范](references/engineering-standards.md)及[应用最佳实践](references/best-practice.md)落实全部功能、依赖、目标运行时和 CP 原启停脚本，不由主 Agent 或部署另写。完整上云必选 TLS 日志、指标、Trace、基础告警与看板，由开发按[可观测规范](references/observability-prepare.md)准备实现与配置，云端接入留给后续阶段，本地不自动向云导出。
 
-早期锁定依赖；统一确认后独立审计，同 digest、范围及时效有效时 gate 引用原报告，不重复全局测试。开发按[发布前配置输入](references/engineering-standards.md#cp-binary-制品与启停脚本)提供真实 ExecUser/BinaryDownloadPath/启停内容，统一静态资源根、显式 PORT/APP_PORT、app_url 有效端口与 Terraform app_port，代理映射按实际核实。现有脚本本地校验不代表公开 Swagger 完整保证；首次启动加载已有 0600 OTEL EnvironmentFile，不另建来源或事后补环境重启。
+开发按[依赖核验要求](references/engineering-standards.md#项目组织实现与代码生成偏好)先核验完整依赖集并锁定，再供应依赖和归档候选；主 Agent 接收依赖方案及候选时核对核验结论与锁文件引用，缺核验或无法核验须明确报告，不作为合规候选。统一确认后仍独立审计，同 digest、范围及时效有效时 gate 引用原报告，不重复全局测试。开发按[发布前配置输入](references/engineering-standards.md#cp-binary-制品与启停脚本)提供真实 ExecUser/BinaryDownloadPath/启停内容，统一静态资源根、显式 PORT/APP_PORT、app_url 有效端口与 Terraform app_port，代理映射按实际核实。现有脚本本地校验不代表公开 Swagger 完整保证；首次启动加载已有 0600 OTEL EnvironmentFile，不另建来源或事后补环境重启。
 
-首次集成构建完成即由开发归档真实不可变候选到项目外，返回包路径、版本/sha256、源码/构建引用、实际 CP 启停脚本、依赖供应和目标运行时；不等本地文字测试、用户功能确认或五类最终文档。同一候选交测试执行安全 gate 与本地验证，不并发修改候选。候选是试部署输入而非“已验证制品”；最终接受后字节不变直接沿用，不额外构建/测试。
+首次集成构建完成即由开发归档真实不可变候选到制品目录，返回包路径、版本/sha256、源码/构建引用、实际 CP 启停脚本、依赖供应和目标运行时；不等本地文字测试、用户功能确认或五类最终文档。同一候选交测试执行安全 gate 与本地验证，不并发修改候选。候选是试部署输入而非“已验证制品”；最终接受后字节不变直接沿用，不额外构建/测试。
 
 开发在首个核心页面可运行时返回实际入口，主 Agent 必须立即侧边展示并持续刷新，不等测试或交付结束、不新增确认。本地功能测试仅按[文字调用验收](references/frontend-acceptance.md)执行，页面展示不作为测试证据。
 
 完整 OPC 上云涉及方舟模型调用和普通 API Key 时，主 Agent 直接调用既有 `sync_apikey_to_kms.py --execute`，一次创建本任务 Key 并写入新 KMS 凭据，不先调用单独创建脚本或自行拼接 API。凭据创建与托管默认沿该组合脚本完成；认证或项目核验失败时，保留已有创建状态和准确 ID，按脚本 `error_code` / `operation` 定位后选择实际可行的恢复路径，不因报错直接重复创建 Key，也不预设必须修改 Profile。若定位结果需要其它能力或本地配置变更，按实际工具约束和用户授权处理。沿已选 ve/Ark 身份和当前任务配置执行，不复用历史 Key/KMS，不增加先看计划或二次创建确认。应用保留环境变量读取方式，本地由受控进程注入同一次创建的 Key，云上由实例角色读取 KMS；只汇报 ID、凭据引用、版本和内部比较状态。仅本地或明确单独创建 Key 时按限定范围处理。完整流程与其它供应商、Plan 凭据的适用边界按[模型接入与凭据安全](references/model-access.md)执行。本地功能测试涉及方舟模型调用时，须先通过[方舟本地测试费用确认门禁](../volcengine-infra-validate/references/execution-contract.md#用户确认门禁)，测试执行者取得明确同意后才发起真实模型调用；Key 创建、托管及 `--yes` 均不代表用户同意付费模型测试。项目外原生 API Key 存储沿临时明文豁免；秘密原值仍不进入模型、源码、制品、日志或命令参数，AK/SK 与 STS 沿原安全要求。
 
-开发按[ECS KMS 接入](references/volcengine-kms-ecs/SKILL.md)或明确选用的[VKE IRSA](references/volcengine-kms-irsa/SKILL.md)实现运行配置，共用已有凭据结果，云端角色绑定交部署。原开发/架构 owner 在本步骤随代码提前生成设计、Mermaid/PNG 及 `P/docs/deployment-architecture.json`，用既有 `render_architecture.py` 生成[部署架构 HTML](references/deployment-architecture.md)，未取得实际部署数据前标为“规划架构”；资源文档及云上验收说明沿原产物生成。规划架构 HTML 必须与可运行预览及报价单实际展示后才统一确认，不等最终部署数据或测试结果；按[资源规范](references/cloud-resources.md)返回最小必要依赖摘要，Terraform/费用持续补差，配套平台计费排除与域名/证书/DNS 可选边界不变。
+开发按[ECS KMS 接入](references/volcengine-kms-ecs/SKILL.md)或明确选用的[VKE IRSA](references/volcengine-kms-irsa/SKILL.md)实现运行配置，共用已有凭据结果，云端角色绑定交部署。原开发/架构 owner 在本步骤随代码提前生成设计、Mermaid/PNG 及 `.runtime/records/deployment-architecture.json`，用既有 `render_architecture.py` 生成[部署架构 HTML](references/deployment-architecture.md)，未取得实际部署数据前标为“规划架构”；资源文档及云上验收说明沿原产物生成。规划架构 HTML 必须与可运行预览及报价单实际展示后才统一确认，不等最终部署数据或测试结果；按[资源规范](references/cloud-resources.md)返回最小必要依赖摘要，Terraform/费用持续补差，配套平台计费排除与域名/证书/DNS 可选边界不变。
 
 首次规划架构与每次部署增量回填均执行上述固定模板约束；Mermaid/PNG 作为补充设计产物，不能替代模板 HTML。owner 返回本次输入 JSON、生成 HTML、实际生成命令及结果引用，主 Agent 只读核对与展示，不接管工人的设计/开发写入权。模板不可读或核对失败不得把自制页面标为规划架构就绪，也不得交付为最终部署架构。
 
@@ -126,7 +126,7 @@ CP 首次业务启动前，私有 OTEL 环境文件及 resolved context 的正�
 
 测试失败向主 Agent 返回短失败范围与引用，由主 Agent 调度原开发 Agent 修复，原测试 Agent 在新候选交回后只回归受影响路径。源码扫描识别到安全风险或漏洞时主 Agent 先按[用户选择](references/sdlc-scan.md#返工后的用户选择与完成条件)询问“修复”或“跳过”；明确跳过后以最新报告结束该项扫描，后续调度直接沿用决定。验证/扫描期间开发不修改候选，修复期间测试停止该候选验证；测试不改代码、依赖或启停脚本，开发不写测试结果。安全复扫/gate 沿上述规则，禁止并发改同文件或候选代码。
 
-V1/V2 均由测试按[代码评审](references/code-review.md)、[工程检查](references/engineering-standards.md)及[扫描规范](references/sdlc-scan.md)检查同一候选，默认调用[云安全智能检测](volcengine-cloud-security-detection/SKILL.md)，V2 复用有效基线，变化时只检查受影响内容并沿用已记录风险处置。本轮真实 gate pass 或用户明确跳过且最新报告/决定已记录，均按扫描规范记源码安全检查完成；原始资料留 `W`，测试写脱敏结果和真实 gate 状态。主 Agent 展示 HTML 安全报告并核对展示后继续；未执行 Linux/systemd/CP 安装等范围如实记未验证，不用源码运行冒充安装通过。
+V1/V2 均由测试按[代码评审](references/code-review.md)、[工程检查](references/engineering-standards.md)及[扫描规范](references/sdlc-scan.md)检查同一候选，默认调用[云安全智能检测](volcengine-cloud-security-detection/SKILL.md)，V2 复用有效基线，变化时只检查受影响内容并沿用已记录风险处置。本轮真实 gate pass 或用户明确跳过且最新报告/决定已记录，均按扫描规范记源码安全检查完成；原始资料留项目运行目录，测试写脱敏结果和真实 gate 状态。主 Agent 展示 HTML 安全报告并核对展示后继续；未执行 Linux/systemd/CP 安装等范围如实记未验证，不用源码运行冒充安装通过。
 
 <a id="步骤-5--本地验证与用户功能确认强门禁"></a>
 
@@ -136,10 +136,10 @@ V1/V2 均由测试按[代码评审](references/code-review.md)、[工程检查](
 
 一次真实文字验证 PASS 后，主 Agent 在同一展示会话保留或刷新同一候选的实际预览/任务入口与部署架构 HTML，并附简短完整功能范围、测试范围/结果及同方案既有费用引用。两者主体均实际呈现后才提出一个最终联合问题：“本地一次文字调用已验证，当前功能和架构是否符合预期？”同版本已展示的内容沿用，不为验收重新生成；不新增架构审批节点，不重复费用/资源或试部署授权。主 Agent 只展示和路由，不自动点击或做浏览器验证；URL、截图、无头结果、queued/pending 或汇总链接不能记为已展示。展示受限记录原因及待展示状态，联合验收保持等待，不取消已授权后台云工作。
 
-主 Agent 按[用户确认门禁](../volcengine-infra-validate/references/execution-contract.md#用户确认门禁)完成上述同次展示和联合验收，不读取案例正文；复用 `architecture_report_presented` 及 `W/docs/delivery-confirmations.md` 的现有确认状态，关联候选版本、预览、架构、测试/费用引用和实际答复，不新增字段/schema。尚未取得用户实际答复时记录“等待用户确认”，不进入步骤 6；独立开发/测试及已获准资源任务可继续，没有可推进工作时结束当前轮次。结束或暂停前沿既有确认和 `execution-state.json` 保存可恢复工人/任务、原目录/state 及结果引用，继续跟踪原任务，不重复派发。明确接受当前功能和架构后才进入步骤 6；含糊则澄清，要求调整则原开发修复、原测试只回归受影响路径，同次展示后沿原节点重新确认。测试将原始资料写入既有报告/checklist，开发维护功能实现 checklist。仅本地或只读范围不强制生成完整云架构或费用清单，按实际范围展示已有设计/入口并沿原结束边界处理。
+主 Agent 按[用户确认门禁](../volcengine-infra-validate/references/execution-contract.md#用户确认门禁)完成上述同次展示和联合验收，不读取案例正文；复用 `architecture_report_presented` 及 `delivery-confirmations.md` 的现有确认状态，关联候选版本、预览、架构、测试/费用引用和实际答复，不新增字段/schema。尚未取得用户实际答复时记录“等待用户确认”，不进入步骤 6；独立开发/测试及已获准资源任务可继续，没有可推进工作时结束当前轮次。结束或暂停前沿既有确认和 `execution-state.json` 保存可恢复工人/任务、原目录/state 及结果引用，继续跟踪原任务，不重复派发。明确接受当前功能和架构后才进入步骤 6；含糊则澄清，要求调整则原开发修复、原测试只回归受影响路径，同次展示后沿原节点重新确认。测试将原始资料写入既有报告/checklist，开发维护功能实现 checklist。仅本地或只读范围不强制生成完整云架构或费用清单，按实际范围展示已有设计/入口并沿原结束边界处理。
 
 ## 步骤 6 · 交付或交接
 
-- **完整交付**：由原开发 Agent 补齐已检查源码归档、[五类产物](references/deliverables.md)及 `P/docs/delivery-manifest.md`；步骤 5 通过并接受后将步骤 3/4 同一候选记录为已验收最终包，字节不变不额外构建/测试。仅文档、清单或展示文字变化时必要重新归档，不重复功能调用；包变更绑定新摘要，仅补受影响 gate/证据。主 Agent 只传包、摘要、配置和确认引用，V2 附改造及 gate 结论，不自行打包。源码默认由 volcengine-app-deploy 上传私有 TOS，索引仅记录对象 URI 与摘要，不生成公共下载地址；本地/只读保留原边界。
+- **完整交付**：由原开发 Agent 补齐已检查源码归档、[五类产物](references/deliverables.md)及 `.runtime/records/delivery-manifest.md`；步骤 5 通过并接受后将步骤 3/4 同一候选记录为已验收最终包，字节不变不额外构建/测试。仅文档、清单或展示文字变化时必要重新归档，不重复功能调用；包变更绑定新摘要，仅补受影响 gate/证据。主 Agent 只传包、摘要、配置和确认引用，V2 附改造及 gate 结论，不自行打包。源码默认由 volcengine-app-deploy 上传私有 TOS，索引仅记录对象 URI 与摘要，不生成公共下载地址；本地/只读保留原边界。
 - **OPC 交接**：功能/架构联合接受后汇总五类最终产物，交 [volcengine-infra-prepare](../volcengine-infra-prepare/SKILL.md) 原模板/费用/确认引用，仅补差，不重选、重复制或重算未变项。提前云工人已在预览、规划架构和费用展示后的统一确认获授权启动，候选/gate/资源准备齐备即在步骤 3/4 upload-only/试部署，不留到步骤 6；沿原工人/同目录/state/CP 对象运行目录继续，running/failed/unknown 先查原任务，同范围不重复费用确认/上传/apply/派工。仅未走提前路径才经正常费用实施确认后 volcengine-infra-deploy 创建并上传、volcengine-app-ops prepare-collectors 后 volcengine-app-deploy 发布。application_ready/实际首发版本已知即平级服务验证、安全、唯一 configure-app 三路，可在本地验证期间开始；原开发/架构 owner 回填同一架构并渲染最终 HTML，不成为第四路默认验收。最终联合接受及同候选实际最终版本的入口 PASS、真实观测数据/新 Span、授权安全及 HTML/ZIP 未齐不得完成交付。源码 TOS 上传、报告展示及非阻塞额外 core 沿原规则，不增加交接确认。
 - **限定范围交付**：仅本地或只读任务按用户范围结束，保留所需预览服务和用户原有数据，仅清理本任务临时资源。部分交付说明实际范围。

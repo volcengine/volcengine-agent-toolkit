@@ -4,7 +4,7 @@
 
 ## 数据与输出
 
-原开发/架构 owner 在 volcengine-app-prepare 步骤 3 从设计图、资源部署文档和已有部署记录整理 `P/docs/deployment-architecture.json`，结构参考 [数据示例](../assets/architecture-data.example.json)，提前生成 HTML 与正式 Mermaid/PNG。未取得实际部署数据前标为“规划架构”；部署后按实际记录回填地域、实例、IP、网络、规格和观测信息，再标为“部署架构”，未知项不填为已部署。规划架构 HTML 与可运行预览、资源清单及完整报价 HTML 必须先实际展示，再统一确认检测测试和资源创建；不等测试或最终部署数据。仅本地/只读任务不强制完整云架构。
+原开发/架构 owner 在 volcengine-app-prepare 步骤 3 从设计图、资源部署文档和已有部署记录整理 `.runtime/records/deployment-architecture.json`，结构参考 [数据示例](../assets/architecture-data.example.json)，提前生成 HTML 与正式 Mermaid/PNG。未取得实际部署数据前标为“规划架构”；部署后按实际记录回填地域、实例、IP、网络、规格和观测信息，再标为“部署架构”，未知项不填为已部署。规划架构 HTML 与可运行预览、资源清单及完整报价 HTML 必须先实际展示，再统一确认检测测试和资源创建；不等测试或最终部署数据。仅本地/只读任务不强制完整云架构。
 
 | 字段 | 内容 |
 |---|---|
@@ -23,12 +23,12 @@
 使用随模板提供的标准库生成器，`APP_PREPARE_DIR` 为 volcengine-app-prepare 所在目录：
 
 ```sh
-python3 "$APP_PREPARE_DIR/scripts/render_architecture.py" \
-  "$P/docs/deployment-architecture.json" \
-  "$P/docs/deployment-architecture.html"
+python3 "<制品目录>PP_PREPARE_DIR/scripts/render_architecture.py" \
+  "<项目根目录>/.runtime/records/deployment-architecture.json" \
+  "<项目根目录>/.runtime/docs/deployment-architecture.html"
 ```
 
-owner 必须检查生成命令退出成功，返回本次 JSON、HTML 及实际命令/结果引用。**主 Agent 在首次展示、同版本文件被修改后及最终交付前亲自核对模板符合性**：读取当前加载插件的原模板/生成器、本次 JSON 和落盘 HTML，用同一原生成器与同一 JSON 在项目外临时位置生成期望 HTML，再逐字比较；同时核对落盘 `architecture-data` 与输入 JSON 一致、除该数据块外的内容与原模板一致。不得仅采信工人自报、同名文件、截图或页面正文显示成功。未变化且已有对应核对与展示记录的同版本成品直接复用，不新增检查框架、状态字段或确认问题。
+owner 必须检查生成命令退出成功，返回本次 JSON、HTML 及实际命令/结果引用。**主 Agent 在首次展示、同版本文件被修改后及最终交付前亲自核对模板符合性**：读取当前加载插件的原模板/生成器、本次 JSON 和落盘 HTML，用同一原生成器与同一 JSON 在项目运行目录的临时核对位置生成期望 HTML，再逐字比较；同时核对落盘 `architecture-data` 与输入 JSON 一致、除该数据块外的内容与原模板一致。不得仅采信工人自报、同名文件、截图或页面正文显示成功。未变化且已有对应核对与展示记录的同版本成品直接复用，不新增检查框架、状态字段或确认问题。
 
 | 核对项 | 通过依据 |
 |---|---|
@@ -39,7 +39,7 @@ owner 必须检查生成命令退出成功，返回本次 JSON、HTML 及实际�
 
 核对失败先交原 owner 更新 JSON 并重跑原生成器，再核对和展示；不得在输出 HTML 上直接修补版式。核对通过与页面实际展示分别成立，两者都完成后才记录 `architecture_report_presented` 并进入以架构已展示为前提的统一确认或功能/架构联合验收。最终架构未通过时不得标完整交付；仅修复架构产物，不因此重跑部署、业务测试或安全扫描。这里是 Skill 的执行约束，尚非宿主硬拦截。
 
-设计文档以相对链接引用生成的 HTML。原开发/架构 owner 接收实际资源与观测增量，独占更新同一份架构数据并用上述生成器重新生成；运行中 owner 优先复用，已结束则必要时以原路径/版本/结果引用交 fresh context 平级替代者，不用 send_message 恢复已结束工人。汇总时将最终 HTML 复制到 `W/docs/deployment-architecture.html` 并交主 Agent 展示，不成为新增串行云阶段或第四路默认验收工人；不修改模板/生成器。
+设计文档以相对链接引用生成的 HTML。原开发/架构 owner 接收实际资源与观测增量，独占更新同一份架构数据并用上述生成器重新生成；运行中 owner 优先复用，已结束则必要时以原路径/版本/结果引用交 fresh context 平级替代者，不用 send_message 恢复已结束工人。汇总时直接引用同一 `.runtime/docs/deployment-architecture.html` 并交主 Agent 展示，沿[H5 报告统一目录](project-boundary.md#h5-报告统一目录)交接，不成为新增串行云阶段或第四路默认验收工人；不修改模板/生成器。
 
 资源/观测增量到达即由原 owner 更新并短报引用，主 Agent 随返回结果更新交付草稿，不等全部工人结束才整理；最终版本未定时不标完整完成，实际变化只更新受影响部分。
 

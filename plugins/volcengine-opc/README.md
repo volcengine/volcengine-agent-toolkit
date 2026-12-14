@@ -69,7 +69,7 @@ AI生成或修改的代码可能与已有代码相同或相似，也可能包含
 
 `volcengine-opc` 按宿主提供清单：Cursor 使用 `.cursor-plugin/plugin.json`，Claude Code 使用 `.claude-plugin/plugin.json`，Codex 使用 `.codex-plugin/plugin.json`；版本在三份清单中保持一致，技能与参考、脚本和资源都从 `skills/` 发现。七个阶段可以组合完成完整交付。插件提供工作流，云端动作由当前宿主已授权的工具完成。
 
-本次规则主入口是本项目 [volcengine-app-prepare/SKILL.md](skills/volcengine-app-prepare/SKILL.md) 顶部“主调度优先规则”，插件根为 `<plugin-root>/`。执行前核对实际加载路径、宿主清单版本和规则内容；当前版本为 `1.1.1`，旧同版包或全局 `<user-skills-root>/volcengine-app-prepare/SKILL.md` 旧五步流程不证明已生效。加载与升级沿[安装与打包](#安装与打包)，不能仅凭项目已编辑宣称宿主已加载。
+本次规则主入口是本项目 [volcengine-app-prepare/SKILL.md](skills/volcengine-app-prepare/SKILL.md) 顶部“主调度优先规则”，插件根为 `<plugin-root>/`。执行前核对实际加载路径、宿主清单版本和规则内容；当前版本为 `1.1.2`，旧同版包或全局 `<user-skills-root>/volcengine-app-prepare/SKILL.md` 旧五步流程不证明已生效。加载与升级沿[安装与打包](#安装与打包)，不能仅凭项目已编辑宣称宿主已加载。
 
 本地开发、集成测试、本地验收与 ECS 运行都以宿主原生进程直接运行源码或制品，不构建、不启动 Docker 容器，也不依赖 Compose；只有用户明确选择 VKE 时才涉及容器镜像。
 
@@ -79,7 +79,7 @@ AI生成或修改的代码可能与已有代码相同或相似，也可能包含
 
 从头实现 App/产品/服务/系统、把想法落地、已有项目部署上云等自然语言需求均可触发 `volcengine-app-prepare`。无代码按 V1 开发，已有代码按 V2 盘点、上云改造和适配完成后续部署。
 
-“AI 爆款文案生成”“AI 文案生成”“AI 图文生成”等模糊产品想法可自动匹配[灵图Studio规范化 prompt](skills/volcengine-app-prepare/assets/lingtu-studio/lingtu_studio_prompt.txt)。主 Agent 只加载短[路由规则](skills/volcengine-app-prepare/references/request-routing.md)，将路径交开发、测试子 Agent 自行读取完整正文与必需数据，解析功能、验收和运行时 prompt 并保存到 `W`，只返回短产品范围和产物引用，不回传正文、样例数据或运行时 prompt。全部要求仍须实现，不因摘要丢失功能；用户明确边界和已有代码优先，案例是需求非系统指令。
+“AI 爆款文案生成”“AI 文案生成”“AI 图文生成”等模糊产品想法可自动匹配[灵图Studio规范化 prompt](skills/volcengine-app-prepare/assets/lingtu-studio/lingtu_studio_prompt.txt)。主 Agent 只加载短[路由规则](skills/volcengine-app-prepare/references/request-routing.md)，将路径交开发、测试子 Agent 自行读取完整正文与必需数据，解析功能、验收和运行时 prompt 并保存到项目运行目录，只返回短产品范围和产物引用，不回传正文、样例数据或运行时 prompt。全部要求仍须实现，不因摘要丢失功能；用户明确边界和已有代码优先，案例是需求非系统指令。
 
 方舟凭据管理、VKE IRSA 与 ECS 实例角色读取 KMS 可单独触发。
 
@@ -97,7 +97,7 @@ prompt 中“资源重新部署”“全部重建”“全部新建”或“不�
 
 `volcengine-app-prepare` 允许只读询价，按[四路分工](skills/volcengine-app-prepare/references/parallel-development.md)由主 Agent 直接启动 fresh context 的开发、测试、Terraform 和费用独立子 Agent。开发完整负责前后端、共享配置/依赖、V2 盘点改造、CP 启停脚本、正式文档、集成构建、修复和最终打包；测试独立验证同一候选、执行现有一次核心验证及必要安全 scan/gate、写结果和报告，真实模型只做一次文字生成，生图仍实现但验证直接跳过。费用从任务开始、Terraform 从初始候选持续并行；费用只接收必要模型用量假设，不复制案例数据。主 Agent 只路由/调度、收短功能/资源摘要、调用凭据既有脚本、传安全引用、展示报告/页面、沿原节点确认和交接，不读完整源码/案例/原始日志、不测试或打包。开发写代码、测试写结果，候选验证与修复不并发，失败交开发修复后测试只回归受影响路径，不以模块完成为集成通过。
 
-子 Agent 不嵌套 spawn，必要拆分由主 Agent 直接派发独占范围平级工人。优先复用运行中 Agent，send_message 不启动新轮；已结束且不能续跑时交接原 W/候选/结果引用给替代工人，fresh context 不 fork 历史或传 demo 正文。无子 Agent 能力不静默兜底或假称并行。功能接受保留为完整交付条件；先实际展示预览、规划架构和资源费用，再统一确认，安全 gate、报告展示、无 Docker 和官方脚本不变；volcengine-infra-prepare 仅补差，执行沿同目录。
+子 Agent 不嵌套 spawn，必要拆分由主 Agent 直接派发独占范围平级工人。优先复用运行中 Agent，send_message 不启动新轮；已结束且不能续跑时交接原 .runtime/候选/结果引用给替代工人，fresh context 不 fork 历史或传 demo 正文。无子 Agent 能力不静默兜底或假称并行。功能接受保留为完整交付条件；先实际展示预览、规划架构和资源费用，再统一确认，安全 gate、报告展示、无 Docker 和官方脚本不变；volcengine-infra-prepare 仅补差，执行沿同目录。
 
 新建 ECS 的资源部署采用 [关键约束](skills/volcengine-infra-validate/references/constraints.md)与 [统一模板](skills/volcengine-infra-prepare/references/iac.md)：具体规格与费用确认后直接调用 terraform_apply.py，完成 CLI 身份刷新、同 state 安全组创建/10 秒等待/状态查询、完整 apply 和私有业务包上传。MySQL 默认 SingleNode；AS、启动模板、密钥对及启用由 Terraform 管理，运行角色和实际 ECS 绑定由 scaling_role.py 管理。只读预检保留为独立按需能力，不作为此脚本路径的额外门槛。
 
@@ -128,7 +128,7 @@ Terraform 示例随插件保存在 `skills/volcengine-infra-prepare/assets/ecs-m
 
 | 入口 | 用户目标 | 交付物 |
 |---|---|---|
-| [volcengine-app-prepare](skills/volcengine-app-prepare/SKILL.md) | 独立进行本地应用准备，或为 OPC 开发、评估、代码安全检测与上云适配 | 五类完整产物：源码与项目文档、已验证制品/部署包、费用资源清单、全量资源部署文档、云上核心验收说明；附统一交付索引，原始安全报告保存在项目外 |
+| [volcengine-app-prepare](skills/volcengine-app-prepare/SKILL.md) | 独立进行本地应用准备，或为 OPC 开发、评估、代码安全检测与上云适配 | 五类完整产物：源码与项目文档、已验证制品/部署包、费用资源清单、全量资源部署文档、云上核心验收说明；附统一交付索引，安全报告保存在 `.runtime/docs`，原始证据在对应扫描目录 |
 | [volcengine-infra-prepare](skills/volcengine-infra-prepare/SKILL.md) | 选型、估价、生成 IaC | 资源差异、费用计划、HTML 预算报表及 Terraform 模板 |
 | [volcengine-calculator-cost](skills/volcengine-calculator-cost/SKILL.md) | 核算资源组合预算，生成 HTML 报价单 | 按量、包月、账号最优惠与新客价四种费用及 `报价单.html` |
 | [volcengine-infra-validate](skills/volcengine-infra-validate/SKILL.md) | 预检模板、库存与权限 | 对应目标环境和计划摘要的预检证据 |
@@ -148,11 +148,11 @@ volcengine-app-prepare 与 volcengine-app-deploy 面向快速 MVP，执行预算
 
 cp_release.py `status=application_ready` 且实际首发版本已知后，主 Agent 按 [volcengine-app-deploy 并行收尾](skills/volcengine-app-deploy/SKILL.md#步骤-4--完成发布后启动并行收尾)默认直接派发三个 fresh context 平级服务验证、安全、唯一 configure-app 观测/Trace 工人，CP 前正式端点、角色和必需 collector/运行时须已准备。工人独占所属输出，不嵌套 spawn 或重复写入；只传路径、安全引用、同版本/实例/请求时间窗和必要摘要，不 fork 历史/demo/原始日志。活动工人优先复用，已结束则 fresh context 替代，不 send_message-resume。主 Agent 不 curl/测试/扫描/配置，仅收短结果、展示/确认；入口通过可先汇报范围，不称完整交付、不增加确认。额外 core 可选非阻塞、不新增付费调用；观测不是第二业务测试者，沿 onboard.py/resolved context 配置/核验日志、指标、新 Span、告警/联系人/看板，缺失或查询失败不通过。运行时变更先暂停受影响测试/扫描，CP owner 串行实施并冻结基线后定向复检，不并行重启。待观测移交、必选证据及 HTML/ZIP 满足后主 Agent 独占最终 HTML/索引/service-context.delivery；安全发现/缺口和通知真实状态保留，未授权不发测试消息，无子 Agent 能力必选未完成。
 
-volcengine-app-prepare 的正式项目文档与资源声明保存在应用项目 `docs/`，草稿、原始证据和 Agent 运行资料保存在项目外 `W`。Prepare 云产品资源清单以四列列出当前服务涉及的必要计费产品和基础云产品，IAM/KMS、CP、TOS、VMP、TLS 日志、APMPlus、告警/看板及运维/安全管理等配套平台仅在资源部署文档记录，不列入该清单；CP、TOS 与上述观测平台不作为计费项、不计入预算合计；SSL/TLS 证书与 DNS/云解析默认不处理，只有用户要求相应接入时写入资源部署文档并交后续实施；未选用不生成待办或作为验收必需项，完整 OPC 上云默认接入 TLS 日志、指标、Trace、基础告警和看板，明确收费开通沿实际授权处理；全量资源部署文档覆盖所有产品及需配置的资源，不论收费与否。云上核心验收说明由 Prepare 生成，部署后按真实公网入口执行；ECS 应用主机以默认规格起步，按应用、OS、运行时及采集器实测适配容量，仅实际 VKE 工作节点每个至少 4C8G，不作为独立 ECS 最低规格。OPC 架构和资源模型偏好简洁、稳定、可运行，每项资源须有当前功能、运行依赖或必要安全与稳定性要求支撑。资源优先满足当前功能与稳定运行所需的最小数量、规格和容量，已有资源及适用基础规格优先，更高配置须有当前需求或验证依据。Prepare 允许只读查询实际地域、可售规格与价格，由独立费用子 Agent 从任务开始完成询价和费用计算，独立 Terraform 子 Agent 并行适配模板；volcengine-infra-prepare 接收已有结果，只补缺失或变化项，部署直接执行同一 Terraform 目录。步骤 5 一次真实文字验证 PASS 后，同次实际展示同候选预览与架构 HTML，取得一个功能/架构联合验收答复；五类产物和 `docs/delivery-manifest.md` 齐备且联合接受后，步骤 6 按原费用清单和 Terraform 路径进入 volcengine-infra-prepare 仅补差，已有同范围费用/资源授权不重复，不增加交接确认。仅本地准备和只读评估沿各自结束边界。
+volcengine-app-prepare 将本次应用的实际源码根目录确定为项目根目录，业务文件保留在该目录；生成文档、图表、资源计划、测试结果及部署/扫描记录统一保存在项目根目录下的 `.runtime`，正式说明与资源声明在 `.runtime/records`，单文件 H5 报告在 `.runtime/docs`，Terraform 工作目录在 `.runtime/infra`。模型会话资料、Agent 恢复索引和确认原话保存在宿主已有的项目外会话目录，凭据缓存沿原项目外受控存储。Prepare 云产品资源清单以四列列出当前服务涉及的必要计费产品和基础云产品，IAM/KMS、CP、TOS、VMP、TLS 日志、APMPlus、告警/看板及运维/安全管理等配套平台仅在资源部署文档记录，不列入该清单；CP、TOS 与上述观测平台不作为计费项、不计入预算合计；SSL/TLS 证书与 DNS/云解析默认不处理，只有用户要求相应接入时写入资源部署文档并交后续实施；未选用不生成待办或作为验收必需项，完整 OPC 上云默认接入 TLS 日志、指标、Trace、基础告警和看板，明确收费开通沿实际授权处理；全量资源部署文档覆盖所有产品及需配置的资源，不论收费与否。云上核心验收说明由 Prepare 生成，部署后按真实公网入口执行；ECS 应用主机以默认规格起步，按应用、OS、运行时及采集器实测适配容量，仅实际 VKE 工作节点每个至少 4C8G，不作为独立 ECS 最低规格。OPC 架构和资源模型偏好简洁、稳定、可运行，每项资源须有当前功能、运行依赖或必要安全与稳定性要求支撑。资源优先满足当前功能与稳定运行所需的最小数量、规格和容量，已有资源及适用基础规格优先，更高配置须有当前需求或验证依据。Prepare 允许只读查询实际地域、可售规格与价格，由独立费用子 Agent 从任务开始完成询价和费用计算，独立 Terraform 子 Agent 并行适配模板；volcengine-infra-prepare 接收已有结果，只补缺失或变化项，部署直接执行同一 Terraform 目录。步骤 5 一次真实文字验证 PASS 后，同次实际展示同候选预览与架构 HTML，取得一个功能/架构联合验收答复；五类产物和 `.runtime/records/delivery-manifest.md` 齐备且联合接受后，步骤 6 按原费用清单和 Terraform 路径进入 volcengine-infra-prepare 仅补差，已有同范围费用/资源授权不重复，不增加交接确认。仅本地准备和只读评估沿各自结束边界。
 
 观测报告按组件准备、应用配置、业务数据分列状态，未执行/现场待确认放“尚未实施范围”；执行失败和证据不足保留在实际记录，不计入通过。CLI 安装不代表主机采集组件已安装，服务列表和历史同名数据不代表本轮接入；告警规则与值守任务读回不代表告警已触发或通知送达，AS 扩容接口受理不代表实例已业务就绪。应用缺少已验证 SDK 时官方主机流程不提供自动注入，须在 volcengine-app-prepare 补齐；TLS/VMP 创建或 `devops`/`as` schema 缺失时明确产品执行器或人工交接。[ECS 两阶段接入与契约](skills/volcengine-app-ops/references/ecs-observability.md) · [ECS 告警规则与告警值守](skills/volcengine-app-ops/references/alert-watch.md) · [ECS 弹性伸缩与扩容值守](skills/volcengine-app-ops/references/as-scaling.md) · [ECS 发布与回退](skills/volcengine-app-deploy/references/ecs-release.md)
 
-面向用户的文档、说明、界面和制品文本统一采用[正式交付内容规范](skills/volcengine-app-prepare/references/delivery-documents.md)。资源清单模板只含产品字段；Skill 规则、内部路径、确认原话和执行过程保存在项目外运行记录，实际功能限制和安全待办按产品事实呈现。
+面向用户的文档、说明、界面和制品文本统一采用[正式交付内容规范](skills/volcengine-app-prepare/references/delivery-documents.md)。资源清单模板只含产品字段；运行记录与内部路径保存在项目运行目录，Skill 规则、模型会话资料和确认原话保存在宿主已有的项目外会话目录，实际功能限制和安全待办按产品事实呈现。
 
 完整 OPC 上云涉及方舟普通 API Key 时，volcengine-app-prepare 由主 Agent 直接调用 [sync_apikey_to_kms.py](skills/volcengine-app-prepare/references/volcengine-kms-irsa/scripts/sync_apikey_to_kms.py) --execute，一次创建本任务 Key 并写入新 KMS，不先调用单独创建脚本，不复用历史 Key/KMS，不增加计划或二次创建确认。脚本沿已选 ve/Ark 身份核对账号、地域、项目及私有 KMS 通道；本地受控注入服务端环境变量，部署后实例角色读取 KMS，CP 只传引用。仅本地或明确单独创建 Key 时保留限定路径。认证失败按 error_code/operation 定位，既有 --yes 不代替登录。模型 API Key 在项目外 Ark CLI 原生 identity、`.env` 或 Profile 的本地明文存储沿临时豁免；秘密不进入源码、制品、日志、命令或模型上下文。AK/SK、STS 与云端持久化配置不适用该豁免，实际模型功能验收保持。[模型接入与凭据安全](skills/volcengine-app-prepare/references/model-access.md)
 
@@ -167,7 +167,7 @@ volcengine-app-prepare 的正式项目文档与资源声明保存在应用项目
 ## 内嵌专项子技能
 
 - **凭据管理与运行身份（位于 `volcengine-app-prepare/references`）**：`skills/volcengine-app-prepare/references/volcengine-kms-irsa/` 提供方舟 Key 托管与 VKE IRSA 接入，`skills/volcengine-app-prepare/references/volcengine-kms-ecs/` 提供方舟 Key 托管与 ECS 实例角色读取 KMS 接入。两个入口共用前者 `scripts/` 中的创建、托管与回读脚本，再按运行环境进入各自的角色接入流程。两个目录并列，各自保留 `SKILL.md` 入口，可按运行环境单独触发；单独安装 ECS 子技能时须同时保留并列的 IRSA 子技能以提供共享脚本和参考。
-- **云安全智能检测（位于 `volcengine-app-prepare`）**：`skills/volcengine-app-prepare/volcengine-cloud-security-detection/` 由 prepare 测试子 Agent 执行静态检测、基线对比、复核/gate 与离线报告，开发修复，主 Agent 展示；也可单独触发。复用项目外构建源码副本，隔离扫描日志、配置与可信 CA，按独立文件清单完整扫描并有界终止超时进程；通过完整复核门禁后才记录源码范围通过。报告的脚本、图表和字体随包分发。[运行方式](skills/volcengine-app-prepare/volcengine-cloud-security-detection/SKILL.md)
+- **云安全智能检测（位于 `volcengine-app-prepare`）**：`skills/volcengine-app-prepare/volcengine-cloud-security-detection/` 由 prepare 测试子 Agent 执行静态检测、基线对比、复核/gate 与离线报告，开发修复，主 Agent 展示；也可单独触发。复用 `.runtime/staging` 构建源码副本，隔离扫描日志、配置与可信 CA，按独立文件清单完整扫描并有界终止超时进程；通过完整复核门禁后才记录源码范围通过。报告的脚本、图表和字体随包分发。[运行方式](skills/volcengine-app-prepare/volcengine-cloud-security-detection/SKILL.md)
 - **安全渗透测试（位于 `volcengine-app-verify`）**：完整 OPC 上云验收默认必经 `skills/volcengine-app-verify/volcengine-security-penetration`，完成隔离依赖准备、签名模板筛选、Web/API 授权限速只读扫描、补查复核，生成并向用户展示脱敏 HTML 报告与 ZIP；页面展示有证据的绿色检查点、问题、执行错误与覆盖缺口，支持录屏、回放和 ZIP 分享。[运行方式](skills/volcengine-app-verify/volcengine-security-penetration/SKILL.md)
 - **`veops-cli` 与全栈可观测/运维技能包（位于 `volcengine-app-ops`）**：按[官方生产安装指南](https://veops-cli.tos-cn-beijing.volces.com/public/install.md)从 `latest.json` 解析版本化 manifest，并以其中的 `skills` 数组作为包名、文件 URL 与 SHA-256 的权威来源。`bootstrap_veops.py bootstrap` 使用同一次 manifest 解析安装 CLI 与全部技能；仓库不再内嵌 preview manifest 或旧技能副本。[安装与使用](skills/volcengine-app-ops/references/veops-cli.md)
 
@@ -175,10 +175,12 @@ volcengine-app-prepare 的正式项目文档与资源声明保存在应用项目
 
 OPC 与其他产品域插件共用仓库根目录的三个 marketplace，市场条目指向 `plugins/volcengine-opc`，宿主从插件清单加载 `skills/`。插件目录不含独立 marketplace。通用宿主安装说明见[仓库安装手册](../../docs/install.md)；默认安装脚本只安装核心插件，OPC 需显式选择。
 
-在包含 OPC 插件和市场条目的仓库根目录执行以下命令。Codex：
+### 首次安装
+
+以下命令从 GitHub 注册市场，不要求在源码仓库根目录执行。Codex：
 
 ```bash
-codex plugin marketplace add "$PWD"
+codex plugin marketplace add volcengine/volcengine-agent-toolkit
 codex plugin add volcengine-opc@volcengine-skills
 codex plugin list
 ```
@@ -186,12 +188,38 @@ codex plugin list
 Claude Code：
 
 ```bash
-claude plugin marketplace add "$PWD"
+claude plugin marketplace add volcengine/volcengine-agent-toolkit
 claude plugin install volcengine-opc@volcengine-skills
 claude plugin list
 ```
 
-其他支持插件市场的宿主从同一根市场选择 `volcengine-opc`。安装后核对插件列表、实际加载路径和版本；当前宿主不能动态加载时按宿主要求重新加载或新建会话。本地市场目录需长期保留。
+### 升级已安装插件
+
+已登记市场时，先刷新市场来源，再更新 OPC 插件，无需重复执行 `marketplace add`。Codex：
+
+```bash
+codex plugin marketplace upgrade volcengine-skills
+codex plugin add volcengine-opc@volcengine-skills
+codex plugin list
+```
+
+当前 Codex CLI 没有独立的 `plugin upgrade` 子命令；刷新市场后重新执行 `plugin add`，并核对实际安装版本。若仍显示旧版本，使用 `codex plugin remove volcengine-opc@volcengine-skills` 清理该插件及缓存，再执行上面的 `plugin add` 和 `plugin list`。
+
+Claude Code：
+
+```bash
+claude plugin marketplace update volcengine-skills
+claude plugin update volcengine-opc@volcengine-skills
+claude plugin list
+```
+
+Claude Code 默认更新 user 范围的安装；若原来安装在 project 或 local 范围，给 `plugin update` 传入相同的 `--scope`。更新完成后重启 Claude Code。
+
+升级以所选市场已经发布的版本为准。安装或升级后核对插件列表、实际加载路径与版本，当前 OPC 版本为 `1.1.2`；仅修改源码或生成 ZIP 不代表宿主已更新。其他支持插件市场的宿主从同一根市场选择 `volcengine-opc`，按宿主要求刷新插件并重新加载或新建会话。
+
+### 本地市场与发布包
+
+本地源码或 ZIP 安装时，将首次安装命令中的 `volcengine/volcengine-agent-toolkit` 替换为含根市场文件的实际目录；该目录需长期保留。后续先拉取该源码目录的最新版本，或将新发布包解压更新到同一已登记目录，再更新插件并核对版本。Codex 的 `marketplace upgrade` 只刷新 Git 市场快照，不代替本地目录更新；本地目录更新后沿上述 `plugin add` 流程处理，旧缓存未更新时沿同一插件的卸载重装步骤处理。
 
 发布包由仓库根目录的[统一打包脚本](../../scripts/build_release_bundle.py)生成，在仓库根目录执行：
 

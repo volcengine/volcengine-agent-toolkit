@@ -5,7 +5,7 @@ description: Scan code, enforce evidence-based acceptance and generate offline r
 
 # 火山引擎云安全智能检测
 
-执行「范围盘点 → 检测 → 逐项复核 → 按需修复与复扫 → 验收门禁 → 离线展示」。所有模型遵守同一执行顺序与验收条件，不因模型能力、经验判断或单轮对比得分省略步骤。所有命令中的 `SKILL_DIR` 指本文件所在目录；`W` 指项目外的绝对工作目录。
+执行「范围盘点 → 检测 → 逐项复核 → 按需修复与复扫 → 验收门禁 → 离线展示」。所有模型遵守同一执行顺序与验收条件，不因模型能力、经验判断或单轮对比得分省略步骤。所有命令中的 `SKILL_DIR` 指本文件所在目录；示例中的 `<项目根目录>` 替换为本次应用源码根目录的实际绝对路径。OPC 运行资料保存在项目根目录下的 `.runtime`，独立检测没有应用项目时使用用户指定的工作目录。
 
 由 volcengine-app-prepare 调用时，测试子 Agent 负责读取、扫描、复核、复扫/gate 与结果/报告，开发子 Agent 负责代码修复；候选扫描与修复不得并发，主 Agent 只接收短结论及引用、调度和展示。运行中 Agent 复用与不能续跑时的 fresh context 替代交接沿[prepare 并行分工](../references/parallel-development.md)，不 fork 父历史、不要求嵌套 spawn。独立检测入口仍按本技能原顺序执行，本分工不扩展到 volcengine-app-verify。
 
@@ -36,16 +36,16 @@ OPC 项目默认用 `scripts/round.py` 执行首轮扫描；用户明确选择�
 ```bash
 # 首轮：一次扫描 + 并行依赖审计 + 按规则分组生成 triage.md
 python3 "$SKILL_DIR/scripts/round.py" scan \
-  --target /absolute/path/staging --output /absolute/path/security/before \
-  --rules /absolute/path/rules.yml --semgrep /absolute/path/security-env/bin/semgrep \
-  --pip-audit /absolute/path/security-env/bin/pip-audit --requirements /absolute/path/requirements.txt
+  --target "<项目根目录>/.runtime/staging" --output "<项目根目录>/.runtime/security/before" \
+  --rules "<项目根目录>/.runtime/rules.yml" --semgrep "<项目根目录>/.runtime/security-env/bin/semgrep" \
+  --pip-audit "<项目根目录>/.runtime/security-env/bin/pip-audit" --requirements "<项目根目录>/.runtime/staging/requirements.txt"
 
 # 修复后：一次复扫 + 正常/异常回归 + 自动 init 待复核清单
 python3 "$SKILL_DIR/scripts/round.py" rescan \
-  --target /absolute/path/staging --output /absolute/path/security/after \
-  --baseline /absolute/path/security/before \
-  --rules /absolute/path/rules.yml --semgrep /absolute/path/security-env/bin/semgrep \
-  --tests /absolute/path/runtime/bin/python -B -m unittest discover -s tests -v
+  --target "<项目根目录>/.runtime/staging" --output "<项目根目录>/.runtime/security/after" \
+  --baseline "<项目根目录>/.runtime/security/before" \
+  --rules "<项目根目录>/.runtime/rules.yml" --semgrep "<项目根目录>/.runtime/security-env/bin/semgrep" \
+  --tests "<项目根目录>/.runtime/runtime/bin/python" -B -m unittest discover -s tests -v
 ```
 
 环境只准备一次，规则一次写全；首轮不完整直接退出 2，不进入复核。命中按规则分组批量复核，同一规则同一模式共用一次分析但每条保留独立行号与哈希证据；识别到安全风险或漏洞先交主流程询问用户，用户选择修复后集中修复并只复扫一次，仍有风险或漏洞再次询问用户。`round.py` 只编排，扫描、报告和门禁仍由 `detect.py` 与 `check_review.py` 完成。
@@ -59,38 +59,40 @@ python3 "$SKILL_DIR/scripts/round.py" rescan \
 - 修复回归未执行、失败、零用例、全跳过、计数不可核验，或必需正常/异常测试未实际通过；源码或测试源与执行证据不一致。
 - 前后扫描项目、目标、范围、引擎或规则不同；当前源码、测试、扫描/基线证据、复核记录或校验器变化，仍试图复用旧门禁。
 
-证据变化后在 `W` 建立新的运行记录，重新执行受影响的扫描、回归、`init`、复核和 `gate`，保留历史记录；不覆盖旧清单或手工改哈希以凑通过。schema 1 和 `purpose=demo` 记录仅用于历史回放/样例展示，不能用于当前项目 gate。门禁只核对证据形式与一致性，不能独立证明语义分析、测试断言或授权来源正确，也不能证明不存在漏洞。
+证据变化后在项目运行目录建立新的运行记录，重新执行受影响的扫描、回归、`init`、复核和 `gate`，保留历史记录；不覆盖旧清单或手工改哈希以凑通过。schema 1 和 `purpose=demo` 记录仅用于历史回放/样例展示，不能用于当前项目 gate。门禁只核对证据形式与一致性，不能独立证明语义分析、测试断言或授权来源正确，也不能证明不存在漏洞。
 
 ## 准备
 
 1. 确认实际源码目录、语言与框架。内置规则覆盖 Python Flask 请求输入进入动态 SQL、`shell=True` 命令、不可信 `pickle.loads` 三种路径；其他语言/框架提供适用的本地 YAML 规则，使用 `--rules`。不能把未覆盖语言记为安全通过。
-2. 将运行环境、额外检查证据和报告放在项目外 `W`。OPC 应用扫描复用构建步骤的 `W/staging` 源码副本；从 scan 到 gate 保持该副本不变。修复时保留基线证据，再更新同一暂存目录并复扫，以保持 target/source_root 与比较契约一致。独立扫描遇到并发改写时同样使用隔离副本。
+2. 将运行环境与额外检查证据放在项目运行目录；OPC 面向用户的单文件报告按[统一目录](../references/project-boundary.md#h5-报告统一目录)保存到 `.runtime/docs/source-security.html`。OPC 应用扫描只复制当前应用源码及必要配置、前端资源和依赖声明，按[扫描输入范围](../references/sdlc-scan.md#代码静态检测与报告默认执行)排除非业务文件；已有 `.runtime/staging` 副本符合此范围时复用。从 scan 到 gate 保持该副本不变。修复时保留基线证据，再更新同一暂存目录并复扫，以保持 target/source_root 与比较契约一致。独立扫描遇到并发改写时同样使用隔离副本。
 3. 默认检测会保存原始输出和源码快照。先确认输入与基线不含真实 Key/AKSK；可能含秘密时，先使用不回显、不落原值的工具完成检查，记录脱敏结论，缺安全输出能力则停止。脱敏副本的通过不能证明原文无秘密。模型 Key 项目外原生缓存的已批准例外保持，缓存不进入扫描输入、模型上下文或制品。
 4. 如未有兼容的检测环境，执行：
 
    ```bash
-   python3 "$SKILL_DIR/scripts/bootstrap.py" --env /absolute/path/outside-target/security-env
+   python3 "$SKILL_DIR/scripts/bootstrap.py" --env "<项目根目录>/.runtime/security-env"
    ```
 
    脚本固定安装依赖，保存完整安装日志；Python 低于 3.10 时通过 uv 准备 Python 3.12。可用 `--uv /path/to/uv` 复用现有安装器。扫描和报告脚本自身只使用 Python 标准库。
 
-   bootstrap 与 scan 共用运行配置：日志、设置与版本缓存写入本次项目外目录；优先保留已配置的可信 CA 文件，缺省从扫描器 Python 环境的 certifi 获取。需要企业 CA 时，两者均可传 `--ca-bundle /path/to/trusted.pem`。证书不可用、目录不可写或启动超时均保留失败记录，不关闭证书校验或修改用户全局设置。
+   bootstrap 与 scan 共用运行配置：日志、设置与版本缓存写入本次项目运行目录运行目录；优先保留已配置的可信 CA 文件，缺省从扫描器 Python 环境的 certifi 获取。需要企业 CA 时，两者均可传 `--ca-bundle /path/to/trusted.pem`。证书不可用、目录不可写或启动超时均保留失败记录，不关闭证书校验或修改用户全局设置。
 
 ## 单次检测与展示
 
 ```bash
 python3 "$SKILL_DIR/scripts/detect.py" scan \
-  --target /absolute/path/outside-project/staging \
-  --output /absolute/path/outside-target/security/before \
-  --semgrep /absolute/path/security-env/bin/semgrep
+  --target "<项目根目录>/.runtime/staging" \
+  --output "<项目根目录>/.runtime/security/before" \
+  --semgrep "<项目根目录>/.runtime/security-env/bin/semgrep"
 ```
 
 默认产生 `report/index.html` 和 `report.zip`，以及 `raw.json`、`results.sarif`、`manifest.json`、`summary.json`、`sources.json`、规则快照与执行日志。打开 HTML 即可查看真实风险、行号、源码高亮与原始证据，支持搜索、录屏模式、全屏和结果回放。页面与依赖全部离线可用。
 
-报告模板位于本技能的 `assets/index.html`，页面依赖位于 `assets/assets/` 和 `assets/_shared/`。生成脚本只复制这些报告资源，并保持相对引用；规则、环境依赖清单和演示代码不复制到报告中。
+OPC 中以上扫描运行目录保留在项目运行目录，正式展示和交接使用 `.runtime/docs/source-security.html`。扫描/复核完成或需交用户选择时，按[源码报告导出](../references/sdlc-scan.md)仅复制本轮已生成的单文件 `report/线上安全检测报告.html`；同版本正式报告直接复用，必要时仅从已有证据在项目运行目录生成报告，不重新扫描。单文件已内嵌样式、脚本、字体、图表和下载附件；外置资源、`report.zip` 和原始运行记录继续在项目运行目录。
+
+报告模板位于本技能的 `assets/index.html`，页面依赖位于 `assets/assets/` 和 `assets/_shared/`。生成脚本只复制这些报告资源，并保持相对引用；规则、环境依赖清单和演示代码不复制到报告中。报告遵守[固定模板与成品完整性](../../volcengine-infra-validate/references/execution-contract.md#报告展示)：禁止在模板或生成后的 HTML 中手工追加、删除或修改 HTML、CSS、脚本和页面模块，不能为用户跳过决定另加顶部说明或摘要。决定仅通过正式支持的数据字段生成；没有对应字段时写入既有确认记录、执行记录或 checklist。正式单文件与本轮生成器产物逐字节核对一致后再展示和交接。
 
 - 命令退出 0 仅表示检测执行完整；退出 2 表示错误、漏扫、跳过、空目标、证据不一致或无有效回归。输出另有 `acceptance_status`，未复核默认 `review_required`；命中数另见 `summary.json`。
-- 显式排除非业务内容时传 `--scope /absolute/path/scope.json`，每项必须包含相对 `pattern`、`reason`、`authorization_ref`。排除项完整保留在报告，不能把它们记成已检测。无需排除时不传；不允许凭扫描器默认忽略静默缩减业务范围。
+- 脚本默认排除任意层级的 `.runtime/`、`.venv/`、`node_modules/` 及 `*.log` 文件，排除原因和本规范来源保留在清单与报告中。额外排除非业务内容时传 `--scope /absolute/path/scope.json`，`round.py scan/rescan` 同样支持；每项必须包含相对 `pattern`、`reason`、`authorization_ref`。排除项不能记为已检测，不允许据此隐藏业务问题。
 - 扫描器接收独立清单中的显式文件路径，避免再次遍历项目目录，并纳入被 Git/默认忽略规则隐藏的测试和业务源码。排除范围由 `--scope` 决定；原始结果仍与清单逐项对账，文件漏扫、规则缺失或解析错误继续阻止通过。
 - 版本检查最多 15 秒；完整扫描与回归各默认 300 秒，可用 `--timeout`、`--test-timeout` 调整，均须放在 `--tests` 前。超时终止本次进程树，生成 incomplete 报告和错误证据，不将未完成扫描记为零风险或自动更换目标重试。
 - Python 文件同时执行纯语法解析，避免容错解析将残缺源码记为完整检测；默认使用调用脚本的解释器。项目使用不同 Python 版本时传 `--syntax-python /path/to/project/python`，不会执行或导入被检测源码。
@@ -104,11 +106,11 @@ python3 "$SKILL_DIR/scripts/detect.py" scan \
 
 ```bash
 python3 "$SKILL_DIR/scripts/detect.py" scan \
-  --target /absolute/path/outside-project/staging \
-  --output /absolute/path/outside-target/security/after \
-  --baseline /absolute/path/outside-target/security/before \
-  --semgrep /absolute/path/security-env/bin/semgrep \
-  --tests /absolute/path/outside-project/runtime/bin/python -B -m unittest discover -s tests -v
+  --target "<项目根目录>/.runtime/staging" \
+  --output "<项目根目录>/.runtime/security/after" \
+  --baseline "<项目根目录>/.runtime/security/before" \
+  --semgrep "<项目根目录>/.runtime/security-env/bin/semgrep" \
+  --tests "<项目根目录>/.runtime/runtime/bin/python" -B -m unittest discover -s tests -v
 ```
 
 `--tests` 必须放在末尾，其后的参数作为测试进程的参数数组执行，工作目录是检测目标目录（文件目标则为其父目录）；不经过 shell。仅做首轮诊断扫描时可省略，修复验收必须提供。使用项目原有运行时和真实测试，启用 verbose 输出以记录实际通过的测试名。
@@ -122,10 +124,10 @@ python3 "$SKILL_DIR/scripts/detect.py" scan \
 
 ```bash
 python3 "$SKILL_DIR/scripts/check_review.py" init \
-  --run /absolute/path/security/after --baseline /absolute/path/security/before
+  --run "<项目根目录>/.runtime/security/after" --baseline "<项目根目录>/.runtime/security/before"
 # 按 references/review-gate.md 填写 after/review.json，再执行：
 python3 "$SKILL_DIR/scripts/check_review.py" gate \
-  --run /absolute/path/security/after --baseline /absolute/path/security/before
+  --run "<项目根目录>/.runtime/security/after" --baseline "<项目根目录>/.runtime/security/before"
 ```
 
 `init` 只生成 `pending`，不授予通过；重复运行不覆盖已有复核。`checks` 只能据实记 `verified` / `not_applicable`；当前命中只有有证据的 `false_positive` 可关闭，真实风险保持 `confirmed` 并修复复扫，不能直接把仍命中的记录标为 `fixed`。基线命中只有结合当前代码、复扫和回归证明修复后，才可记 `fixed`。
@@ -136,9 +138,9 @@ python3 "$SKILL_DIR/scripts/check_review.py" gate \
 
 ```bash
 python3 "$SKILL_DIR/scripts/detect.py" report \
-  --run /absolute/path/security/after \
-  --baseline /absolute/path/security/before \
-  --output /absolute/path/security/review
+  --run "<项目根目录>/.runtime/security/after" \
+  --baseline "<项目根目录>/.runtime/security/before" \
+  --output "<项目根目录>/.runtime/security/review"
 ```
 
 **生成报告时核对“通过”区域的名称与规则 ID 对应关系。** 优先使用规则的描述性标题；缺少标题时显示规则 ID，不统一替换成“安全规则检查”。不同规则使用同一标题时，附上各自规则 ID，保留真实检查数量。网页、单文件 HTML 和 ZIP 中的展示保持一致。
@@ -147,9 +149,9 @@ python3 "$SKILL_DIR/scripts/detect.py" report \
 
 ```bash
 python3 "$SKILL_DIR/scripts/detect.py" demo \
-  --output /absolute/path/outside-repo/security-demo \
-  --semgrep /absolute/path/security-env/bin/semgrep \
-  --python /absolute/path/security-env/bin/python
+  --output "<项目根目录>/.runtime/security-demo" \
+  --semgrep "<项目根目录>/.runtime/security-env/bin/semgrep" \
+  --python "<项目根目录>/.runtime/security-env/bin/python"
 ```
 
 在隔离目录展开预制风险/修复样本，实际运行两轮检测及 7 项正常/异常输入回归。页面明确标记“预制样本实测”，不伪装为自动修复或在线云服务。演示代码以 `.py.txt` 保存，避免其被普通仓库检测误判为业务源码；不部署风险样本。

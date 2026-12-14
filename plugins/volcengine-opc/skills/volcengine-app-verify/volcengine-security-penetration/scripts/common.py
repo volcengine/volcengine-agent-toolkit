@@ -50,17 +50,27 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def external(path, project=None):
-    """Resolve symlinks before rejecting raw evidence inside the project/plugin."""
-    path = Path(path).expanduser().resolve()
-    roots = [Path(project).expanduser().resolve()] if project else []
+def work_path(path, project=None):
+    """Allow project runtime outputs while keeping source and plugin directories separate."""
+    requested = Path(path).expanduser().absolute()
+    path = requested.resolve()
+    if project:
+        project_root = Path(project).expanduser().resolve()
+        runtime = project_root / ".runtime"
+        requested_runtime = Path(project).expanduser().absolute() / ".runtime"
+        in_runtime = path == runtime or runtime in path.parents
+        if any(requested == root or root in requested.parents for root in (runtime, requested_runtime)) and not in_runtime:
+            raise ValueError("Runtime paths must remain under .runtime after resolving symlinks")
+        if (path == project_root or project_root in path.parents) and not in_runtime:
+            raise ValueError("Project runtime outputs must be under .runtime")
+    roots = []
     for parent in Path(__file__).resolve().parents:
         if (parent / ".git").exists():
             roots.append(parent)
             break
     roots.append(Path(__file__).resolve().parents[1])
     if any(path == root or root in path.parents for root in roots):
-        raise ValueError("Runtime and raw evidence must be outside the project: " + str(path))
+        raise ValueError("Runtime and raw evidence must be outside the plugin: " + str(path))
     return path
 
 

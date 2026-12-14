@@ -204,6 +204,8 @@ def run_scan(args, phase):
     ]
     if args.baseline:
         command += ["--baseline", str(Path(args.baseline).resolve())]
+    if args.scope:
+        command += ["--scope", str(Path(args.scope).resolve())]
     if args.tests:
         command += ["--tests"] + list(args.tests)
     try:
@@ -268,6 +270,7 @@ def main():
             continue
         sub.add_argument("--target", required=True)
         sub.add_argument("--rules", required=True, help="项目规则 YAML，必须覆盖实际语言与文件类型")
+        sub.add_argument("--scope", help="额外排除范围 JSON，包含 reason 和 authorization_ref")
         sub.add_argument("--semgrep", required=True)
         sub.add_argument("--baseline", help="rescan 必填：首轮扫描目录")
         sub.add_argument("--audit-run", help="Reuse a completed audit of the identical resolved lock")

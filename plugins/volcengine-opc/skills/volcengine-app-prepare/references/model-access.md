@@ -22,11 +22,11 @@ Prepare 的开发子 Agent 读取模型实现资料、案例及必需数据，�
 ```bash
 python3 "$SKILL_DIR/references/volcengine-kms-irsa/scripts/sync_apikey_to_kms.py" \
   --work-dir "$CREDENTIAL_DIR" --region "$KMS_REGION" \
-  --secret-name "$SECRET_NAME" --caller-name "$AGENT_NAME" --execute
+  --secret-name "$SECRET_NAME" --caller-name "<制品目录>GENT_NAME" --execute
 ```
 
 - 组合脚本依次核对版本、native ve 身份及 Ark 管理面状态、账号/地域/项目，验证 KMS stdio 通道，再执行一次 `ve arkcli auth apikey create --yes --format json` 并写入 KMS。沿已有账号和 Profile；显式选择时使用原脚本的 --ve-profile、--ark-profile、--ark-project、--project，不增加先看计划或逐次确认步骤。所有 stdout/stderr 在受控进程内捕获，掩码或后缀同样不回显；`--yes` 仅用于 Key 创建确认，不代表用户同意付费模型测试，不修复失效登录或绕过工具权限。
-- KMS 创建 Generic 凭据，内容含 api_key、api_key_id、base_url，沿原默认加密方式；回读仅在脚本内存中比较，输出非秘密引用、版本及 kms_value_matches。同名内容不一致不覆盖。仅同一任务已创建 Key、尚未完成托管时，沿同一目录调用 upload_kms.py --api-key-id "$ARK_KEY_ID" --execute 接续，不传历史任务 Key 或 KMS 引用。
+- KMS 创建 Generic 凭据，内容含 api_key、api_key_id、base_url，沿原默认加密方式；回读仅在脚本内存中比较，输出非秘密引用、版本及 kms_value_matches。同名内容不一致不覆盖。仅同一任务已创建 Key、尚未完成托管时，沿同一目录调用 upload_kms.py --api-key-id "<制品目录>RK_KEY_ID" --execute 接续，不传历史任务 Key 或 KMS 引用。
 - AUTH_REQUIRED 是通用认证错误，按 operation 区分 native ve 与 Ark 调用；ARK_AUTH_REQUIRED 表示脚本的 Ark 状态检查未通过。保留具体失败阶段和已有创建状态，不仅凭通用错误认定方舟管理面失效，也不假定前置 ve 调用必然恢复 Ark 登录。恢复按原官方认证流程与当前授权执行，续跑使用同一凭据目录。
 - 创建响应须返回唯一准确数字 `key_id`、`created=true` 和 `saved=true`；按该 ID 读回远端列表，核对账号、项目及 `Active` 状态，最多做三次状态查询。创建响应或保存未核实、超时和结果未知时保留原 ID/状态，只查询原结果，不盲目重新创建。
 - API Key 创建在方舟云端，Ark CLI 同时保存原生本地凭据；交付时分别说明云端归属和本地保存状态，不把本机存储描述为额外云空间。原生 identity、`.env` 或 Profile 的项目外存储适用下面的临时豁免。AK/SK 与 STS 不在此豁免范围内，仍遵守原安全要求。

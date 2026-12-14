@@ -20,7 +20,7 @@ metadata:
 
 ## 步骤 1 · 读取交接并确定模式
 
-沿用交接的项目外工作目录 `W` 和记录路径；独立运维可指定或创建项目外的 `W`。从实际部署记录读取 `platform`、地域、资源、运行方式、应用/制品及配置版本、数据目的地、时间窗和授权。OPC 新服务默认 ECS，用户明确要求时才规划 VKE；已有运行环境按指定发布/恢复范围处理；只有实际 VKE 环境才使用 namespace、Pod 和 CRD。
+沿用交接的项目根目录下的 `.runtime` 和记录路径；独立运维已有应用项目时使用该目录，没有应用项目时沿用户指定工作目录。从实际部署记录读取 `platform`、地域、资源、运行方式、应用/制品及配置版本、数据目的地、时间窗和授权。OPC 新服务默认 ECS，用户明确要求时才规划 VKE；已有运行环境按指定发布/恢复范围处理；只有实际 VKE 环境才使用 namespace、Pod 和 CRD。
 
 | 模式 | 进入条件与结束边界 |
 |---|---|
@@ -30,11 +30,11 @@ metadata:
 | `recover` | 执行已授权的具体处置，复验受影响路径并记录观察结果。 |
 | `scale` | 读取已交接的 ECS 伸缩组 ID，在本次容量授权内调整期望实例数，完成新增实例的采集、发布和业务验证后交付实际容量与清单。 |
 
-完整应用交付在资源就绪后，按[运维上下文](references/operations-context.md)将环境绑定、当前机器人及通知 Webhook 引用保存到 `W/ops/service-context.json`。缺少机器人时提示用户在火山控制台手动创建并绑定，记录待办后继续当前交付。
+完整应用交付在资源就绪后，按[运维上下文](references/operations-context.md)将环境绑定、当前机器人及通知 Webhook 引用保存到 `.runtime/ops/service-context.json`。缺少机器人时提示用户在火山控制台手动创建并绑定，记录待办后继续当前交付。
 
 ECS 伸缩组环境必须读取正式绑定中的 `scalingGroupId`、`scalingConfigurationId`、实际期望数/上下限和当前 ECS/EIP 清单版本；按 [组内扩容](references/ecs-scaling.md)查询当前成员，不用实例 ID 或 CP 主机组 ID 代替组 ID。`scale` 使用原生 ve 完成容量调整，再按新增成员进入下述接入与发布阶段，不要求先安装仅用于观测的工具来执行组管理。
 
-首次交付先 `volcengine-infra-deploy → volcengine-app-ops(prepare-collectors) → volcengine-app-deploy`；cp_release.py `status=application_ready` 且实际首发版本已知后，按 [volcengine-app-deploy 并行收尾](../volcengine-app-deploy/SKILL.md#步骤-4--完成发布后启动并行收尾)，主 Agent 直接派发平级入口、安全和单一 configure-app 工人，不串行等待观测再验收。观测工人独占 `W/ops/`、`W/observability/`、观测上下文及报告，统一沿 onboard.py 和 resolved context 处理接入、告警、联系人及看板；不另派重复脚本/云写入工人、不再 spawn。已有环境复用健康组件与未变配置，以共享本轮 `request_id`/`trace_id` 验证数据，不重复安装配置或付费请求。主 Agent 只收短状态/版本/引用、展示和确认；缺联系人由主 Agent 沿步骤 4 一次可选问题处理，后台工人不提问，未提供按原 advisory 继续。按 [ECS 两阶段接入](references/ecs-observability.md)读取运行方式和能力边界。
+首次交付先 `volcengine-infra-deploy → volcengine-app-ops(prepare-collectors) → volcengine-app-deploy`；cp_release.py `status=application_ready` 且实际首发版本已知后，按 [volcengine-app-deploy 并行收尾](../volcengine-app-deploy/SKILL.md#步骤-4--完成发布后启动并行收尾)，主 Agent 直接派发平级入口、安全和单一 configure-app 工人，不串行等待观测再验收。观测工人独占 `.runtime/ops/`、`.runtime/observability/`、观测上下文及报告，统一沿 onboard.py 和 resolved context 处理接入、告警、联系人及看板；不另派重复脚本/云写入工人、不再 spawn。已有环境复用健康组件与未变配置，以共享本轮 `request_id`/`trace_id` 验证数据，不重复安装配置或付费请求。主 Agent 只收短状态/版本/引用、展示和确认；缺联系人由主 Agent 沿步骤 4 一次可选问题处理，后台工人不提问，未提供按原 advisory 继续。按 [ECS 两阶段接入](references/ecs-observability.md)读取运行方式和能力边界。
 
 ## 步骤 2 · 准备操作工具与读取能力
 
@@ -64,10 +64,10 @@ ECS 伸缩组环境必须读取正式绑定中的 `scalingGroupId`、`scalingCon
 
 `diagnose` 按 [事件排查](references/incident.md)对齐发布、请求和资源事件，查询 CM / VMP / TLS / APMPlus / 告警中心及实际平台状态，输出影响、假设和证据后结束。连接 DevOps Agent 时仅传必要资源 ID、发布摘要及脱敏证据，记录任务 ID。
 
-`recover` 先记录具体请求、目标、影响和回退办法，在授权内选择最小可逆动作；`--allow-write` 使用已核实请求与有效授权。版本回退走 volcengine-app-deploy；已交接 ECS 伸缩组内的期望数调整按 [组内扩容](references/ecs-scaling.md)由 volcengine-app-ops 执行，规格、网络、持久化、容量上限或架构变更走 infra 流程。恢复后复核错误率、延迟及告警，并交 volcengine-app-verify 执行公网入口核心验收，在 `W` 记录处置结果。
+`recover` 先记录具体请求、目标、影响和回退办法，在授权内选择最小可逆动作；`--allow-write` 使用已核实请求与有效授权。版本回退走 volcengine-app-deploy；已交接 ECS 伸缩组内的期望数调整按 [组内扩容](references/ecs-scaling.md)由 volcengine-app-ops 执行，规格、网络、持久化、容量上限或架构变更走 infra 流程。恢复后复核错误率、延迟及告警，并交 volcengine-app-verify 执行公网入口核心验收，在项目运行目录记录处置结果。
 
 配置更新或恢复操作可能改变当前验收基线；将最后变更时间、当前制品/配置与本轮业务 request_id 一并交给 volcengine-app-verify。观测查询尽量复用同一批业务请求，避免重复付费模型调用；缺工具或权限按既定能力边界交接，不切换工具绕过限制。
 
 ## 输出 · 分层状态与覆盖范围
 
-`scale` 将组 ID、实际期望数/上下限、成员/EIP 清单和版本回填原环境绑定，分别记录容量完成与新增应用可接流量结果。其他观测结果在 `W` 分列组件准备、应用配置、业务数据三个状态层，并关联目标、版本、时间和证据；保留官方 APMPlus 原生输出枚举，不将其改成 OPC 自定义枚举。已执行但失败、查询失败或证据不足的项保留在对应记录；未执行和现场状态待确认的项放入“尚未实施范围”，不计入就绪、配置生效或数据已验证数量。必需项未完成时不给整体接入成功结论。
+`scale` 将组 ID、实际期望数/上下限、成员/EIP 清单和版本回填原环境绑定，分别记录容量完成与新增应用可接流量结果。其他观测结果在项目运行目录分列组件准备、应用配置、业务数据三个状态层，并关联目标、版本、时间和证据；保留官方 APMPlus 原生输出枚举，不将其改成 OPC 自定义枚举。已执行但失败、查询失败或证据不足的项保留在对应记录；未执行和现场状态待确认的项放入“尚未实施范围”，不计入就绪、配置生效或数据已验证数量。必需项未完成时不给整体接入成功结论。
