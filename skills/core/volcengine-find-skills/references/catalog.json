@@ -206,10 +206,10 @@
       "domain": "数据库",
       "domain_en": "Database",
       "default": false,
-      "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
-      "short_description": "Operate Volcengine databases and Context Search",
-      "keywords": ["数据库", "database", "postgresql", "supabase", "aidap", "baas", "mysql", "rds", "rds mysql"],
-      "default_prompts": ["Create and configure a Volcengine Supabase workspace."],
+      "description": "Build and operate database-backed applications and long-term memory on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
+      "short_description": "Operate Volcengine databases, Context Search, and memory",
+      "keywords": ["数据库", "database", "postgresql", "supabase", "aidap", "baas", "mysql", "rds", "rds mysql", "mem0", "memory", "记忆库", "长期记忆"],
+      "default_prompts": ["Create and configure a Volcengine Supabase workspace.", "Manage a Volcengine Mem0 project and its scoped memories."],
       "skills": [
         {
           "name": "volcengine-db-supabase",
@@ -231,6 +231,13 @@
           "summary": "Query and manage Context Search scenes, agent conversations, multimodal data, models, and inference services with a dependency-free OpenAPI script.",
           "summary_zh": "通过零依赖 OpenAPI 脚本查询和管理 Context Search 场景、Agent 对话、多模态数据、模型与推理服务。",
           "keywords": ["context search", "ctxsearch", "场景列表", "上下文搜索", "agentic", "multimodal", "psr", "检索", "数据入库", "mcp"]
+        },
+        {
+          "name": "volcengine-mem0-memory-management",
+          "path": "plugins/volcengine-database/skills/volcengine-mem0-memory-management",
+          "summary": "Manage Volcengine Mem0 projects, API keys, extraction strategies, and memories scoped by user, agent, or run.",
+          "summary_zh": "管理火山引擎 Mem0 项目、API Key、提取策略，以及按用户、智能体或运行范围隔离的长期记忆。",
+          "keywords": ["mem0", "memory", "memory project", "记忆库", "长期记忆", "记忆项目", "记忆提取", "记忆搜索", "API Key"]
         }
       ]
     },

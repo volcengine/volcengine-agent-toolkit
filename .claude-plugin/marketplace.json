@@ -110,7 +110,7 @@
     {
       "name": "volcengine-database",
       "source": "./plugins/volcengine-database",
-      "description": "Build and operate database-backed applications on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
+      "description": "Build and operate database-backed applications and long-term memory on Volcengine managed database platforms, and query and manage Context Search scenes, data, and agents through the production OpenAPI.",
       "version": "1.11.0",
       "author": {
         "name": "Volcengine Team"
@@ -130,9 +130,14 @@
         "mysql",
         "rds",
         "rds mysql",
+        "mem0",
+        "memory",
+        "记忆库",
+        "长期记忆",
         "volcengine-db-supabase",
         "volcengine-rds-mysql",
-        "volcengine-context-search"
+        "volcengine-context-search",
+        "volcengine-mem0-memory-management"
       ],
       "category": "database"
     },
