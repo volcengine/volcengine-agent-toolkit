@@ -48,6 +48,7 @@ Optional catalogued skills:
 - `volcengine-nlb-operations` — `volcengine-network`; Identify managed NLB resources, diagnose backend health and VIP reachability, configure TCP allowlists, and inspect TLS certificate metadata and security policies.
 - `volcengine-vpc-quota-capacity` — `volcengine-network`; Precheck VPC expansion and CIDR plans; reconcile scoped resource inventories and historical capacity changes.
 - `volcengine-vpc-network-path` — `volcengine-network`; Diagnose effective VPC network paths and review least-privilege changes with association and time-scoped evidence.
+- `volcengine-vod` — `volcengine-video`; Manage Volcengine VOD spaces, uploads, media, playback, subtitles, editing, workflows, domains, delivery, analytics, audit, migration, AI translation, and drama tasks with native VE OpenAPI.
 <!-- END GENERATED: skill-catalog -->
 
 When an optional skill is needed, or an active Volcengine task exceeds the capabilities of the
