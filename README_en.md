@@ -39,6 +39,7 @@ For `ve arkcli ...`, `ve` translates the caller metadata. The Agent does not dup
 | `volcengine-ecs-compute` | ECS Compute | `volcengine-ecs-diagnosis`, `volcengine-task-orchestration`, `volcengine-ecs-consultation`, `volcengine-ecs-instance-selection` | No |
 | `volcengine-service-support` | Service Support | `volcengine-force-conference`, `volcengine-sale`, `volcengine-prepare`, `volcengine-deploy`, `volcengine-iac`, `volcengine-api`, `volcengine-sdk-generator` | No |
 | `volcengine-network` | Network | `volcengine-na-diagnose`, `volcengine-nat-gateway`, `volcengine-nlb-operations`, `volcengine-vpc-quota-capacity`, `volcengine-vpc-network-path` | No |
+| `volcengine-video` | Video | `volcengine-vod` | No |
 <!-- END GENERATED: plugin-catalog -->
 
 The core marketplace entry uses `INSTALLED_BY_DEFAULT`; all optional plugins use `AVAILABLE`.
@@ -91,6 +92,7 @@ are maintained in their plugins; the sync script generates the copies.
 | [`volcengine-nlb-operations`](./plugins/volcengine-network/skills/volcengine-nlb-operations/SKILL.md) | `volcengine-network` | Identify managed NLB resources, diagnose backend health and VIP reachability, configure TCP allowlists, and inspect TLS certificate metadata and security policies. |
 | [`volcengine-vpc-quota-capacity`](./plugins/volcengine-network/skills/volcengine-vpc-quota-capacity/SKILL.md) | `volcengine-network` | Precheck VPC expansion and CIDR plans; reconcile scoped resource inventories and historical capacity changes. |
 | [`volcengine-vpc-network-path`](./plugins/volcengine-network/skills/volcengine-vpc-network-path/SKILL.md) | `volcengine-network` | Diagnose effective VPC network paths and review least-privilege changes with association and time-scoped evidence. |
+| [`volcengine-vod`](./plugins/volcengine-video/skills/volcengine-vod/SKILL.md) | `volcengine-video` | Manage Volcengine VOD spaces, uploads, media, playback, subtitles, editing, workflows, domains, delivery, analytics, audit, migration, AI translation, and drama tasks with native VE OpenAPI. |
 <!-- END GENERATED: skill-catalog -->
 
 ## Default Installation

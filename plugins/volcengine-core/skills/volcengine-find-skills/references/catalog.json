@@ -552,6 +552,30 @@
           ]
         }
       ]
+    },
+    {
+      "name": "volcengine-video",
+      "display_name": "Volcengine Video",
+      "domain": "视频",
+      "domain_en": "Video",
+      "default": false,
+      "description": "Query and manage Volcengine Video on Demand through native VE OpenAPI commands.",
+      "short_description": "Manage VOD media, processing workflows, and delivery",
+      "keywords": ["video", "vod", "视频", "视频点播", "媒资", "转码", "字幕", "工作流"],
+      "default_prompts": [
+        "List all media in this Volcengine VOD space.",
+        "Upload a video, run a processing task, and verify its result.",
+        "Query VOD playback information and delivery statistics."
+      ],
+      "skills": [
+        {
+          "name": "volcengine-vod",
+          "path": "plugins/volcengine-video/skills/volcengine-vod",
+          "summary": "Manage Volcengine VOD spaces, uploads, media, playback, subtitles, editing, workflows, domains, delivery, analytics, audit, migration, AI translation, and drama tasks with native VE OpenAPI.",
+          "summary_zh": "使用 VE 原生 OpenAPI 管理视频点播空间、上传、媒资、播放、字幕、编辑、工作流、域名、分发、统计、审核、迁移、AI 翻译和短剧任务。",
+          "keywords": ["vod", "video on demand", "视频点播", "视频上传", "媒资", "播放地址", "字幕", "转码", "工作流", "刷新预热", "AI 翻译", "短剧"]
+        }
+      ]
     }
   ]
 }

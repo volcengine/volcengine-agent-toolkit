@@ -1,0 +1,27 @@
+{
+  "name": "volcengine-video",
+  "displayName": "Volcengine Video",
+  "description": "Query and manage Volcengine Video on Demand through native VE OpenAPI commands.",
+  "version": "1.13.0",
+  "author": {
+    "name": "Volcengine Team",
+    "email": "volcengine@bytedance.com"
+  },
+  "homepage": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "repository": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "license": "MIT",
+  "keywords": [
+    "volcengine",
+    "cloud",
+    "video",
+    "vod",
+    "视频",
+    "视频点播",
+    "媒资",
+    "转码",
+    "字幕",
+    "工作流",
+    "volcengine-vod"
+  ],
+  "skills": "./skills/"
+}
