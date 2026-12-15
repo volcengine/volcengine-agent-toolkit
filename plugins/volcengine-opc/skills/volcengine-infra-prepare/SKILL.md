@@ -18,7 +18,7 @@ metadata:
 
 资源选型及补差按[资源选型](references/advisor.md)执行。
 
-接收 volcengine-app-prepare 的独立 Terraform 子 Agent 已准备的任务目录、参数和资源依赖，以及从任务开始已并行询价的独立费用子 Agent 和当前报价。默认沿 ECS + AS + EIP + TOS + MySQL + CP 方案，基础资源新建，CP 制品实例/仓库优先复用；只补缺失或变化的规格、参数、依赖和报价，不重新选型、不重算未变化的报价。TOS/CP 配置进入部署文档，沿原规则不纳入预算合计；KMS 仍是凭据依赖，报价展示沿[少量费用资源](../volcengine-calculator-cost/SKILL.md#少量费用资源)规则处理。变化项交原费用子 Agent 使用[费用 CLI](../volcengine-calculator-cost/SKILL.md)更新，AS 派生 ECS/EIP 不重复计价。
+沿用已确定的项目根目录和项目根目录下的 `.runtime`，接收 volcengine-app-prepare 的独立 Terraform 子 Agent 已准备的任务目录、参数和资源依赖，以及从任务开始已并行询价的独立费用子 Agent 和当前报价。默认沿 ECS + AS + EIP + TOS + MySQL + CP 方案，基础资源新建，CP 制品实例/仓库优先复用；只补缺失或变化的规格、参数、依赖和报价，不重新选型、不重算未变化的报价。TOS/CP 配置进入部署文档，沿原规则不纳入预算合计；KMS 仍是凭据依赖，报价展示沿[少量费用资源](../volcengine-calculator-cost/SKILL.md#少量费用资源)规则处理。变化项交原费用子 Agent 使用[费用 CLI](../volcengine-calculator-cost/SKILL.md)更新，AS 派生 ECS/EIP 不重复计价。
 
 直接进入本 Skill、尚无准备结果时，立即启动独立费用子 Agent，使用[费用 CLI](../volcengine-calculator-cost/SKILL.md)按已知地域、产品、数量、候选规格、计费方式和用量假设核价；主 Agent 同时调度独立 Terraform 规划子 Agent 完善选型并推进步骤 2，不等待报价返回才准备模板，也不等待方案确认或完整参数才询价。输入不足先查已知候选和计费规则，标明假设、缺失项及缺价，不捏造金额或填零。只有模板或报价缺失时补该项，不重做另一项；候选规格和费用尚未确认不授权资源创建。
 
@@ -26,7 +26,7 @@ metadata:
 
 ## 步骤 2 · 复用或准备 Terraform
 
-已有 volcengine-app-prepare 准备的模板时，直接使用同一任务目录，仅适配缺失或变化项，不再复制示例、不重建根模块或另建部署目录。模板尚未准备时，仅从插件内 `assets/ecs-mysql-eip-as` 复制完整示例到本任务新目录，再按当前方案修改参数和补充所需依赖。仅尚无模板的新目录可给部署脚本传 `--template ecs-mysql-eip-as` 自动复制；插件模板缺失时直接报错。不要脱离示例重新生成基础资源定义；已有任务沿原目录/state 修复，不覆盖模板。
+已有 volcengine-app-prepare 准备的模板时，直接使用同一任务目录，仅适配缺失或变化项，不再复制示例、不重建根模块或另建部署目录。模板尚未准备时，仅从插件内 `assets/ecs-mysql-eip-as` 复制完整示例到 `.runtime/infra/<任务目录>`；没有应用项目的独立规划沿用户指定目录，再按当前方案修改参数和补充所需依赖。仅尚无模板的新目录可给部署脚本传 `--template ecs-mysql-eip-as` 自动复制；插件模板缺失时直接报错。不要脱离示例重新生成基础资源定义；已有任务沿原目录/state 修复，不覆盖模板。
 
 AS/配置/启动模板/密钥对及启用保留在 Terraform 中；实例运行角色/权限与 ECS 绑定使用 [scaling_role.py](../volcengine-infra-deploy/references/scaling-role-script.md)，只将对应角色定义交给脚本，避免同一角色双重创建。模板输出实际 scaling_group_id，交给脚本等待成员并绑定；不因绑定能力缺口移除 AS 定义或改用 CLI 创建 AS。
 

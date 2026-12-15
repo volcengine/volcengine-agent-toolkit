@@ -4,7 +4,7 @@ AS 组、启动模板/伸缩配置、密钥对、启用及 ECS/EIP 派生继续�
 
 ## 一次创建角色并绑定
 
-复制 [配置样例](../assets/scaling-role.example.json) 到项目外私有目录，替换 profile、region、唯一角色/策略名和本任务 KMS 凭据的准确 TRN。无需提供子网、镜像、ECS 规格或 AS 创建配置。
+复制 [配置样例](../assets/scaling-role.example.json) 到 `.runtime/infra` 内本任务受限目录，替换 profile、region、唯一角色/策略名和本任务 KMS 凭据的准确 TRN。无需提供子网、镜像、ECS 规格或 AS 创建配置。
 
 接收 Terraform 实际输出的 scaling_group_id 后执行：
 

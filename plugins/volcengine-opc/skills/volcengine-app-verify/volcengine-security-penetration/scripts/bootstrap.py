@@ -12,7 +12,7 @@ import urllib.request
 import venv
 import zipfile
 from pathlib import Path
-from common import ENGINE_VERSION, TEMPLATE_REF, external, now, sha256, write_json
+from common import ENGINE_VERSION, TEMPLATE_REF, work_path, now, sha256, write_json
 
 
 def run(argv, log):
@@ -37,7 +37,7 @@ def main():
     parser.add_argument("--template-ref", default=TEMPLATE_REF)
     parser.add_argument("--index-url", default="https://pypi.tuna.tsinghua.edu.cn/simple")
     args = parser.parse_args()
-    work = external(args.work, args.project_root)
+    work = work_path(args.work, args.project_root)
     logs = work / "setup-logs"
     logs.mkdir(parents=True, exist_ok=True)
     if not re.fullmatch(r"[0-9a-f]{40}", args.template_ref):

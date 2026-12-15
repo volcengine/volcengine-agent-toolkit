@@ -35,7 +35,7 @@ AccountId/UserId 使用 JSON 整数，样例中的身份占位字符串必须替
 
 应用 CustomTos 的 Region/Bucket/Path 使用资源部署脚本返回的 artifact.region/bucket/key；该脚本已完成私有上传，CP 阶段不再调用 tosutil 或 TOS SDK 上传真实业务包。流水线模板内的测试 Artifact 上传仍保留。
 
-`functional_test` 仅含 request_url、method=POST、payload_file、response_text_path、timeout_seconds（1~120）。实际业务 URL 与 app_url 的协议/主机/端口一致，不用健康、mock、localhost 或私网地址；URL 不带凭据/查询串，不跟随重定向。独立开发/测试工人按路径准备 `P/W` 中本人持有、0600、非符号链接、最多 64 KiB 的 JSON 对象文件；公开配置只写绝对路径，不嵌入正文/认证头/凭据。云工人部署/触发仅检查文件元数据，不读请求正文；仅 test-only 读取正文并拒绝凭据。response_text_path 为具体对象属性路径，如 data.text，不支持通配/表达式。响应最多 64 KiB，非空文字才通过；不记录原始请求/响应或异常详情，只保存状态、布尔结果、时间和哈希。
+`functional_test` 仅含 request_url、method=POST、payload_file、response_text_path、timeout_seconds（1~120）。实际业务 URL 与 app_url 的协议/主机/端口一致，不用健康、mock、localhost 或私网地址；URL 不带凭据/查询串，不跟随重定向。独立开发/测试工人按路径准备项目运行目录中本人持有、0600、非符号链接、最多 64 KiB 的 JSON 对象文件；公开配置只写绝对路径，不嵌入正文/认证头/凭据。云工人部署/触发仅检查文件元数据，不读请求正文；仅 test-only 读取正文并拒绝凭据。response_text_path 为具体对象属性路径，如 data.text，不支持通配/表达式。响应最多 64 KiB，非空文字才通过；不记录原始请求/响应或异常详情，只保存状态、布尔结果、时间和哈希。
 
 ## 2. 执行脚本
 
@@ -44,7 +44,7 @@ python3 "$SKILL_DIR/scripts/cp_release.py" \
   --config "$RELEASE_CONFIG" --work-dir "$RELEASE_DIR" --execute
 ```
 
-优先复用已有兼容 PyYAML 的项目外解释器；依赖缺失时在项目外环境按[requirements.txt](../scripts/requirements.txt)安装，安装和调用使用同一解释器。缺依赖而未发出云端请求时，补齐后沿原目录执行，不重建资源。正常流程直接执行，不先调用预览或 check-only。
+优先复用已有兼容 PyYAML 的解释器；依赖缺失时在项目运行目录内独立环境按[requirements.txt](../scripts/requirements.txt)安装，安装和调用使用同一解释器。缺依赖而未发出云端请求时，补齐后沿原目录执行，不重建资源。正常流程直接执行，不先调用预览或 check-only。
 
 ## 3. 发布完成判断与并行交接
 

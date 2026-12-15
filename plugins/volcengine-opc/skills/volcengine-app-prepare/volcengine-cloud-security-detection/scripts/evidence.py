@@ -3,6 +3,7 @@ from collections import Counter
 import fnmatch
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 
@@ -14,6 +15,18 @@ SOURCE_SUFFIXES = {
     ".ex", ".exs", ".erl", ".hrl", ".ml", ".mli", ".clj", ".cljs", ".groovy",
     ".sol", ".r", ".pl", ".ps1", ".bat", ".dart", ".jl", ".lisp", ".cl", ".lua",
 }
+
+DEFAULT_EXCLUSIONS = [
+    {
+        "pattern": pattern,
+        "reason": "Non-business runtime, dependencies or logs",
+        "authorization_ref": "volcengine-app-prepare/references/sdlc-scan.md",
+    }
+    for pattern in (
+        ".runtime/*", "*/.runtime/*", "*.log",
+        ".venv/*", "*/.venv/*", "node_modules/*", "*/node_modules/*",
+    )
+]
 
 
 def sha256(path):
@@ -35,7 +48,7 @@ def source_path(root, value):
 
 
 def inventory(target, scope=None):
-    """Include ignored/hidden business sources; only .git is implicit infrastructure."""
+    """Include business sources and record explicit non-business exclusions."""
     target = Path(target).resolve(strict=True)
     root = target if target.is_dir() else target.parent
     scope = scope or {"exclusions": []}
@@ -48,24 +61,39 @@ def inventory(target, scope=None):
         if (not isinstance(item, dict) or not all(isinstance(item.get(k), str) and item[k].strip()
                 for k in ("pattern", "reason", "authorization_ref")) or item["pattern"].startswith("/")):
             raise ValueError("Each exclusion requires a relative pattern, reason and authorization_ref")
+    exclusions = exclusions + [
+        dict(item) for item in DEFAULT_EXCLUSIONS
+        if not any(e["pattern"] == item["pattern"] for e in exclusions)
+    ]
+    scope = {**scope, "exclusions": exclusions}
     files, excluded, errors = {}, {}, []
-    paths = target.rglob("*") if target.is_dir() else [target]
+    paths = [target] if target.is_file() else []
+    if target.is_dir():
+        for directory, subdirs, filenames in os.walk(target):
+            if Path(directory) == root and ".runtime" in subdirs:
+                excluded[".runtime/"] = next(
+                    item for item in exclusions
+                    if fnmatch.fnmatchcase(".runtime/", item["pattern"])
+                )
+            subdirs[:] = [name for name in subdirs if name != ".git" and
+                          not (Path(directory) == root and name == ".runtime")]
+            paths.extend(Path(directory) / name for name in filenames + subdirs)
     for path in sorted(paths):
         relative = path.relative_to(root).as_posix()
-        if ".git" in path.relative_to(root).parts:
+        if ".git" in path.relative_to(root).parts or path.relative_to(root).parts[0] == ".runtime":
             continue
         candidate = (path.suffix.lower() in SOURCE_SUFFIXES or path.name in
                      ("Dockerfile", "Containerfile", "Makefile") or path.name.startswith(".env"))
-        if not candidate:
+        policy = next((e for e in exclusions if fnmatch.fnmatchcase(relative, e["pattern"])), None)
+        if not candidate and not policy:
             continue
         try:
-            source_path(root, relative)
             if not path.is_file():
                 continue
-            policy = next((e for e in exclusions if fnmatch.fnmatchcase(relative, e["pattern"])), None)
             if policy:
                 excluded[relative] = policy
             else:
+                source_path(root, relative)
                 files[relative] = sha256(path)
         except (OSError, ValueError) as error:
             errors.append({"type": "inventory", "message": f"{relative}: {error}"})

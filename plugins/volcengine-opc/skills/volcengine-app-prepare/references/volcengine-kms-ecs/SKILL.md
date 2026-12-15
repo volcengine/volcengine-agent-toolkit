@@ -19,10 +19,10 @@ description: Prepare Ark API Keys in KMS and read them using ECS IAM roles. Use 
 
 ```bash
 python3 "$SKILL_DIR/../volcengine-kms-irsa/scripts/sync_apikey_to_kms.py" \
-  --work-dir "$W" --region "$REGION" --secret-name "$SECRET_NAME"
+  --work-dir "<凭据工作目录>" --region "$REGION" --secret-name "$SECRET_NAME"
 ```
 
-命令默认查看计划；本次创建与写入已获授权后追加 `--execute`。指定已有 Key 时改用共享的 `upload_kms.py --api-key-id <数字 ID>`，沿用同一个项目外工作目录 `W`。脚本内部按 ID 获取原值，经私有 stdio 写入 KMS；回读响应被脚本内部捕获，在内存中比较完整内容。Agent 只接收 ID、凭据引用、版本及 `kms_value_matches` 状态，不接收原值或原始响应。不要另行通过 Agent 可见的 `GetSecretValue` 工具、终端命令或打印响应完成校验。同名内容不匹配时不覆盖，结果未知时按[共享续跑规则](../volcengine-kms-irsa/references/provisioning.md#确认与恢复)核对后继续，不重复创建。
+命令默认查看计划；本次创建与写入已获授权后追加 `--execute`。指定已有 Key 时改用共享的 `upload_kms.py --api-key-id <数字 ID>`，沿用同一个项目外的受限凭据工作目录。脚本内部按 ID 获取原值，经私有 stdio 写入 KMS；回读响应被脚本内部捕获，在内存中比较完整内容。Agent 只接收 ID、凭据引用、版本及 `kms_value_matches` 状态，不接收原值或原始响应。不要另行通过 Agent 可见的 `GetSecretValue` 工具、终端命令或打印响应完成校验。同名内容不匹配时不覆盖，结果未知时按[共享续跑规则](../volcengine-kms-irsa/references/provisioning.md#确认与恢复)核对后继续，不重复创建。
 
 已有 KMS 凭据时跳过创建与写入，核对引用、来源、账号、地域和内容格式。完成凭据准备后继续 ECS 角色接入；无需执行 IRSA 的集群或 ServiceAccount 步骤。
 

@@ -16,11 +16,11 @@ AS/配置/启动模板/密钥对及启用仍按下述 Terraform 路径执行。�
 
 ## 步骤 1 · 创建资源并上传制品
 
-这是 Skill 调度与确认规则，不是既有 `terraform_apply.py` 的宿主硬阻断，也不新增可执行审批门禁或审批框架。 volcengine-app-prepare 步骤 5 等待功能确认、结束或暂停主轮次不取消已授权且运行中的资源工人，也不放弃其跟踪；独立开发/测试继续推进。主 Agent 在结束或暂停前，沿既有 `W/docs/delivery-confirmations.md` 与 `execution-state.json` 的现有结构保存可恢复的工人/任务标识及原 Terraform 目录、state、状态/结果与证据位置引用，后续先恢复跟踪原工人/任务，不因主轮次结束重复派发；不新增字段/schema。
+这是 Skill 调度与确认规则，不是既有 `terraform_apply.py` 的宿主硬阻断，也不新增可执行审批门禁或审批框架。 volcengine-app-prepare 步骤 5 等待功能确认、结束或暂停主轮次不取消已授权且运行中的资源工人，也不放弃其跟踪；独立开发/测试继续推进。主 Agent 在结束或暂停前，沿既有 `delivery-confirmations.md` 与 `execution-state.json` 的现有结构保存可恢复的工人/任务标识及原 Terraform 目录、state、状态/结果与证据位置引用，后续先恢复跟踪原工人/任务，不因主轮次结束重复派发；不新增字段/schema。
 
 主 Agent 在确定架构/资源规格与同方案完整报价齐备同轮必须展示并询问资源创建及候选试部署，不等模板/构建/本地测试/功能确认/最终文档。明确同意即 fresh context 平级派发唯一云工人，模板未齐时仅该工人等交接；规划者停止修改并交出同目录/tfvars/state 写入权后，工人立即以下方 --directory 省略 --artifact 创建获准资源，沿 `scaling_role.py` 及 volcengine-app-ops prepare-collectors，不受 Prepare/步骤 5 暂停影响。按[提前授权规则](../volcengine-infra-validate/references/execution-contract.md#可选提前资源初始化默认-off)区分资源-only 与试部署同意，否/无答复/含糊不云写入，正常后置路径仍可另行授权。
 
-接收 volcengine-app-prepare 已准备、volcengine-infra-prepare 已补差并确认的同一 Terraform 目录和参数文件，直接作为下方 IAC_DIR 和 TFVARS；直接从 volcengine-infra-prepare 首次准备的模板也沿该目录执行。不重新复制模板、重选规格或重算未变报价，不另建根模块或切换 state；仅补缺失或变化项，影响费用或实施范围时先取得对应确认。统一模板覆盖全部新建的 ECS + MySQL + EIP + AS，接收本任务新建 KMS 引用及实例角色配置；CP 所需的新私有 TOS 桶和需要的 STS 上传角色也在首次 apply 前纳入同根模块。新任务在准备好的目录使用独立 state，失败续跑沿同一 state；新建 MySQL 与 AS 按[实际依赖](../volcengine-infra-prepare/references/iac.md)并行创建，ECS/EIP 由新 AS 派生。具体规格、费用和实施范围确认后执行：
+接收 volcengine-app-prepare 已准备、volcengine-infra-prepare 已补差并确认的同一 Terraform 目录和参数文件，完整 OPC 的目录位于 `.runtime/infra/<任务目录>`，直接作为下方 IAC_DIR 和 TFVARS；直接从 volcengine-infra-prepare 首次准备的模板也沿该目录执行。不重新复制模板、重选规格或重算未变报价，不另建根模块或切换 state；仅补缺失或变化项，影响费用或实施范围时先取得对应确认。统一模板覆盖全部新建的 ECS + MySQL + EIP + AS，接收本任务新建 KMS 引用及实例角色配置；CP 所需的新私有 TOS 桶和需要的 STS 上传角色也在首次 apply 前纳入同根模块。新任务在准备好的目录使用独立 state，失败续跑沿同一 state；新建 MySQL 与 AS 按[实际依赖](../volcengine-infra-prepare/references/iac.md)并行创建，ECS/EIP 由新 AS 派生。具体规格、费用和实施范围确认后执行：
 
 ```bash
 python3 scripts/terraform_apply.py --directory "$IAC_DIR" --output-parent "$PRIVATE_DIR" \
@@ -51,7 +51,7 @@ python3 scripts/terraform_apply.py --directory "$IAC_DIR" --output-parent "$PRIV
 
 主 Agent 收到 ready/completed/failed/unknown 即处理和短报，再等待人工答复；异步 pending 不取消获准命令，用户明确停止优先。命令 deadline 与人工等待独立，部分完成沿原 state/任务续未完成项。宿主不能自动恢复时说明需下一轮跟踪，不新建轮询/主机循环或重复云写入。
 
-PLUGIN_CACHE_DIR 沿项目外原缓存，默认并发 10，不增加全量检查。资源创建期间开发归档候选/CP 草稿，资源未 ready 不创建 CP；准备及候选/gate 条件齐备即在授权内试部署，不等本地验收。错误仅修原模板/state，授权、实际阶段、任务、候选与 running/ready/failed/unknown 沿既有确认及 execution-state 引用，不新增字段/schema。失败/未知保留 state/资源，先查原任务，不重复工人/apply、盲重试或删除；暂停主轮次不取消已授权工人，开发测试继续。
+PLUGIN_CACHE_DIR 使用 `.runtime/cache/providers`，已有共享下载缓存可只读复用，默认并发 10，不增加全量检查。资源创建期间开发归档候选/CP 草稿，资源未 ready 不创建 CP；准备及候选/gate 条件齐备即在授权内试部署，不等本地验收。错误仅修原模板/state，授权、实际阶段、任务、候选与 running/ready/failed/unknown 沿既有确认及 execution-state 引用，不新增字段/schema。失败/未知保留 state/资源，先查原任务，不重复工人/apply、盲重试或删除；暂停主轮次不取消已授权工人，开发测试继续。
 
 缺少无关配置时，不中断仍在等待创建的资源；本任务未入 state 的资源先查明结果再恢复。安全组冲突、MySQL import 误替换按[失败修复](references/apply-recovery.md)处理，保留删除保护，不删除重建。
 

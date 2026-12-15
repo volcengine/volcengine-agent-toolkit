@@ -26,4 +26,4 @@
 
 ## 结果记录
 
-部署后由 volcengine-app-verify 将入口结果、访问时间、页面结果和证据路径写入 `W/docs/core-acceptance.md`；后台子 agent 将最小核验结果写入 `W/verify/background-function-check.json`，仅核心业务闭环失败时附失败项和一行原因。轻微问题、非核心业务缺陷和非核心功能不可用不记录。
+部署后由 volcengine-app-verify 将入口结果、访问时间、页面结果和证据路径写入 `.runtime/records/core-acceptance.md`；后台子 agent 将最小核验结果写入 `.runtime/verify/background-function-check.json`，仅核心业务闭环失败时附失败项和一行原因。轻微问题、非核心业务缺陷和非核心功能不可用不记录。

@@ -45,7 +45,7 @@ python3 "$SKILL_DIR/scripts/cp_release.py" \
   --config "$RELEASE_CONFIG" --work-dir "$RELEASE_DIR" --execute
 ```
 
-SKILL_DIR 为本 Skill 目录。新任务使用新的 RELEASE_DIR；选用已有兼容 PyYAML 的项目外解释器，缺失时在项目外环境按 scripts/requirements.txt 安装，并用同一解释器执行脚本。脚本强制创建新工作区、机器组及 ECS 绑定、托管应用和流水线，制品实例/仓库优先复用；同一任务续跑沿用已创建对象。应用创建后等待 10 秒，完成流水线及触发器配置，等待 TOS 首发入口 HTTP 2xx 后返回 `application_ready`，**绝不自动 POST Webhook**。这只是入口就绪，不是 CP 原生首发终态或业务通过。新发布云写入前须提供有效 `functional_test` 配置和私有请求文件元数据；请求正文仅测试工人读取。
+SKILL_DIR 为本 Skill 目录。新任务使用新的 RELEASE_DIR；选用已有兼容 PyYAML 的解释器，缺失时在项目运行目录内独立环境按 scripts/requirements.txt 安装，并用同一解释器执行脚本。脚本强制创建新工作区、机器组及 ECS 绑定、托管应用和流水线，制品实例/仓库优先复用；同一任务续跑沿用已创建对象。应用创建后等待 10 秒，完成流水线及触发器配置，等待 TOS 首发入口 HTTP 2xx 后返回 `application_ready`，**绝不自动 POST Webhook**。这只是入口就绪，不是 CP 原生首发终态或业务通过。新发布云写入前须提供有效 `functional_test` 配置和私有请求文件元数据；请求正文仅测试工人读取。
 
 <a id="步骤-4--完成发布后启动并行收尾"></a>
 
@@ -59,13 +59,13 @@ SKILL_DIR 为本 Skill 目录。新任务使用新的 RELEASE_DIR；选用已有
 
 此规则也适用于提前试部署，可与 volcengine-app-prepare 本地验证/功能确认等待并行；只记实际发布状态，不记最终功能通过。主轮次或步骤 5 暂停不取消已授权云工人；沿既有确认/execution-state 保存任务、原 CP 配置/对象/运行目录及状态，恢复先查原任务，不重复工人/apply/对象创建。新候选只补受影响 gate/验证、同目录 upload-only，再沿既有支持的 CP 修复发版路径，不承诺 cp_release 支持任意脚本配置更新。
 
-- **服务验证（必选）**：volcengine-app-verify CLI curl/HTTP 入口检查及同配置/状态 `cp_release.py --test-only` 的一次公网真实文字操作，由同一有能力工人完成，不再单独派入口/测试工人。独占 `W/verify/` 的服务证据、`W/docs/core-acceptance.md` 及锁内既有 release-state 功能结果，不占后台 core 结果文件，不执行浏览器、点击、截图或图片测试。
-- **安全（必选）**：volcengine-app-verify 内嵌 security-penetration，沿授权范围只读扫描、补查及复核；独占 `W/security-acceptance/`，返回真实结论与生成器实际 HTML/ZIP 路径。
-- **观测与告警（必选，唯一写入者）**：volcengine-app-ops configure-app，独占 `W/ops/`、`W/observability/` 及已有观测上下文/报告；沿 onboard.py 和 `observability/context.resolved.json` 配置/核验 TLS、VMP、APMPlus 日志/指标/Trace、告警、联系人及看板，不另派重复配置或脚本工人。
+- **服务验证（必选）**：volcengine-app-verify CLI curl/HTTP 入口检查及同配置/状态 `cp_release.py --test-only` 的一次公网真实文字操作，由同一有能力工人完成，不再单独派入口/测试工人。独占 `.runtime/verify/` 的服务证据、`.runtime/records/core-acceptance.md` 及锁内既有 release-state 功能结果，不占后台 core 结果文件，不执行浏览器、点击、截图或图片测试。
+- **安全（必选）**：volcengine-app-verify 内嵌 security-penetration，沿授权范围只读扫描、补查及复核；独占 `.runtime/security-acceptance/`，返回真实结论与生成器实际 HTML/ZIP 路径。
+- **观测与告警（必选，唯一写入者）**：volcengine-app-ops configure-app，独占 `.runtime/ops/`、`.runtime/observability/` 及已有观测上下文/报告；沿 onboard.py 和 `observability/context.resolved.json` 配置/核验 TLS、VMP、APMPlus 日志/指标/Trace、告警、联系人及看板，不另派重复配置或脚本工人。
 
-架构已属于 volcengine-app-prepare 步骤 5 的必选同次预览联合验收，不列为部署后可选验收工人。实际资源/观测增量交原开发/架构 owner 回填同一 `P/docs/deployment-architecture.json`，用既有模板和 `render_architecture.py` 更新 HTML，交最终 `W/docs/deployment-architecture.html` 给主 Agent；仅必要时 fresh context 替代原 owner，不新增串行云阶段或第四路默认验收。
+架构已属于 volcengine-app-prepare 步骤 5 的必选同次预览联合验收，不列为部署后可选验收工人。实际资源/观测增量交原开发/架构 owner 回填同一 `.runtime/records/deployment-architecture.json`，用既有模板和 `render_architecture.py` 更新 HTML，交最终 `.runtime/docs/deployment-architecture.html` 给主 Agent；仅必要时 fresh context 替代原 owner，不新增串行云阶段或第四路默认验收。
 
-只传 `W/P`、发布记录、实际入口、资源绑定、同一版本/实例/请求时间窗、上下文及安全证据引用和必要非秘密摘要；不 fork 父会话历史，不传源码/demo 正文、原始日志或秘密。子 Agent 不再 spawn；主 Agent 仅调度、收短状态/版本/证据引用、展示报告、确认和交接，不自行 curl/测试、扫描或重复调用观测脚本。优先复用仍运行且具备职责能力的工人；已结束工人必须 fresh context 替代，不能 send_message-resume，沿原目录/结果继续，不并发接管同一输出。宿主无独立子 Agent 能力时明确受限、请求切换支持环境，必选项保持未完成，不静默主 Agent 兜底。
+只传项目运行目录和项目根目录、发布记录、实际入口、资源绑定、同一版本/实例/请求时间窗、上下文及安全证据引用和必要非秘密摘要；不 fork 父会话历史，不传源码/demo 正文、原始日志或秘密。子 Agent 不再 spawn；主 Agent 仅调度、收短状态/版本/证据引用、展示报告、确认和交接，不自行 curl/测试、扫描或重复调用观测脚本。优先复用仍运行且具备职责能力的工人；已结束工人必须 fresh context 替代，不能 send_message-resume，沿原目录/结果继续，不并发接管同一输出。宿主无独立子 Agent 能力时明确受限、请求切换支持环境，必选项保持未完成，不静默主 Agent 兜底。
 
 入口通过后由同一服务验证工人执行上述 `--test-only`，该次公网真实文字功能通过是流水线触发硬前置，不以“后台非阻塞”略过。额外核心核验仍为原可选非阻塞范围，仅复用有效业务证据，不新增付费调用或默认工人，不嵌套派发。各路共享本次发布的安全业务证据引用、实例及启动后时间窗，观测工人不另做业务测试；测试 Artifact/HTTP 2xx 不代替业务证据，不做 UI 或图片测试。
 
@@ -83,7 +83,7 @@ python3 "$SKILL_DIR/scripts/cp_release.py" \
 
 `--trigger-only` 只复用原 CP 对象，检查匹配功能证据和当前健康后 POST/等待本次运行、RecordID、目标版本终态；最终 `succeeded` 只表示流水线测试 Artifact 发布成功。首发 TOS 功能结果单列，不能验证改变后的制品；按原最终版本策略只定向复检受影响项，不强制全量或图片复测。已接受运行可沿 `--check-only` 只查，重复 `--execute` 仅跟踪原运行、不重建或重发；只有 `--trigger-only` 在明确失败时允许重查入口后一次重试，跨重启累计最多两次 Webhook，未知/仅超时不重发。禁止手工 Webhook curl/ve API。
 
-主 Agent 独占 `W/docs/delivery-confirmations.md`、`execution-state.json`、最终 `W/docs/delivery-report.html` 和交付索引；工人只写所属结果，不改这些文件。主 Agent 展示本轮安全 HTML/ZIP 和架构等成品；观测工人结束并交出上下文写入权后，才汇总最终报告及 `W/ops/service-context.json` 的 `delivery` 最终字段。完整交付须本轮实际最终版本入口 PASS、必选观测配置及真实数据到达（含本轮新 Span，配置读回/查询失败不算通过）、授权扫描及复核实际完成并生成 HTML/ZIP，再沿原报告展示规则交付。保留安全发现、执行错误和覆盖缺口，不把扫描完成写成无风险；必选证据不足不记完成，后台核心核验仍非阻塞。
+主 Agent 独占 `delivery-confirmations.md`、`execution-state.json`、最终 `.runtime/docs/delivery-report.html` 和交付索引；工人只写所属结果，不改这些文件。主 Agent 展示本轮安全 HTML/ZIP 和架构等成品；观测工人结束并交出上下文写入权后，才汇总最终报告及 `.runtime/ops/service-context.json` 的 `delivery` 最终字段。完整交付须本轮实际最终版本入口 PASS、必选观测配置及真实数据到达（含本轮新 Span，配置读回/查询失败不算通过）、授权扫描及复核实际完成并生成 HTML/ZIP，再沿原报告展示规则交付。保留安全发现、执行错误和覆盖缺口，不把扫描完成写成无风险；必选证据不足不记完成，后台核心核验仍非阻塞。
 
 **最终报告必须使用固定模板**：主 Agent 生成首份草稿前，亲自读取[交付报告规范](../volcengine-app-verify/references/delivery-report.md#输出与模板)与[原始模板](../volcengine-app-verify/assets/delivery-report.html)，以原模板为输入，仅替换 `{{FIELD}}` 占位符；不能从空文件手写 HTML、另设计 CSS 或删改模板模块，也不能用工人已读规范代替主 Agent 读取。每次更新仍从原模板和当前字段映射生成。按规范完成模板一致性、资源/费用/用时行及相对链接核对后才展示和记录完整交付；正文可见不等于模板符合要求。模板缺失、无法读取或核对未通过时保留准确待办，不另写页面兜底，不标记完整交付。
 

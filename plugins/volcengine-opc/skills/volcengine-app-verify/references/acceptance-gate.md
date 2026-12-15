@@ -19,14 +19,14 @@ CP 首发 application_ready 后，由同一服务验证工人兼入口与同配�
 
 ## 后台核心功能核验
 
-入口检查通过后，主 Agent 仅在原可选范围直接路由平级后台工人，或复用仍运行且具备能力的工人并传结果引用，不新增默认工人或嵌套派发。主 Agent 不等待、不轮询、不以过程输出阻塞当前会话，安全和观测已并行推进。后台工人按 `P/docs/cloud-acceptance.md`（存在时）核验核心业务，仅 CLI/API，不做 UI/图片测试；共享本轮 request_id/trace_id 和业务证据，真实生成/计费部分仅复用 volcengine-app-deploy/cp_release 有效结果，缺证据记未验证，不另发付费请求。
+入口检查通过后，主 Agent 仅在原可选范围直接路由平级后台工人，或复用仍运行且具备能力的工人并传结果引用，不新增默认工人或嵌套派发。主 Agent 不等待、不轮询、不以过程输出阻塞当前会话，安全和观测已并行推进。后台工人按 `.runtime/records/cloud-acceptance.md`（存在时）核验核心业务，仅 CLI/API，不做 UI/图片测试；共享本轮 request_id/trace_id 和业务证据，真实生成/计费部分仅复用 volcengine-app-deploy/cp_release 有效结果，缺证据记未验证，不另发付费请求。
 
-核验范围只覆盖核心业务闭环。轻微问题、非核心业务缺陷和非核心功能不可用不修复、不升级，静默跳过，不写入主报告、主上下文或交付结论。子 agent 将最小结果写入 `W/verify/background-function-check.json`（`status`、入口、版本、检查时间；仅 `core_failed` 时附失败项和一行原因），不写入非核心问题；核心失败作为非阻塞待办，不改变入口验收结论，不阻塞交付。子 agent 的最终回复只返回 `passed` 或 `core_failed: <一行原因>`，不罗列非核心问题。宿主没有子 agent 能力时记录 `background_check=unavailable` 并继续。
+核验范围只覆盖核心业务闭环。轻微问题、非核心业务缺陷和非核心功能不可用不修复、不升级，静默跳过，不写入主报告、主上下文或交付结论。子 agent 将最小结果写入 `.runtime/verify/background-function-check.json`（`status`、入口、版本、检查时间；仅 `core_failed` 时附失败项和一行原因），不写入非核心问题；核心失败作为非阻塞待办，不改变入口验收结论，不阻塞交付。子 agent 的最终回复只返回 `passed` 或 `core_failed: <一行原因>`，不罗列非核心问题。宿主没有子 agent 能力时记录 `background_check=unavailable` 并继续。
 
 ## 结果记录
 
-入口工人独占入口证据及 `W/docs/core-acceptance.md`，记录本次入口结论、URL、实际版本、访问时间、HTTP/响应结果与证据路径。后台工人只写 `W/verify/background-function-check.json`，不并入入口结论；结果只覆盖本次入口、版本和时间。工人只返回短摘要/引用，不改主 Agent 的最终报告、交付索引、确认或执行状态记录。
+入口工人独占入口证据及 `.runtime/records/core-acceptance.md`，记录本次入口结论、URL、实际版本、访问时间、HTTP/响应结果与证据路径。后台工人只写 `.runtime/verify/background-function-check.json`，不并入入口结论；结果只覆盖本次入口、版本和时间。工人只返回短摘要/引用，不改主 Agent 的最终报告、交付索引、确认或执行状态记录。
 
 入口不可用时记录具体错误，交 [volcengine-app-ops](../../volcengine-app-ops/SKILL.md) 的 `diagnose` 排障或 [volcengine-app-deploy](../../volcengine-app-deploy/SKILL.md) 恢复。恢复后重新执行本核心验收。
 
-Prepare 在 `P/docs/cloud-acceptance.md` 提供入口检查和后台核心功能核验的操作说明，供部署后直接执行。
+Prepare 在 `.runtime/records/cloud-acceptance.md` 提供入口检查和后台核心功能核验的操作说明，供部署后直接执行。

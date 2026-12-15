@@ -96,7 +96,7 @@ After the last pipeline/business restart, use standalone verification with the
 existing resolved context (no ephemeral-role flag by default):
 
 ```bash
-python3 onboard.py verify --context /path/to/W/observability/context.resolved.json --require-data
+python3 onboard.py verify --context /path/to/project/.runtime/observability/context.resolved.json --require-data
 ```
 
 It performs no configuration writes or application restart; host probes and

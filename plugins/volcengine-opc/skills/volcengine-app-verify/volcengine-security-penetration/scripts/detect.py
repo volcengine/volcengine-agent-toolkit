@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-from common import (SCHEMA, external, isolated_env, now, read_json, same_origin,
+from common import (SCHEMA, work_path, isolated_env, now, read_json, same_origin,
                     sha256, target_url, write_json)
 
 BLOCKED_TAGS = {"dos", "bruteforce", "brute", "fuzz", "fuzzing", "rce", "intrusive", "ssrf", "oast"}
@@ -150,7 +150,7 @@ def screen(obj):
 
 def select(args):
     import yaml  # Run with bootstrap's pinned interpreter.
-    work = external(args.work, args.project_root)
+    work = work_path(args.work, args.project_root)
     if (work / "template-manifest.json").exists() or (work / "selected-templates").exists():
         raise ValueError("Use a fresh evidence directory for each selection")
     runtime = read_json(args.runtime)
@@ -211,7 +211,7 @@ def select(args):
 
 def authorize(args):
     target = target_url(args.target)
-    work = external(args.work, args.project_root)
+    work = work_path(args.work, args.project_root)
     authorization = read_json(args.authorization)
     if not isinstance(authorization, dict) or authorization.get("authorized") is not True or authorization.get("environment") not in {"test", "staging", "local"}:
         raise ValueError("An existing authorization record for a non-production test environment is required")

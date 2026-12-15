@@ -21,14 +21,14 @@ veops-cli schema as               # 场景二：检查是否支持 AS 伸缩组�
 ```
 
 - 若 `veops-cli schema devops` 或 `as` 不可用，如实标注 `missing_capability` 并引导升级至对应 CLI 版本或交由控制台配置，不得编造子命令。
-- 所有写操作均要求显式 `--allow-write` 与 `VEOPS_READ_ONLY=false`，且**不接受 `--extra-headers`**；执行前在项目外工作目录 `W` 落盘完整请求体及 SHA-256 占用记录，遵守“一次授权只提交一次、超时先读回不盲重试”。
+- 所有写操作均要求显式 `--allow-write` 与 `VEOPS_READ_ONLY=false`，且**不接受 `--extra-headers`**；执行前在项目运行目录落盘完整请求体及 SHA-256 占用记录，遵守“一次授权只提交一次、超时先读回不盲重试”。
 
 ### 需从实际部署记录读取的参数（全部参数化）
 
 | 参数占位 | 含义 | 来源与约束 |
 |---|---|---|
 | `<region>` | 规则、服务与伸缩组所属物理地域（推荐与 Coding 环境同地域） | 来自已确认部署绑定；APMPlus/VMP/AS 所有云调用显式传 `--region` |
-| `<ecs_instance_id>` / `<public_entry>` | 目标 ECS 实例 ID 与公网业务入口 | 来自 `W` 的当前成员绑定，扩容或替换后刷新 |
+| `<ecs_instance_id>` / `<public_entry>` | 目标 ECS 实例 ID 与公网业务入口 | 来自项目运行目录的当前成员绑定，扩容或替换后刷新 |
 | `<asg_id>` / `<scaling_group_id>` / `<asg_name>` | 已启用期望实例数的 ECS 伸缩组稳定 ID 与名称 | 来自 volcengine-infra-deploy 保存的创建返回值或经 `as.group.list` / `as.group.get` 实测（主节点开启缩容保护）；不以实例 ID 或 CP 主机组 ID 代填 |
 | `<service_name>` / `<workspace>` | APMPlus-Server 注册服务名与数据工作区（如 `default`） | 经 `apmplus-server.workspace.list`、`apmplus-server.service.list` 实测 |
 | `<notification_policy_id>` | 已有告警中心通知策略 ID 或明确选定的 `"default"` | 经 `alert.notification-policy.list` 实测并核对产品渠道支持 |
@@ -87,7 +87,7 @@ veops-cli schema as               # 场景二：检查是否支持 AS 伸缩组�
 
 ```bash
 VEOPS_READ_ONLY=false veops-cli --region "<region>" alert.rule.create \
-  --allow-write --input "@$W/alert-rule-create-request.json"
+  --allow-write --input "@<项目根目录>/.runtime/alert-rule-create-request.json"
 ```
 
 创建完成后，按返回的**完整告警中心全局 ID**（`Result.Data[0]`）调用 `alert.rule.list` 完整读回并按名称复查防重。交付时始终使用完整全局 ID，控制台详情链接使用读回的原生 ID：
@@ -183,7 +183,7 @@ VEOPS_READ_ONLY=false veops-cli --region "<region>" alert.rule.create \
 
 ```bash
 VEOPS_RUNTIME_MODE=direct VEOPS_READ_ONLY=false veops-cli --region "<region>" --allow-write \
-  devops.response-plan.create --input "@$W/response-plan-create-request.json"
+  devops.response-plan.create --input "@<项目根目录>/.runtime/response-plan-create-request.json"
 ```
 
 ---
@@ -199,7 +199,7 @@ VEOPS_RUNTIME_MODE=direct veops-cli --region "<region>" devops.response-plan.lis
   --input '{"space_id":"<space_id>","page":1,"page_size":50}'
 ```
 
-逐项核对 `Enabled=true`、`ExecutionMode=rule_watch`、`AlertTrigger.Enabled=true`、`MatchRule.Source/RuleRefs`、`Notification.Enabled/Targets` 及 `CurrentVersionNo`，并将脱敏核验记录保存在 `W`。
+逐项核对 `Enabled=true`、`ExecutionMode=rule_watch`、`AlertTrigger.Enabled=true`、`MatchRule.Source/RuleRefs`、`Notification.Enabled/Targets` 及 `CurrentVersionNo`，并将脱敏核验记录保存在项目运行目录。
 
 ### 严格分层交付声明（禁止混淆）
 

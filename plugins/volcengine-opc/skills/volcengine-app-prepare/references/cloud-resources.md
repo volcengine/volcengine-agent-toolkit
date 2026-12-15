@@ -10,7 +10,7 @@ Prepare 由独立子 Agent 并行完成架构/Terraform 和费用分析；架构
 - 同时启动独立 Terraform 子 Agent，按初始候选方案仅从插件内 `volcengine-infra-prepare/assets/ecs-mysql-eip-as` 完整复制到本任务新目录。沿[模板准备要求](../../volcengine-infra-prepare/SKILL.md#步骤-2--复用或准备-terraform)按应用依赖和可售规格优化参数及必要配置，不重新生成基础资源定义；参数未定先标明待补项，后续沿同一目录补差。
 - 模板保留同根模块的网络、AS/配置/启动模板/密钥对及启用、MySQL、存储，以及 CP 首发所需私有 TOS 桶和必要的独立 STS 上传角色/限定路径策略。ECS/EIP 由 AS 派生，AS 最小/期望/最大为 0/1/10；MySQL 默认 SingleNode，仅明确选择 DoubleNode 时补备用区并按 2 节点更新报价。保留主干密码校验、安全组就绪时序和默认出站规则要求。
 - 实例运行角色/权限与逐台 ECS 绑定仅由后续 [scaling_role.py](../../volcengine-infra-deploy/references/scaling-role-script.md) 处理，不在 Terraform 重复声明该角色；AS 创建和管理仍在 Terraform。KMS 仅引用本任务既有凭据脚本结果，不询价或计入预算；CP、TOS 及可观测平台的预算排除规则保持不变。
-- 主 Agent 将需求和依赖变化同步给两个子 Agent，汇总同一模板目录、参数、完整报价及待补项，沿已有资源部署文档和项目外资料交接，不新增脚本、交接契约文件或 schema。仅本地或只读任务不自动扩展到上云准备。
+- 主 Agent 将需求和依赖变化同步给两个子 Agent，汇总同一模板目录、参数、完整报价及待补项，沿已有资源部署文档和项目运行目录中的运行资料交接，不新增脚本、交接契约文件或 schema。仅本地或只读任务不自动扩展到上云准备。
 - volcengine-infra-prepare 不重复制模板、重选或重算未变项。按[提前路径](../../volcengine-infra-validate/references/execution-contract.md#可选提前资源初始化默认-off)同意即派发唯一云工人，规划模板交接后同目录/state `terraform_apply.py --directory` 省略 artifact 创建资源，沿角色/采集准备；真实候选与同版源码 gate/报告就绪即 upload-only，uploaded/reused 后 CP 试部署，不等本地测试/功能确认/五类最终文档。历史资源-only 同意需补试部署授权；同范围费用不重复确认，变化只确认受影响项。完整交付仍需功能接受及同候选最终验收。
 
 ## OPC 默认资源方案
@@ -64,10 +64,10 @@ Prepare 由独立子 Agent 并行完成架构/Terraform 和费用分析；架构
 
 ## 声明与清单
 
-- `P/docs/cloud-resources.yaml` 按云产品组织数量、通用规格与容量；`P/docs/service-requirements.md` 是同一版本的正式询价输入，字段见[清单约定](analyse.md#服务资源需求清单)。
+- `.runtime/records/cloud-resources.yaml` 按云产品组织数量、通用规格与容量；`.runtime/records/service-requirements.md` 是同一版本的正式询价输入，字段见[清单约定](analyse.md#服务资源需求清单)。
 - 每个产品记录明确数量与单位、通用规格与容量、简短用途。不同规格组分别写明数量，默认每个产品一行；产品内部资源与组件不展开成独立产品行。
 - 清单只包含分类查询表中的基础产品，涵盖采购、按量、复用和计费待核场景；其他资源按实际需求保留在部署文档并在报价折叠区提示；SSL/TLS 证书与 DNS/云解析不进入此清单，接入需求仅在用户选用后写入资源部署文档。资源部署文档覆盖全部依赖，包括免费与复用产品。托管控制面、节点池、监听器、PVC、Namespace 等不单列采购产品；需操作的对象在资源部署文档引用配置，不重复计费。
-- 只保留产品数量、规格、容量和用途。使用场景、资源依赖、网络/挂载/权限要求在 `docs/resource-deployment.md` 简述并引用部署配置；运行操作在部署说明书，云上场景在验收标准，本地结果在 checklist。
+- 只保留产品数量、规格、容量和用途。使用场景、资源依赖、网络/挂载/权限要求在 `.runtime/records/resource-deployment.md` 简述并引用部署配置；运行操作在部署说明书，云上场景在验收标准，本地结果在 checklist。
 - 正文和声明说明字段遵循[正式交付内容规范](delivery-documents.md)。用户已给的地域、预算、复用信息和正式资料位置通过内部上下文传递；实际 SKU、资源 ID、认证缓存与秘密不写入需求表。
 - 配置依据使用本地测量或明确标注的容量假设，记录单位。运行时长和月度流量/请求量等费用估算假设由 Prepare 的费用子 Agent 完成，volcengine-infra-prepare 仅补缺失或变化项。按满足功能、安全、稳定性和可观测要求的最小需求提取产品数量与容量；全量依赖不因免费而遗漏，费用清单按可能的采购或增量计费范围筛选。
 
@@ -101,4 +101,4 @@ Prepare 由独立子 Agent 并行完成架构/Terraform 和费用分析；架构
 | RDS for MySQL | 1 个实例 | MySQL SingleNode；选择当前可售且满足数据需求的最小套餐，存储按数据需求定义最小容量 | 关系数据持久化 |
 | EIP | 1 个地址 | BGP 多线，带宽上限 5 Mbps | 公网访问 |
 
-ECS 以默认 2 vCPU/4 GiB 起步，架构按应用运行时、制品兼容性、采集组件支持及实际可售规格选择；独立 MySQL 沿默认方案规划，额外数据盘、CR 或 VKE 按已确认需求补充。正式清单采用[云产品模板](../assets/service-requirements.md)，完整填写当前产品的询价需求。原始测量与草稿保存在项目外 `W`。
+ECS 以默认 2 vCPU/4 GiB 起步，架构按应用运行时、制品兼容性、采集组件支持及实际可售规格选择；独立 MySQL 沿默认方案规划，额外数据盘、CR 或 VKE 按已确认需求补充。正式清单采用[云产品模板](../assets/service-requirements.md)，完整填写当前产品的询价需求。原始测量与草稿保存在项目运行目录。

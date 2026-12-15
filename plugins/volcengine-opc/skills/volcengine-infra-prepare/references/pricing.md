@@ -11,6 +11,6 @@ MySQL 默认 SingleNode 单节点，计算规格数量为 1，存储/备份按�
    新建 ECS 伸缩组的常态费用按初始期望 1 台及对应 EBS/EIP 计算；最大 10 仅用于上限场景，不按 10 台常驻计费。由伸缩组分配不改变 ECS/EBS/EIP 的产品计费归属，按实际成员及流量对账，不再重复计入独立创建的 ECS/EIP。
 
 3. Prepare 基础资源表只列分类查询表中的基础类别，其余依赖记录在全量资源部署文档；分类不表示产品实际免费。费用子 Agent 根据当前项目源码、配置、架构和上云计划，执行报价 Skill 的[配套资源检查清单](../../volcengine-calculator-cost/references/product-routing.md#配套资源检查清单)，将涉及的其他资源交报价 Skill 在折叠区展示费用提示，不精确询价，也不以其缺价阻塞基础报价；基础资源合计只汇总主表数值。证书/DNS 保留用户已选的接入范围，费用提示按类别处理。汇总常态月费、弹性上限和一次性费用，与同一全量 Terraform 资源方案对应，不要求预检证据。
-4. 费用计算及产出结果按 [火山引擎询价与预算](../../volcengine-calculator-cost/SKILL.md)进行。主 Agent 派发费用任务时按[火山引擎询价与预算](../../volcengine-calculator-cost/SKILL.md)执行。用该 Skill 的 `scripts/render_quote.py` 和固定 `assets/quote.html` 模板生成 `W/docs/报价单.html`，随费用计划一并移交并按报告展示规则打开。
+4. 费用计算及产出结果按 [火山引擎询价与预算](../../volcengine-calculator-cost/SKILL.md)进行。主 Agent 派发费用任务时按[火山引擎询价与预算](../../volcengine-calculator-cost/SKILL.md)执行。用该 Skill 的 `scripts/render_quote.py` 和固定 `assets/quote.html` 模板生成 `.runtime/docs/报价单.html`，随费用计划一并移交并按报告展示规则打开。
 
 [Volcengine Sale 询价流程](https://github.com/volcengine/volcengine-agent-toolkit/blob/main/plugins/volcengine-service-support/skills/volcengine-sale/references/price/README.md)

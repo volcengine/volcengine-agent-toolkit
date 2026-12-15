@@ -68,7 +68,7 @@ are specified in [Startup Configuration Contract](../scripts/observability-onboa
 `alerts_contacts_activated` 失败，点击后重跑 `verify` 即通过；`requireDelivery=false` 可把该检查降为告警项。
 VMP 看板不在脚本范围；应用侧 SDK 注入与 OTLP 参数仍由 volcengine-app-deploy 通过 CP 发布。实例角色以
 `DescribeInstancesIamRoles` 判定并优先复用，已有角色只追加按主题限定的策略。
-脚本产出的是组件准备与接入证据，写入 `W/observability/runs/<UTC 时间戳>/<phase>.json`，作为 `prepare-collectors`
+脚本产出的是组件准备与接入证据，写入 `.runtime/observability/runs/<UTC 时间戳>/<phase>.json`，作为 `prepare-collectors`
 和 `configure-app` 的检查点证据引用。
 
 实测（lingtu，cn-beijing，单 ECS，2026-12-07）：全新命名空间 `opc-lingtu-cold4` 冷启动

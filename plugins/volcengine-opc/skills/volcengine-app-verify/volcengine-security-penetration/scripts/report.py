@@ -14,7 +14,7 @@ import zipfile
 from html_export import write_html_export
 from pathlib import Path
 from urllib.parse import urlsplit
-from common import (ALIAS, SCHEMA, Publisher, external, jsonl, now, read_json,
+from common import (ALIAS, SCHEMA, Publisher, work_path, jsonl, now, read_json,
                     same_origin, sha256, target_url, write_json)
 
 CHECKS = [
@@ -480,8 +480,8 @@ def render(summary, output, assets):
 
 
 def generate(evidence, output, review_path=None, project=None):
-    root = external(evidence, project)
-    output = external(output, project)
+    root = work_path(evidence, project)
+    output = work_path(output, project)
     if output == root or root in output.parents or output in root.parents:
         raise ValueError("Keep the shareable report separate from raw evidence")
     if output.exists() and any(output.iterdir()):
