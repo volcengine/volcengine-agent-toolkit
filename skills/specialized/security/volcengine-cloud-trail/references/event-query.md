@@ -36,6 +36,7 @@ JSONC。
 - 标识类型结合用户表述、所属产品和上下文确定。应用 ID、资源 ID、账号 ID 分别使用对应查询能力；产品 API Key 的调用记录按该产品日志能力查询，确认是云账号 AK 后使用 `AccessKeyID`。logid 确认为审计请求 ID 后使用 `RequestID`。
 - 用户明确查询 IAM 子用户操作或登录时，直接说明本账号权限范围内支持的查询维度，再按已有条件查询。
 - 资源操作：优先使用 `--resource-id <id>`；明确写操作再加 `--operation write`，明确读操作加 `read`。
+- 来源 IP：使用 `--condition SourceIPAddress=<ip>`，传入单个完整 IPv4 或 IPv6 值，原样匹配，不做地址归一化或网段解析；值不允许双引号。与其他普通条件按 AND 组合。
 - 构造查询条件需要事件源或事件名、且无法确定时，按[解析事件名](#解析事件名)流程处理。仅按 RequestID、EventID 或资源 ID 等条件查询时，无需额外解析事件名。
 - 登录条件与资源条件分开查询；`--operation` 和 `--resource-id` 配套使用；重复或冲突条件在 API 前拒绝。
 
@@ -62,6 +63,7 @@ IAM 用户名可映射为 `IdentityType=IAMUser` 与 `IdentityName=<name>`。数
 ```bash
 python3 scripts/cloud_trail.py --expected-account-id <account-id> events lookup --signin-action login --lookback-days 3
 python3 scripts/cloud_trail.py --expected-account-id <account-id> events lookup --resource-id vpc-<id> --operation write --lookback-days 7
+python3 scripts/cloud_trail.py --expected-account-id <account-id> events lookup --condition SourceIPAddress=192.0.2.1 --lookback-days 3 --fetch-all
 python3 scripts/cloud_trail.py --expected-account-id <account-id> events lookup --start-time <recent-rfc3339-start> --end-time <recent-rfc3339-end> --condition ErrorCode=AccessDenied --all
 ```
 
@@ -124,7 +126,7 @@ python3 scripts/cloud_trail.py events resolve --service vpc --keyword Delete --r
 ## 条件 allowlist
 
 `EventSource`、`EventName`、`IdentityType`、`IdentityName`、`EventID`、`RequestID`、
-`AccessKeyID`、`Region`、`ResourceType`、`ResourceID`、`ApiVersion`、`ErrorCode`、`ReadOnly`。
+`AccessKeyID`、`SourceIPAddress`、`Region`、`ResourceType`、`ResourceID`、`ApiVersion`、`ErrorCode`、`ReadOnly`。
 `ReadOnly` 必须是字符串 `true` 或 `false`。
 
 ## 输出规范

@@ -174,7 +174,7 @@
     {
       "name": "volcengine-security",
       "source": "./plugins/volcengine-security",
-      "description": "Assess security and compliance posture, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
+      "description": "Investigate customer-reported account security incidents, assess compliance, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
       "version": "1.13.0",
       "author": {
         "name": "Volcengine Team"
@@ -187,6 +187,10 @@
         "cloud",
         "安全",
         "security",
+        "incident",
+        "账号安全事件",
+        "盗号",
+        "AK 泄露",
         "compliance",
         "合规",
         "配置审计",
@@ -198,7 +202,8 @@
         "backfill",
         "补投",
         "volcengine-compliance",
-        "volcengine-cloud-trail"
+        "volcengine-cloud-trail",
+        "volcengine-incident-investigation"
       ],
       "category": "security"
     },

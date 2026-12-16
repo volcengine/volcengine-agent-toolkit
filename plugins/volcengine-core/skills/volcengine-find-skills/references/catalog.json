@@ -319,12 +319,13 @@
       "domain": "安全",
       "domain_en": "Security",
       "default": false,
-      "description": "Assess security and compliance posture, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
-      "short_description": "Assess compliance and manage CloudTrail audit data",
-      "keywords": ["安全", "security", "compliance", "合规", "配置审计", "rego", "cloudtrail", "cloud_trail", "操作审计", "审计日志", "backfill", "补投"],
+      "description": "Investigate customer-reported account security incidents, assess compliance, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
+      "short_description": "Investigate security incidents, assess compliance and audit",
+      "keywords": ["安全", "security", "incident", "账号安全事件", "盗号", "AK 泄露", "compliance", "合规", "配置审计", "rego", "cloudtrail", "cloud_trail", "操作审计", "审计日志", "backfill", "补投"],
       "default_prompts": [
         "Review this Volcengine account's compliance posture.",
-        "Investigate these Volcengine audit events and safely manage the relevant CloudTrail."
+        "Investigate these Volcengine audit events and safely manage the relevant CloudTrail.",
+        "Investigate suspicious access to my Volcengine account and trace identity, resource, and cost impact."
       ],
       "skills": [
         {
@@ -340,6 +341,13 @@
           "summary": "Query CloudTrail audit logs and manage trails and backfill delivery tasks.",
           "summary_zh": "查询操作审计日志，并管理跟踪和历史补投任务。",
           "keywords": ["cloudtrail", "cloud_trail", "操作审计", "审计日志", "trail", "跟踪", "backfill", "补投", "security"]
+        },
+        {
+          "name": "volcengine-incident-investigation",
+          "path": "plugins/volcengine-security/skills/volcengine-incident-investigation",
+          "summary": "Investigate customer-reported account security incidents, trace identity and resource activity, assess cost impact, and verify containment.",
+          "summary_zh": "调查客户主动报告的账号安全事件，追溯身份与资源操作、评估费用影响并复查止损结果。",
+          "keywords": ["incident", "investigation", "account security", "credential compromise", "账号安全事件", "盗号", "AK 泄露", "未授权操作", "陌生成员", "可疑 IP", "异常费用", "止损"]
         }
       ]
     },

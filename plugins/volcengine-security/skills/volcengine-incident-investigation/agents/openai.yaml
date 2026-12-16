@@ -1,0 +1,4 @@
+interface:
+  display_name: "火山引擎账号安全事件调查"
+  short_description: "调查客户主动报告的账号安全事件，追溯身份、权限、资源和费用影响"
+  default_prompt: "使用 $volcengine-incident-investigation 调查我报告的火山引擎账号安全异常，梳理证据链、影响范围和止损步骤。"
