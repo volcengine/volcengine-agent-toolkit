@@ -34,7 +34,7 @@ For `ve arkcli ...`, `ve` translates the caller metadata. The Agent does not dup
 | `volcengine-storage` | Storage | `volcengine-tosutil`, `volcengine-tls`, `volcengine-tls-logcollector` | No |
 | `volcengine-database` | Database | `volcengine-bytehouse-answer`, `volcengine-bytehouse-diagnose`, `volcengine-bytehouse-query`, `volcengine-db-supabase`, `volcengine-rds-mysql`, `volcengine-redis`, `volcengine-context-search`, `volcengine-mem0-memory-management` | No |
 | `volcengine-containers-middleware` | Containers and Middleware | `volcengine-vefaas` | No |
-| `volcengine-security` | Security | `volcengine-compliance`, `volcengine-cloud-trail`, `volcengine-incident-investigation` | No |
+| `volcengine-security` | Security | `volcengine-compliance`, `volcengine-cloud-trail`, `volcengine-security` | No |
 | `volcengine-identity-access-control` | Identity and Access Control | `volcengine-landing-zone` | No |
 | `volcengine-ecs-compute` | ECS Compute | `volcengine-ecs-diagnosis`, `volcengine-task-orchestration`, `volcengine-ecs-consultation`, `volcengine-ecs-instance-selection` | No |
 | `volcengine-service-support` | Service Support | `volcengine-force-conference`, `volcengine-sale`, `volcengine-prepare`, `volcengine-deploy`, `volcengine-iac`, `volcengine-api`, `volcengine-sdk-generator` | No |
@@ -75,7 +75,7 @@ are maintained in their plugins; the sync script generates the copies.
 | [`volcengine-vefaas`](./plugins/volcengine-containers-middleware/skills/volcengine-vefaas/SKILL.md) | `volcengine-containers-middleware` | Deploy veFaaS applications and MCP servers, and manage functions, sandboxes, and OpenAPI calls through the vefaas CLI. |
 | [`volcengine-compliance`](./plugins/volcengine-security/skills/volcengine-compliance/SKILL.md) | `volcengine-security` | Recommend compliance baselines, report posture, author custom Rego rules, and deliver Config events and snapshots to TOS, TLS, or SNS. |
 | [`volcengine-cloud-trail`](./plugins/volcengine-security/skills/volcengine-cloud-trail/SKILL.md) | `volcengine-security` | Query CloudTrail audit logs and manage trails and backfill delivery tasks. |
-| [`volcengine-incident-investigation`](./plugins/volcengine-security/skills/volcengine-incident-investigation/SKILL.md) | `volcengine-security` | Investigate customer-reported account security incidents, trace identity and resource activity, assess cost impact, and verify containment. |
+| [`volcengine-security`](./plugins/volcengine-security/skills/volcengine-security/SKILL.md) | `volcengine-security` | Investigate unexplained account activity, assess current access and impact, plan incident response, and verify mitigation effects. |
 | [`volcengine-landing-zone`](./plugins/volcengine-identity-access-control/skills/volcengine-landing-zone/SKILL.md) | `volcengine-identity-access-control` | Consult, set up, and manage Volcengine landing zones and account baselines, and deploy solutions or blueprints. |
 | [`volcengine-ecs-diagnosis`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-diagnosis/SKILL.md) | `volcengine-ecs-compute` | Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval. |
 | [`volcengine-task-orchestration`](./plugins/volcengine-ecs-compute/skills/volcengine-task-orchestration/SKILL.md) | `volcengine-ecs-compute` | Coordinate cross-product cloud changes through explicit plans, approval boundaries, idempotency, resume evidence and compensation; delegate product-specific execution. |

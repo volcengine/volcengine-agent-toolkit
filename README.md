@@ -28,7 +28,7 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | `volcengine-storage` | 存储 | `volcengine-tosutil`、`volcengine-tls`、`volcengine-tls-logcollector` | 否 |
 | `volcengine-database` | 数据库 | `volcengine-bytehouse-answer`、`volcengine-bytehouse-diagnose`、`volcengine-bytehouse-query`、`volcengine-db-supabase`、`volcengine-rds-mysql`、`volcengine-redis`、`volcengine-context-search`、`volcengine-mem0-memory-management` | 否 |
 | `volcengine-containers-middleware` | 容器与中间件 | `volcengine-vefaas` | 否 |
-| `volcengine-security` | 安全 | `volcengine-compliance`、`volcengine-cloud-trail`、`volcengine-incident-investigation` | 否 |
+| `volcengine-security` | 安全 | `volcengine-compliance`、`volcengine-cloud-trail`、`volcengine-security` | 否 |
 | `volcengine-identity-access-control` | 身份与访问控制 | `volcengine-landing-zone` | 否 |
 | `volcengine-ecs-compute` | 弹性计算 | `volcengine-ecs-diagnosis`、`volcengine-task-orchestration`、`volcengine-ecs-consultation`、`volcengine-ecs-instance-selection` | 否 |
 | `volcengine-service-support` | 服务支持 | `volcengine-force-conference`、`volcengine-sale`、`volcengine-prepare`、`volcengine-deploy`、`volcengine-iac`、`volcengine-api`、`volcengine-sdk-generator` | 否 |
@@ -68,7 +68,7 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | [`volcengine-vefaas`](./plugins/volcengine-containers-middleware/skills/volcengine-vefaas/SKILL.md) | `volcengine-containers-middleware` | 通过 vefaas CLI 部署 veFaaS 应用和 MCP 服务，管理函数、沙箱并调用 OpenAPI。 |
 | [`volcengine-compliance`](./plugins/volcengine-security/skills/volcengine-compliance/SKILL.md) | `volcengine-security` | 推荐合规基线、汇总合规结果、编写 Rego 规则，把配置审计事件和快照投递到 TOS、TLS 或 SNS。 |
 | [`volcengine-cloud-trail`](./plugins/volcengine-security/skills/volcengine-cloud-trail/SKILL.md) | `volcengine-security` | 查询操作审计日志，并管理跟踪和历史补投任务。 |
-| [`volcengine-incident-investigation`](./plugins/volcengine-security/skills/volcengine-incident-investigation/SKILL.md) | `volcengine-security` | 调查客户主动报告的账号安全事件，追溯身份与资源操作、评估费用影响并复查止损结果。 |
+| [`volcengine-security`](./plugins/volcengine-security/skills/volcengine-security/SKILL.md) | `volcengine-security` | 调查账号异常活动，核实当前访问能力与影响，制定应对方案并验证措施效果。 |
 | [`volcengine-landing-zone`](./plugins/volcengine-identity-access-control/skills/volcengine-landing-zone/SKILL.md) | `volcengine-identity-access-control` | 咨询、搭建和管理火山引擎 Landing Zone 与账号基线，并支持部署方案或蓝图。 |
 | [`volcengine-ecs-diagnosis`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-diagnosis/SKILL.md) | `volcengine-ecs-compute` | 基于有界证据诊断 ECS 连通性、CPU 权限缺口、磁盘历史与安全规则漂移，仅在明确确认计划后执行单规则修复。 |
 | [`volcengine-task-orchestration`](./plugins/volcengine-ecs-compute/skills/volcengine-task-orchestration/SKILL.md) | `volcengine-ecs-compute` | 协调跨产品云资源变更的计划、授权、幂等、续跑证据和补偿，产品专用执行委托对应技能。 |
