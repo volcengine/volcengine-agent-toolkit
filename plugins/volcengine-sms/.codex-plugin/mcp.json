@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "volcengine-sms": {
+      "url": "https://sms.mcp.volcbiz.com/mcp"
+    }
+  }
+}

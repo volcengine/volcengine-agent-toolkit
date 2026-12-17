@@ -1,0 +1,28 @@
+{
+  "name": "volcengine-sms",
+  "displayName": "火山引擎短信",
+  "description": "办理火山引擎短信资质、签名和模板，预览并确认发送，管理群发任务，查询运营商报备和送达结果。",
+  "version": "1.13.0",
+  "author": {
+    "name": "Volcengine Team",
+    "email": "volcengine@bytedance.com"
+  },
+  "homepage": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "repository": "https://github.com/volcengine/volcengine-agent-toolkit",
+  "license": "MIT",
+  "keywords": [
+    "volcengine",
+    "cloud",
+    "SMS",
+    "短信",
+    "验证码",
+    "短信模板",
+    "短信签名",
+    "回执",
+    "群发",
+    "运营商报备",
+    "volcengine-sms"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

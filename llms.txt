@@ -99,6 +99,7 @@ is generated from `skills/core/volcengine-find-skills/references/catalog.json` b
 - [volcengine-vpc-quota-capacity](./plugins/volcengine-network/skills/volcengine-vpc-quota-capacity/SKILL.md): Precheck VPC expansion and CIDR plans; reconcile scoped resource inventories and historical capacity changes.
 - [volcengine-vpc-network-path](./plugins/volcengine-network/skills/volcengine-vpc-network-path/SKILL.md): Diagnose effective VPC network paths and review least-privilege changes with association and time-scoped evidence.
 - [volcengine-vod](./plugins/volcengine-video/skills/volcengine-vod/SKILL.md): Manage Volcengine VOD spaces, uploads, media, playback, subtitles, editing, workflows, domains, delivery, analytics, audit, migration, AI translation, and drama tasks with native VE OpenAPI.
+- [volcengine-sms](./plugins/volcengine-sms/skills/volcengine-sms/SKILL.md): Check Volcengine SMS registrations, prepare signatures and templates, send confirmed messages or batches, and investigate delivery failures.
 <!-- END GENERATED: llms-skills -->
 
 ## Docs

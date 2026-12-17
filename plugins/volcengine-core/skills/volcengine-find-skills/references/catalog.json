@@ -576,6 +576,56 @@
           "keywords": ["vod", "video on demand", "视频点播", "视频上传", "媒资", "播放地址", "字幕", "转码", "工作流", "刷新预热", "AI 翻译", "短剧"]
         }
       ]
+    },
+    {
+      "name": "volcengine-sms",
+      "display_name": "火山引擎短信",
+      "domain": "通信服务",
+      "domain_en": "Communications",
+      "default": false,
+      "description": "办理火山引擎短信资质、签名和模板，预览并确认发送，管理群发任务，查询运营商报备和送达结果。",
+      "short_description": "申请签名和模板、发短信、管理群发与排查送达问题",
+      "keywords": [
+        "SMS",
+        "短信",
+        "验证码",
+        "短信模板",
+        "短信签名",
+        "回执",
+        "群发",
+        "运营商报备"
+      ],
+      "default_prompts": [
+        "帮我查一下短信签名和模板的运营商报备进度。",
+        "帮我准备一条活动通知短信，先预览。",
+        "昨天的短信有哪些没送达？"
+      ],
+      "skills": [
+        {
+          "name": "volcengine-sms",
+          "path": "plugins/volcengine-sms/skills/volcengine-sms",
+          "summary": "Check Volcengine SMS registrations, prepare signatures and templates, send confirmed messages or batches, and investigate delivery failures.",
+          "summary_zh": "办理火山引擎短信资质、签名和模板，查询报备，预览并确认单发、群发或定时发送，排查送达失败。",
+          "keywords": [
+            "Volcengine SMS",
+            "短信",
+            "验证码",
+            "通知短信",
+            "营销短信",
+            "资质",
+            "签名",
+            "模板",
+            "运营商报备",
+            "群发",
+            "定时发送",
+            "回执",
+            "送达率",
+            "delivery report",
+            "SMS templates",
+            "bulk SMS"
+          ]
+        }
+      ]
     }
   ]
 }
