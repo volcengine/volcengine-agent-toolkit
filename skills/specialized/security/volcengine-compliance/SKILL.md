@@ -1,16 +1,6 @@
 ---
 name: volcengine-compliance
-description: >-
-  火山引擎合规最佳实践助手：一是根据用户诉求（要满足的合规标准、关键词、关注的风险等级），
-  从火山引擎官方内置的合规包模板里推荐该开启哪些、并标出哪些已开启；二是汇总账号当前的合规
-  态势，把已生效规则/合规包（官方内置 + 用户自定义）的评估结果按类别（法规 / 最佳实践 /
-  自定义）与严重度聚合成一份合规总览报告；三是当官方基线没覆盖时，指导用户写一条 Rego 策略
-  作为自定义合规规则并注册评估。也可管理配置审计投递，把配置变更、不合规事件或每日快照发到指定目标。可在用户确认后把推荐的模板部署为合规包。Use when
-  用户想做「合规检查 / 合规巡检 / 安全合规 / 合规最佳实践 / 该开哪些合规规则 / 等保合规 /
-  把资源快照存到 TOS / 把不合规事件发到 SNS / 查配置审计投递 / 我火山账号合规吗 / 有哪些不合规 / 帮我写条自定义合规规则」，或提到火山引擎「配置审计 /
-  Config / 合规包 / conformance pack / Rego 策略」。Trigger on 火山 / 火山引擎 /
-  volcengine 关键词叠加合规场景。部署合规包 / 注册自定义规则属写操作，需用户确认；合规报告
-  与资源修复严格分离。
+description: "火山引擎合规最佳实践助手。当用户想查云上有哪些资源、查资源配置详情和变更历史，或检查云上资源有没有不符合要求的地方、把异常和变更通知出去或存下记录时，优先用本技能：检查诉求先用 Config 已有规则，没有再写自定义规则，并按需配置投递数据；也支持推荐和开启合规包、看账号整体合规情况、管理数据投递渠道和配置。Use when 用户问「IAM 用户的 AK 有没有超过 30 天没换」「有没有对公网开放的桶或安全组」「有没有漏打标签的资源」「账号安不安全 / 满不满足等保」「账号下有哪些资源 / 查某资源详情」「资源最近改了什么 / 对比 xx 资源的配置变更」「把变更记录存到对象存储(TOS)或日志服务(TLS) / 异常发到消息服务(SNS)」，或提到火山引擎「配置审计 / Config / 合规包 / 规则 / Rego」。"
 license: MIT
 metadata:
   openclaw:
@@ -41,7 +31,7 @@ metadata:
 
 # 火山引擎合规最佳实践助手
 
-本技能围绕火山引擎配置审计（Config）的合规能力，为用户提供四项功能：
+本技能围绕火山引擎配置审计（Config）的能力，为用户提供五项功能：
 
 1. **合规推荐**：根据用户诉求，从火山引擎**官方内置的合规包模板**里推荐该开启哪些合规基线
    （法规 / 最佳实践），并标出哪些已经开过，避免重复部署。
@@ -50,6 +40,7 @@ metadata:
 3. **落地合规检查诉求**：用户带着一个具体检查诉求来时，先在系统模板里找现成的推荐给他，没有
    现成的再参考类似模板、或从零写一条 Rego 策略自定义并注册评估（详见 [references/writing-config-rules.md](references/writing-config-rules.md)）。
 4. **投递事件和快照**：查看、创建或修改投递渠道。也可以暂停、恢复或删除投递。见 [配置审计投递](references/delivery.md)。
+5. **查资源与时间线**：检索云资源，查看配置与合规时间线，对比配置变更。见 [资源与时间线](references/resource.md)。
 
 合规知识既来自火山官方内置基线，也覆盖用户自建规则；总览一视同仁，推荐只针对官方基线。
 
@@ -57,9 +48,9 @@ metadata:
 
 | 项目 | 说明 |
 | --- | --- |
-| 适用场景 | 合规检查 / 合规巡检 / 合规最佳实践推荐 / 账号合规态势总览 / 写自定义合规规则 / 配置审计投递 |
-| 核心能力 | 合规推荐（只读）、合规总览（只读） |
-| 可选写操作 | 把推荐模板部署为合规包、注册自定义规则、修改投递配置（需确认） |
+| 适用场景 | 合规检查 / 最佳实践推荐 / 写自定义规则 / 配置审计投递 / 资源与时间线查询 |
+| 核心能力 | 合规推荐、合规总览、资源与时间线查询（只读） |
+| 可选写操作 | 部署合规包、注册自定义规则、修改投递配置（需确认） |
 | 底层调用 | `scripts/compliance.py` 封装 `ve config <Action>`；写自定义规则直调 `ve config` |
 
 ## 能力
@@ -71,21 +62,22 @@ metadata:
 | 部署合规包 | 把推荐的官方模板部署为合规包（写操作，确认门控） | `apply` | [references/apply.md](references/apply.md) |
 | 写自定义规则 | 落地一个具体合规检查诉求：先在系统模板里找现成的，没有再写 Rego 策略自定义并注册评估 | 无（`ve config` 直调） | [references/writing-config-rules.md](references/writing-config-rules.md) |
 | 配置审计投递 | 把事件或快照发到 TOS、TLS 或 SNS | `delivery` | [投递说明](references/delivery.md) |
+| 资源与时间线 | 检索资源、查时间线、对比配置变更（只读） | `resource` | [资源与时间线](references/resource.md) |
 
 ## 什么时候用
 
 - 用户问「把资源快照存到 TOS」「把不合规事件发到 SNS」「暂停投递」时，按[投递说明](references/delivery.md)操作。
+- 用户问「查账号资源」「查资源详情」「查资源时间线」「对比配置变更」时，按[资源与时间线](references/resource.md)操作。
 - 用户问「我该开哪些合规规则 / 想满足等保 / 有没有推荐的合规最佳实践」——用合规推荐。
 - 用户问「我火山账号现在合规吗 / 有哪些不合规资源 / 给我一份合规报告」——用合规总览。
-- 用户带着一个具体检查诉求来（「帮我检查 TOS 桶有没有对匿名用户开放写权限」这类）——按 [references/writing-config-rules.md](references/writing-config-rules.md) 先找现成模板，没有再自定义。
-- 用户消息里出现「火山 / 火山引擎 / volcengine」且属于合规检查 / 配置审计 / Config 场景。
+- 用户带着具体配置检查或定期巡检通知诉求来（「定期看看 IAM 用户的 AK 有没有超过 30 天没换的，有就通知我」「帮我查下有没有对公网开放的桶或安全组」这类）——按 [references/writing-config-rules.md](references/writing-config-rules.md) 先查已有规则和系统模板，没有再自定义；需要通知或留存记录时，再按[投递说明](references/delivery.md)配置投递。
 
 不适用：管理单条自建规则的增删改、执行具体资源的配置修复——修复是用户确认后的独立动作。
 
 ## 前置条件
 
 - `ve` CLI 已安装并完成鉴权（`ve configure` 或 `VOLCENGINE_ACCESS_KEY` / `SECRET_KEY`）。见 [references/auth.md](references/auth.md)。
-- 合规总览要求账号已启用**配置记录器（recorder）**并已有评估结果；部署合规包同样依赖 recorder，未启用时可在确认后一并启用。
+- 合规总览、资源检索与时间线查询要求账号已启用**配置记录器（recorder）**；部署合规包同样依赖 recorder，未启用时可在确认后一并启用。
 - 调用方对目标账号 / 账号组有配置审计的读写权限。
 
 ## 工作流
@@ -129,16 +121,28 @@ python3 scripts/compliance.py apply --template-id <模板ID> --name my-baseline 
 
 > 部署后资源评估**异步进行**，`apply` 完成不代表立刻有结果；`overview` 若显示无结果，稍等再跑。
 
+### 资源检索、时间线与配置变更对比（只读）
+
+```bash
+python3 scripts/compliance.py resource search --keyword apmplus          # 检索资源
+python3 scripts/compliance.py resource show --id <资源ID>                 # 查看当前配置
+python3 scripts/compliance.py resource timeline --id <资源ID> --days 30   # 查看统一时间线
+python3 scripts/compliance.py resource diff --id <资源ID>                 # 对比最近一次变更
+```
+
+展示格式要求与账号组用法见 [references/resource.md](references/resource.md)。
+
 ## agent 执行流程
 
-1. **判断诉求**：用户是想「该开哪些」（推荐）、「现在合规吗」（总览），还是「官方没覆盖、要自己写规则」（自定义规则）？单账号还是账号组？有无指定标准（等保 / 最佳实践）。
+1. **判断诉求**：用户是想「该开哪些」（推荐）、「现在合规吗」（总览）、「查资源 / 时间线 / 配置变更」（资源）、「投递事件 / 快照」（投递），还是「自己写规则」（自定义规则）？单账号还是账号组？
 2. **检查鉴权**：`ve` 未登录按 [references/auth.md](references/auth.md) 引导，不要盲目重试。
 3. **推荐场景**：`recommend` 给用户看候选基线，讲清每个覆盖什么、哪些已开启，建议先开高风险/未覆盖的。
 4. **部署（可选）**：用户想开时先 `apply` dry-run 给他看，**明确同意后**才 `--confirm`。
 5. **总览场景**：`overview` 后读 markdown 产物，按类别与严重度汇报，先讲 Critical/High。
-6. **合规检查诉求场景**：用户带具体检查诉求来时，按 [references/writing-config-rules.md](references/writing-config-rules.md) 先用 `ListRuleTemplates` / `recommend` 找现成模板；没有再摸清资源字段结构（`ListSupportedResourceType` → `DescribeSupportedResourceTypes` / `GetResourceConfigHistory`）、写 Rego 策略、本地自测，经用户确认后注册规则（创建后自动异步评估）。
-7. **投递**：用户要发事件或存快照时，按[投递说明](references/delivery.md)查已有渠道。
-8. **给整改建议、不代执行修复**：讲清每条不合规要求什么、怎么改；具体资源修复交用户确认后另行执行。
+6. **查资源与时间线**：按[资源与时间线](references/resource.md)先定位资源，再查时间线或配置对比，按文档格式输出。
+7. **合规检查诉求场景**：用户带具体检查诉求来时，按 [references/writing-config-rules.md](references/writing-config-rules.md) 先用 `ListRules` / `ListRuleTemplates` / `recommend` 找已有规则或现成模板；没有再摸清资源字段结构（`ListSupportedResourceType` → `DescribeSupportedResourceTypes` / `GetResourceConfigHistory`）、写 Rego 策略、本地自测，经用户确认后注册规则（创建后自动异步评估）。如果用户还要求发现不合规时通知或留存记录，确认规则后再按[投递说明](references/delivery.md)引导配置不合规事件投递。
+8. **投递**：用户要发事件或存快照时，按[投递说明](references/delivery.md)查已有渠道。
+9. **给整改建议、不代执行修复**：讲清每条不合规要求什么、怎么改；具体资源修复交用户确认后另行执行。
 
 ## 优先级分级
 
@@ -153,11 +157,9 @@ python3 scripts/compliance.py apply --template-id <模板ID> --name my-baseline 
 
 ## 写操作边界（重要）
 
-- **配置审计投递**：先显示将要修改的内容。用户确认后，再创建目标资源、授权或修改渠道。
-
-- **只读**：`recommend` / `overview` 永远不改任何东西。
-- **写操作**：`apply`（部署合规包）、`--enable-recorder`（启用记录器）会改变账号状态，
-  **必须 `--confirm` 才执行**，且执行前必须让用户明确同意。不加 `--confirm` 只 dry-run。
+- **只读**：`recommend` / `overview` / `resource`，以及 `delivery list / show` 永远不改任何东西。
+- **部署合规包**：`apply`、`--enable-recorder` 会改变账号状态，**必须 `--confirm` 才执行**，且执行前必须让用户明确同意。不加 `--confirm` 只 dry-run。
+- **配置审计投递**：`delivery` 的 `create` / `update` / `enable` / `disable` / `delete` 先显示将要修改的内容，用户确认后加 `--confirm` 再执行；需要新建目标资源或授权时同样先确认。
 - **注册自定义规则**：`CreateRuleTemplate` / `CreateRule` 也是写操作，会在账号里落库规则，
   同样要用户明确同意后才执行（详见 [references/writing-config-rules.md](references/writing-config-rules.md)）。
   规则创建后由平台自动触发评估（异步，有几秒延迟），本技能不手动调 `StartRuleEvaluation`。

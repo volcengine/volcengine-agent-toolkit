@@ -321,7 +321,7 @@
       "default": false,
       "description": "Investigate customer-reported account security incidents, assess compliance, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
       "short_description": "Investigate security incidents, assess compliance and audit",
-      "keywords": ["安全", "security", "incident", "账号安全事件", "盗号", "AK 泄露", "compliance", "合规", "配置审计", "rego", "cloudtrail", "cloud_trail", "操作审计", "审计日志", "backfill", "补投"],
+      "keywords": ["安全", "security", "incident", "账号安全事件", "盗号", "AK 泄露", "compliance", "合规", "配置审计", "配置检查", "巡检", "资源检索", "配置变更", "时间线", "rego", "cloudtrail", "cloud_trail", "操作审计", "审计日志", "backfill", "补投"],
       "default_prompts": [
         "Review this Volcengine account's compliance posture.",
         "Investigate these Volcengine audit events and safely manage the relevant CloudTrail.",
@@ -331,9 +331,9 @@
         {
           "name": "volcengine-compliance",
           "path": "plugins/volcengine-security/skills/volcengine-compliance",
-          "summary": "Recommend compliance baselines, report posture, author custom Rego rules, and deliver Config events and snapshots to TOS, TLS, or SNS.",
-          "summary_zh": "推荐合规基线、汇总合规结果、编写 Rego 规则，把配置审计事件和快照投递到 TOS、TLS 或 SNS。",
-          "keywords": ["compliance", "合规", "配置审计", "配置审计投递", "资源快照", "不合规事件", "Config delivery", "conformance pack", "rego", "等保", "security"]
+          "summary": "Check cloud resource configs, search resources/details/timelines, recommend baselines, author Rego rules, and deliver Config data.",
+          "summary_zh": "检查云资源配置与合规态势、检索资源详情与变更时间线、推荐合规基线、编写 Rego 规则及管理配置审计投递。",
+          "keywords": ["compliance", "合规", "配置审计", "配置检查", "巡检", "规则模板", "配置审计投递", "资源快照", "不合规事件", "Config delivery", "conformance pack", "rego", "等保", "资源检索", "配置变更", "时间线", "security"]
         },
         {
           "name": "volcengine-cloud-trail",
