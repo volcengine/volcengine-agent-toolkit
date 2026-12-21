@@ -2,7 +2,7 @@
   "name": "volcengine-sms",
   "displayName": "火山引擎短信",
   "description": "办理火山引擎短信资质、签名和模板，预览并确认发送，管理群发任务，查询运营商报备和送达结果。",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "author": {
     "name": "Volcengine Team",
     "email": "volcengine@bytedance.com"
