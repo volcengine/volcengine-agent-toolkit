@@ -66,7 +66,7 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | [`volcengine-context-search`](./plugins/volcengine-database/skills/volcengine-context-search/SKILL.md) | `volcengine-database` | 通过零依赖 OpenAPI 脚本查询和管理 Context Search 场景、Agent 对话、多模态数据、模型与推理服务。 |
 | [`volcengine-mem0-memory-management`](./plugins/volcengine-database/skills/volcengine-mem0-memory-management/SKILL.md) | `volcengine-database` | 管理火山引擎 Mem0 项目、API Key、提取策略，以及按用户、智能体或运行范围隔离的长期记忆。 |
 | [`volcengine-vefaas`](./plugins/volcengine-containers-middleware/skills/volcengine-vefaas/SKILL.md) | `volcengine-containers-middleware` | 通过 vefaas CLI 部署 veFaaS 应用和 MCP 服务，管理函数、沙箱并调用 OpenAPI。 |
-| [`volcengine-compliance`](./plugins/volcengine-security/skills/volcengine-compliance/SKILL.md) | `volcengine-security` | 推荐合规基线、汇总合规结果、编写 Rego 规则，把配置审计事件和快照投递到 TOS、TLS 或 SNS。 |
+| [`volcengine-compliance`](./plugins/volcengine-security/skills/volcengine-compliance/SKILL.md) | `volcengine-security` | 检查云资源配置与合规态势、检索资源详情与变更时间线、推荐合规基线、编写 Rego 规则及管理配置审计投递。 |
 | [`volcengine-cloud-trail`](./plugins/volcengine-security/skills/volcengine-cloud-trail/SKILL.md) | `volcengine-security` | 查询操作审计日志，并管理跟踪和历史补投任务。 |
 | [`volcengine-landing-zone`](./plugins/volcengine-identity-access-control/skills/volcengine-landing-zone/SKILL.md) | `volcengine-identity-access-control` | 咨询、搭建和管理火山引擎 Landing Zone 与账号基线，并支持部署方案或蓝图。 |
 | [`volcengine-ecs-diagnosis`](./plugins/volcengine-ecs-compute/skills/volcengine-ecs-diagnosis/SKILL.md) | `volcengine-ecs-compute` | 基于有界证据诊断 ECS 连通性、CPU 权限缺口、磁盘历史与安全规则漂移，仅在明确确认计划后执行单规则修复。 |
