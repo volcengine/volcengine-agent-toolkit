@@ -34,7 +34,7 @@ Optional catalogued skills:
 - `volcengine-context-search` — `volcengine-database`; Query and manage Context Search scenes, agent conversations, multimodal data, models, and inference services with a dependency-free OpenAPI script.
 - `volcengine-mem0-memory-management` — `volcengine-database`; Manage Volcengine Mem0 projects, API keys, extraction strategies, and memories scoped by user, agent, or run.
 - `volcengine-vefaas` — `volcengine-containers-middleware`; Deploy veFaaS applications and MCP servers, and manage functions, sandboxes, and OpenAPI calls through the vefaas CLI.
-- `volcengine-compliance` — `volcengine-security`; Recommend compliance baselines, report posture, author custom Rego rules, and deliver Config events and snapshots to TOS, TLS, or SNS.
+- `volcengine-compliance` — `volcengine-security`; Check cloud resource configs, search resources/details/timelines, recommend baselines, author Rego rules, and deliver Config data.
 - `volcengine-cloud-trail` — `volcengine-security`; Query CloudTrail audit logs and manage trails and backfill delivery tasks.
 - `volcengine-landing-zone` — `volcengine-identity-access-control`; Consult, set up, and manage Volcengine landing zones and account baselines, and deploy solutions or blueprints.
 - `volcengine-ecs-diagnosis` — `volcengine-ecs-compute`; Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval.

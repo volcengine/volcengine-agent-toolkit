@@ -2,22 +2,26 @@
 # -*- coding: utf-8 -*-
 """火山引擎合规最佳实践助手。
 
-提供两个核心能力：
+只读能力：
 - recommend : 合规推荐（只读）。根据用户诉求（合规标准 / 关键词 / 关注风险等级），
               从火山引擎官方内置的合规包模板里推荐该开启哪些，并标出哪些已经开过，
               避免重复部署。
-- delivery  : 查看投递渠道。创建、编辑、启停和删除需要 --confirm。
 - overview  : 合规总览（只读）。汇总账号当前的合规态势——把全部已生效规则/合规包
               （官方内置 + 用户自定义都算）的评估结果，按类别（法规 / 最佳实践 /
               自定义）与严重度聚合成一份总览报告（md / csv / json）。
+- resource  : 资源检索、配置变更对比与时间线查询（只读）。支持按条件检索单账号或
+              账号组资源，查看资源详情、统一时间线（配置变更 + 合规评估）及任意
+              两次快照的配置差异。
 
-可选的写能力：
+包含写操作的能力（写操作需 --confirm）：
 - apply     : 部署合规包（**写操作，需 --confirm**）。把 recommend 选中的官方内置
               模板真正部署为合规包；必要时先启用配置记录器。不加 --confirm 只 dry-run。
+- delivery  : 管理配置审计投递渠道。list / show 为只读；create / update / enable /
+              disable / delete 属写操作，不加 --confirm 只预览。
 
-写操作边界：apply / enable-recorder 会改变账号状态，必须显式 --confirm 才执行；
-recommend / overview 永远只读。合规「报告」与「资源修复」严格分离——本工具不修改
-任何具体资源配置。
+写操作边界：apply / enable-recorder 以及 delivery 的写操作会改变账号状态，必须显式 --confirm
+才执行；recommend / overview / resource 永远只读。合规「报告」与「资源修复」严格分离——
+本工具不修改任何具体资源配置。
 
 鉴权见 references/auth.md；本工具仅通过 `ve config <Action>` 调用，依赖调用方已完成
 `ve` 鉴权。stdout 只承载结构化结果 / 产物路径，进度与诊断走 stderr。
@@ -33,7 +37,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 MAX_RESULTS = 100
 BATCH = 100
@@ -46,6 +50,27 @@ CUSTOM_CATEGORY = "自定义"
 # 规则风险等级 -> 报告严重度（四档）。
 RISK_TO_SEVERITY = {"High": "Critical", "Medium": "High", "Low": "Medium"}
 SEVERITY_ORDER = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1, "Unknown": 0}
+
+# 资源变更事件与合规状态中文标签。
+RESOURCE_EVENT_LABELS = {
+    "Discovered": "首次发现",
+    "Update": "配置更新",
+    "Deleted": "资源删除",
+}
+COMPLIANCE_LABELS = {
+    "Compliant": "合规",
+    "NonCompliant": "不合规",
+    "NotApplicable": "不适用",
+    "InsufficientData": "数据不足",
+}
+TIMESTAMP_ONLY_FIELDS = {
+    "UpdatedTime",
+    "UpdateTime",
+    "ModifyTime",
+    "ModifiedTime",
+    "LastModifiedTime",
+    "LastUpdateTime",
+}
 
 
 def _eprint(*args):
@@ -563,6 +588,800 @@ def write_artifacts(summary, findings, scope_label, out_dir):
     return paths
 
 
+# ------------------------- 资源检索 / 时间线 / 配置变更对比 -------------------------
+
+
+def _split_csv(values):
+    """展开逗号分隔或重复传入的过滤参数列表。"""
+    out = []
+    for raw in values or []:
+        for item in str(raw).split(","):
+            item = item.strip()
+            if item:
+                out.append(item)
+    return out
+
+
+def _local_tz():
+    return datetime.now().astimezone().tzinfo
+
+
+def _parse_time_bound(value, is_end=False):
+    """解析用户传入的日期或时间字符串，返回带时区的 datetime。"""
+    text = (value or "").strip()
+    if not text:
+        return None
+    tz = _local_tz()
+    if len(text) == 10 and text[4] == "-" and text[7] == "-":
+        dt = datetime.strptime(text, "%Y-%m-%d").replace(tzinfo=tz)
+        if is_end:
+            dt = dt.replace(hour=23, minute=59, second=59)
+        return dt
+    normalized = text.replace(" ", "T")
+    if normalized.endswith("Z"):
+        normalized = normalized[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(normalized)
+    except ValueError as exc:
+        raise RuntimeError(
+            f"时间格式无效：{value}。请使用 YYYY-MM-DD 或 ISO 8601 格式（如 2026-11-24T16:00:00+08:00）。"
+        ) from exc
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=tz)
+    return dt
+
+
+def _resolve_time_range(start_str="", end_str="", days=None, default_days=30):
+    """解析并校验时间线查询的时间窗口，返回 (start_dt, end_dt)。"""
+    now = datetime.now().astimezone().replace(microsecond=0)
+    if start_str or end_str:
+        end_dt = _parse_time_bound(end_str, is_end=True) if end_str else now
+        if end_dt > now:
+            _eprint(f"提示：结束时间晚于当前时间，已自动截断为 {now.isoformat()}。")
+            end_dt = now
+        if start_str:
+            start_dt = _parse_time_bound(start_str, is_end=False)
+        else:
+            span = days if days is not None else default_days
+            start_dt = (end_dt - timedelta(days=span)).replace(hour=0, minute=0, second=0)
+    else:
+        span = days if days is not None else default_days
+        if span < 0:
+            raise RuntimeError("--days 不能为负数。")
+        end_dt = now
+        if span == 0:
+            start_dt = now.replace(hour=0, minute=0, second=0)
+        else:
+            start_dt = (now - timedelta(days=span)).replace(hour=0, minute=0, second=0)
+
+    if start_dt > end_dt:
+        raise RuntimeError(
+            f"开始时间（{start_dt.isoformat()}）晚于结束时间（{end_dt.isoformat()}）。"
+        )
+    date_diff = (end_dt.date() - start_dt.date()).days
+    if date_diff > 89:
+        _eprint(
+            f"提示：当前时间跨度为 {date_diff + 1} 天，超过控制台默认 90 天限制，接口可能只返回保留期内的记录。"
+        )
+    return start_dt, end_dt
+
+
+def _format_local_time(ts_str):
+    """把接口返回的时间字符串格式化为本地时区可读时间（保留原值兜底）。"""
+    if not ts_str:
+        return ""
+    try:
+        dt = _parse_time_bound(ts_str)
+        return dt.astimezone(_local_tz()).strftime("%Y-%m-%d %H:%M:%S %z")
+    except RuntimeError:
+        return ts_str
+
+
+def _sort_key_time(ts_str):
+    """用于时间线倒序排序的时间戳键。"""
+    if not ts_str:
+        return datetime.min.replace(tzinfo=timezone.utc)
+    try:
+        return _parse_time_bound(ts_str).astimezone(timezone.utc)
+    except RuntimeError:
+        return datetime.min.replace(tzinfo=timezone.utc)
+
+
+def _match_tag(tags, tag_expr):
+    """判断资源 Tags 列表是否命中 key=value 或 key 条件。"""
+    if not tag_expr:
+        return True
+    if "=" in tag_expr:
+        want_k, want_v = tag_expr.split("=", 1)
+    else:
+        want_k, want_v = tag_expr, None
+    for t in tags or []:
+        if not isinstance(t, dict):
+            continue
+        k = t.get("Key", "")
+        v = t.get("Value", "")
+        if k == want_k and (want_v is None or v == want_v):
+            return True
+    return False
+
+
+def _fetch_compliance_map(resources, group_id=""):
+    """批量查询资源的当前合规状态，返回 (AccountId, Region, ResourceType, ResourceIdentifier) -> ComplianceType。"""
+    if not resources:
+        return {}
+    action = (
+        "DescribeAccountGroupComplianceByResources"
+        if group_id
+        else "DescribeComplianceByResources"
+    )
+    comp_map = {}
+    for i in range(0, len(resources), BATCH):
+        batch = resources[i : i + BATCH]
+        req_items = [
+            {
+                "Region": r.get("Region", ""),
+                "ResourceId": r.get("ResourceId") or r.get("ResourceIdentifier", ""),
+                "ResourceIdentifier": r.get("ResourceIdentifier") or r.get("ResourceId", ""),
+                "ResourceType": r.get("ResourceType", ""),
+            }
+            for r in batch
+        ]
+        body = {"Resources": req_items}
+        if group_id:
+            body["AccountGroupId"] = group_id
+        res = ve_config(action, body)
+        for item in res.get("ComplianceByResources", []) or []:
+            comp = item.get("Compliance") or {}
+            key = (
+                str(item.get("AccountId", "")),
+                item.get("Region", ""),
+                item.get("ResourceType", ""),
+                item.get("ResourceIdentifier", ""),
+            )
+            comp_map[key] = comp.get("ComplianceType", "")
+    return comp_map
+
+
+def search_resources(
+    group_id="",
+    account_id="",
+    status="",
+    resource_types=None,
+    regions=None,
+    resource_ids=None,
+    name="",
+    keyword="",
+    tag="",
+    compliance="",
+    limit=50,
+):
+    """检索配置审计已发现的资源（只读），支持单账号与账号组。"""
+    action = (
+        "ListAccountGroupDiscoveredResources" if group_id else "ListDiscoveredResources"
+    )
+    body = {}
+    if group_id:
+        body["AccountGroupId"] = group_id
+        if account_id:
+            body["ResourceAccountId"] = int(account_id)
+    if status:
+        body["ResourceStatus"] = status
+    if resource_types:
+        body["ResourceTypes"] = resource_types
+    if regions:
+        body["Regions"] = regions
+    if resource_ids:
+        body["ResourceIdentifiers"] = resource_ids
+    if name:
+        body["ResourceName"] = name
+
+    raw_items = _paginate(action, body, "ResourceList")
+
+    if not raw_items and resource_ids:
+        alt_body = dict(body)
+        alt_body.pop("ResourceIdentifiers", None)
+        alt_body["ResourceIds"] = resource_ids
+        raw_items = _paginate(action, alt_body, "ResourceList")
+
+    kw = (keyword or "").strip().lower()
+    filtered = []
+    for r in raw_items:
+        if kw:
+            haystack = " ".join(
+                [
+                    str(r.get("ResourceId") or ""),
+                    str(r.get("ResourceIdentifier") or ""),
+                    str(r.get("ResourceName") or ""),
+                    str(r.get("ResourceType") or ""),
+                ]
+            ).lower()
+            if kw not in haystack:
+                continue
+        if tag and not _match_tag(r.get("Tags"), tag):
+            continue
+        filtered.append(r)
+
+    comp_map = {}
+    if compliance:
+        comp_map = _fetch_compliance_map(filtered, group_id=group_id)
+        want_comp = compliance.strip()
+        filtered = [
+            r
+            for r in filtered
+            if comp_map.get(
+                (
+                    str(r.get("AccountId", "")),
+                    r.get("Region", ""),
+                    r.get("ResourceType", ""),
+                    r.get("ResourceIdentifier") or r.get("ResourceId", ""),
+                ),
+                "",
+            )
+            == want_comp
+        ]
+
+    total = len(filtered)
+    truncated = bool(limit and limit > 0 and total > limit)
+    shown = filtered[:limit] if truncated else filtered
+
+    items = []
+    for r in shown:
+        rid_ident = r.get("ResourceIdentifier") or r.get("ResourceId", "")
+        entry = {
+            "AccountId": str(r.get("AccountId", "")),
+            "ResourceId": r.get("ResourceId", ""),
+            "ResourceIdentifier": rid_ident,
+            "ResourceName": r.get("ResourceName", ""),
+            "ResourceType": r.get("ResourceType", ""),
+            "Region": r.get("Region", ""),
+            "IsDeleted": bool(r.get("IsDeleted", False)),
+            "Status": "已删除" if r.get("IsDeleted") else "保有中",
+            "ProjectName": r.get("ProjectName", ""),
+            "Tags": r.get("Tags", []) or [],
+        }
+        if comp_map:
+            ctype = comp_map.get(
+                (entry["AccountId"], entry["Region"], entry["ResourceType"], rid_ident),
+                "",
+            )
+            entry["ComplianceType"] = ctype
+            entry["ComplianceLabel"] = COMPLIANCE_LABELS.get(ctype, ctype or "-")
+        items.append(entry)
+
+    return {
+        "Scope": f"account-group:{group_id}" if group_id else "single-account",
+        "TotalMatched": total,
+        "ReturnedCount": len(items),
+        "Truncated": truncated,
+        "Resources": items,
+    }
+
+
+def resolve_resource(resource_id, resource_type="", region="", group_id="", account_id=""):
+    """根据资源标识自动补全 ResourceType / Region / AccountId（避免重复手填）。"""
+    if resource_type and region and (not group_id or account_id):
+        return {
+            "AccountId": str(account_id or ""),
+            "ResourceId": resource_id,
+            "ResourceIdentifier": resource_id,
+            "ResourceType": resource_type,
+            "Region": region,
+        }
+
+    res = search_resources(
+        group_id=group_id,
+        account_id=account_id,
+        resource_types=[resource_type] if resource_type else None,
+        regions=[region] if region else None,
+        resource_ids=[resource_id],
+        limit=10,
+    )
+    matches = res["Resources"]
+    if not matches:
+        raise RuntimeError(
+            f"未找到资源 {resource_id}。请先运行 `resource search` 确认资源标识、类型和地域。"
+        )
+    if len(matches) > 1:
+        candidates = "; ".join(
+            f"{m['ResourceIdentifier']} ({m['ResourceType']}, {m['Region']}, 账号 {m['AccountId']})"
+            for m in matches[:5]
+        )
+        raise RuntimeError(
+            f"匹配到多个资源，请补充 --type / --region"
+            f"{' / --account-id' if group_id else ''}：{candidates}"
+        )
+    return matches[0]
+
+
+def get_resource_detail(target, group_id=""):
+    """查询单个资源的当前配置与基本属性（只读）。"""
+    if group_id:
+        if not target.get("AccountId"):
+            raise RuntimeError("查询账号组资源详情时必须提供 --account-id。")
+        body = {
+            "AccountGroupId": group_id,
+            "AccountId": int(target["AccountId"]),
+            "Region": target["Region"],
+            "ResourceIdentifier": target["ResourceIdentifier"],
+            "ResourceType": target["ResourceType"],
+        }
+        return ve_config("GetAccountGroupDiscoveredResource", body)
+    body = {
+        "Region": target["Region"],
+        "ResourceIdentifier": target["ResourceIdentifier"],
+        "ResourceType": target["ResourceType"],
+    }
+    return ve_config("GetDiscoveredResource", body)
+
+
+def fetch_config_history(target, start_dt=None, end_dt=None, group_id=""):
+    """拉取资源的配置历史快照列表（按采集时间倒序）。"""
+    action = (
+        "GetAccountGroupResourceConfigHistory"
+        if group_id
+        else "GetResourceConfigHistory"
+    )
+    body = {
+        "Region": target["Region"],
+        "ResourceIdentifier": target["ResourceIdentifier"],
+        "ResourceType": target["ResourceType"],
+    }
+    if group_id:
+        if not target.get("AccountId"):
+            raise RuntimeError("查询账号组资源配置历史时必须提供 --account-id。")
+        body["AccountGroupId"] = group_id
+        body["AccountId"] = int(target["AccountId"])
+    if start_dt:
+        body["StartTime"] = start_dt.isoformat()
+    if end_dt:
+        body["EndTime"] = end_dt.isoformat()
+    items = _paginate(action, body, "ConfigurationItems")
+    items.sort(key=lambda x: _sort_key_time(x.get("ConfigurationCaptureTime", "")), reverse=True)
+    return items
+
+
+def fetch_compliance_history(target, start_dt, end_dt, group_id=""):
+    """拉取资源的合规评估历史（按时间倒序）。"""
+    action = (
+        "GetAccountGroupComplianceHistory" if group_id else "GetComplianceHistory"
+    )
+    body = {
+        "Region": target["Region"],
+        "ResourceId": target.get("ResourceId") or target["ResourceIdentifier"],
+        "ResourceIdentifier": target["ResourceIdentifier"],
+        "ResourceType": target["ResourceType"],
+        "StartTime": start_dt.isoformat(),
+        "EndTime": end_dt.isoformat(),
+    }
+    if group_id:
+        if not target.get("AccountId"):
+            raise RuntimeError("查询账号组资源合规历史时必须提供 --account-id。")
+        body["AccountGroupId"] = group_id
+        body["AccountId"] = int(target["AccountId"])
+    items = _paginate(action, body, "ComplianceList")
+    items.sort(key=lambda x: _sort_key_time(x.get("InvocationTime", "")), reverse=True)
+    return items
+
+
+def _normalize_tags(tags):
+    """把 Tags 列表整理为按 Key 排序的字典，避免顺序抖动造成误报差异。"""
+    result = {}
+    for t in tags or []:
+        if isinstance(t, dict) and "Key" in t:
+            result[str(t["Key"])] = t.get("Value", "")
+    return result
+
+
+def _normalize_snapshot(snap):
+    """提取快照中用于对比的核心配置与元数据。"""
+    if not isinstance(snap, dict):
+        return None
+    config = snap.get("Configuration")
+    if isinstance(config, str):
+        try:
+            config = json.loads(config)
+        except json.JSONDecodeError:
+            pass
+    return {
+        "Configuration": config if config is not None else {},
+        "ResourceName": snap.get("ResourceName", ""),
+        "ProjectName": snap.get("ProjectName", ""),
+        "Tags": _normalize_tags(snap.get("Tags")),
+        "Relationships": sorted(
+            snap.get("Relationships", []) or [],
+            key=lambda x: json.dumps(x, sort_keys=True, ensure_ascii=False),
+        ),
+    }
+
+
+def _diff_values(before, after, prefix, out):
+    """递归计算两个 JSON 值的字段级差异。"""
+    if before == after:
+        return
+    if isinstance(before, dict) and isinstance(after, dict):
+        for k in sorted(set(before.keys()) | set(after.keys())):
+            path = f"{prefix}.{k}" if prefix else str(k)
+            if k not in before:
+                out.append({"Path": path, "Action": "added", "Before": None, "After": after[k]})
+            elif k not in after:
+                out.append({"Path": path, "Action": "removed", "Before": before[k], "After": None})
+            else:
+                _diff_values(before[k], after[k], path, out)
+        return
+    if isinstance(before, list) and isinstance(after, list):
+        max_len = max(len(before), len(after))
+        for idx in range(max_len):
+            path = f"{prefix}[{idx}]"
+            if idx >= len(before):
+                out.append({"Path": path, "Action": "added", "Before": None, "After": after[idx]})
+            elif idx >= len(after):
+                out.append({"Path": path, "Action": "removed", "Before": before[idx], "After": None})
+            else:
+                _diff_values(before[idx], after[idx], path, out)
+        return
+    out.append({"Path": prefix or "(root)", "Action": "modified", "Before": before, "After": after})
+
+
+def diff_snapshots(before_snap, after_snap):
+    """对比两个快照（旧 -> 新），返回字段级变更列表与是否仅时间戳变化标记。"""
+    norm_before = _normalize_snapshot(before_snap)
+    norm_after = _normalize_snapshot(after_snap)
+    changes = []
+
+    if norm_before is None or norm_after is None:
+        return changes, False
+
+    _diff_values(norm_before["Configuration"], norm_after["Configuration"], "", changes)
+    for meta_key in ("ResourceName", "ProjectName", "Tags", "Relationships"):
+        _diff_values(norm_before[meta_key], norm_after[meta_key], meta_key, changes)
+
+    only_ts = bool(changes) and all(
+        c["Path"].split(".")[-1] in TIMESTAMP_ONLY_FIELDS for c in changes
+    )
+    return changes, only_ts
+
+
+def _format_cell(value, max_len=120):
+    """把对比表格单元格里的 JSON 值压缩为单行可读文本。"""
+    if value is None:
+        return "-"
+    if isinstance(value, (dict, list)):
+        text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    else:
+        text = str(value)
+    text = text.replace("\n", " ").replace("|", "\\|")
+    if len(text) > max_len:
+        text = text[: max_len - 3] + "..."
+    return text
+
+
+def render_diff_markdown(diff_result):
+    """按控制台一致的三列表格渲染配置变更对比。"""
+    buf = io.StringIO()
+    res = diff_result["Resource"]
+    buf.write(f"### 配置变更对比：{res['ResourceIdentifier']}\n\n")
+    buf.write(f"- 资源类型：`{res['ResourceType']}`　地域：`{res['Region']}`\n")
+    from_info = diff_result["FromSnapshot"]
+    to_info = diff_result["ToSnapshot"]
+    if from_info:
+        buf.write(
+            f"- 对比范围：{from_info.get('CaptureTimeLocal') or from_info.get('CaptureTime') or '前序快照'}"
+            f" → {to_info.get('CaptureTimeLocal') or to_info.get('CaptureTime')}\n"
+        )
+    else:
+        buf.write(
+            f"- 快照时间：{to_info.get('CaptureTimeLocal') or to_info.get('CaptureTime')}（首次发现，无前序快照）\n"
+        )
+    if diff_result.get("OnlyTimestampChange"):
+        buf.write("- 说明：本次仅更新时间字段变化，无其他业务配置项改动。\n")
+    buf.write("\n")
+
+    changes = diff_result["Changes"]
+    if not changes:
+        buf.write("无字段配置差异。\n")
+        return buf.getvalue()
+
+    buf.write("| 配置项 | 变更前 | 变更后 |\n| --- | --- | --- |\n")
+    for c in changes:
+        buf.write(
+            f"| `{c['Path']}` | {_format_cell(c['Before'])} | {_format_cell(c['After'])} |\n"
+        )
+    return buf.getvalue()
+
+
+def build_timeline(target, start_dt, end_dt, event_type="all", group_id="", limit=50):
+    """合并配置变更历史与合规评估历史，生成按时间倒序排列的统一时间线。"""
+    events = []
+    if event_type in ("all", "config"):
+        config_items = fetch_config_history(target, start_dt=start_dt, end_dt=end_dt, group_id=group_id)
+        for item in config_items:
+            ev_type = item.get("ResourceEventType", "")
+            changes, only_ts = diff_snapshots(item.get("PreviousConfiguration"), item)
+            events.append(
+                {
+                    "EventCategory": "ConfigChange",
+                    "Time": item.get("ConfigurationCaptureTime", ""),
+                    "TimeLocal": _format_local_time(item.get("ConfigurationCaptureTime", "")),
+                    "EventType": ev_type,
+                    "EventLabel": RESOURCE_EVENT_LABELS.get(ev_type, ev_type or "配置变更"),
+                    "SnapshotId": item.get("ResourceDescriptionId", ""),
+                    "HasPrevious": item.get("PreviousConfiguration") is not None,
+                    "ChangeCount": len(changes),
+                    "OnlyTimestampChange": only_ts,
+                    "Changes": changes,
+                }
+            )
+
+    if event_type in ("all", "compliance"):
+        comp_items = fetch_compliance_history(target, start_dt=start_dt, end_dt=end_dt, group_id=group_id)
+        for item in comp_items:
+            ctype = item.get("ComplianceType", "")
+            rules = []
+            for r in item.get("Rules", []) or []:
+                rc = r.get("ComplianceType", "")
+                rules.append(
+                    {
+                        "RuleId": r.get("RuleId", ""),
+                        "RuleName": r.get("RuleName", ""),
+                        "RiskLevel": r.get("RiskLevel", ""),
+                        "ComplianceType": rc,
+                        "ComplianceLabel": COMPLIANCE_LABELS.get(rc, rc),
+                        "Annotation": r.get("Annotation", ""),
+                        "TriggerType": r.get("TriggerType", ""),
+                    }
+                )
+            events.append(
+                {
+                    "EventCategory": "ComplianceEvaluation",
+                    "Time": item.get("InvocationTime", ""),
+                    "TimeLocal": _format_local_time(item.get("InvocationTime", "")),
+                    "ComplianceType": ctype,
+                    "ComplianceLabel": COMPLIANCE_LABELS.get(ctype, ctype),
+                    "RuleCount": len(rules),
+                    "Rules": rules,
+                }
+            )
+
+    events.sort(key=lambda e: _sort_key_time(e.get("Time", "")), reverse=True)
+    total = len(events)
+    truncated = bool(limit and limit > 0 and total > limit)
+    shown = events[:limit] if truncated else events
+
+    return {
+        "Scope": f"account-group:{group_id}" if group_id else "single-account",
+        "Resource": target,
+        "TimeRange": {
+            "StartTime": start_dt.isoformat(),
+            "EndTime": end_dt.isoformat(),
+        },
+        "EventTypeFilter": event_type,
+        "TotalEvents": total,
+        "ReturnedEvents": len(shown),
+        "Truncated": truncated,
+        "Events": shown,
+    }
+
+
+def _select_snapshot(items, selector):
+    """按快照 ID（ResourceDescriptionId）或倒序索引（0=最新）定位快照。"""
+    if selector is None or selector == "":
+        return None
+    if selector.isdigit():
+        idx = int(selector)
+        if 0 <= idx < len(items):
+            return items[idx]
+        raise RuntimeError(f"快照索引越界：{idx}（当前共有 {len(items)} 个快照，有效范围 0..{len(items) - 1}）。")
+    for item in items:
+        if item.get("ResourceDescriptionId") == selector:
+            return item
+    raise RuntimeError(f"未找到快照 ID：{selector}。请先运行 `resource timeline --event-type config` 查看可用快照 ID。")
+
+
+def compare_resource_config(
+    target,
+    group_id="",
+    snapshot_id="",
+    from_ref="",
+    to_ref="",
+    start_str="",
+    end_str="",
+    days=None,
+):
+    """对比资源配置变更：支持最新一次变更、指定单次快照变更，或任意两次快照对比。"""
+    start_dt = end_dt = None
+    if start_str or end_str or days is not None:
+        start_dt, end_dt = _resolve_time_range(start_str, end_str, days=days)
+    items = fetch_config_history(target, start_dt=start_dt, end_dt=end_dt, group_id=group_id)
+    if not items:
+        raise RuntimeError("未查到该资源的配置历史快照。可扩大时间范围，或确认配置记录器已覆盖该资源类型。")
+
+    if from_ref or to_ref:
+        if not (from_ref and to_ref):
+            raise RuntimeError("指定跨版本对比时，必须同时传入 --from 和 --to（快照 ID 或索引，0 表示最新）。")
+        before_snap = _select_snapshot(items, from_ref)
+        after_snap = _select_snapshot(items, to_ref)
+        from_meta = {
+            "SnapshotId": before_snap.get("ResourceDescriptionId", ""),
+            "CaptureTime": before_snap.get("ConfigurationCaptureTime", ""),
+            "CaptureTimeLocal": _format_local_time(before_snap.get("ConfigurationCaptureTime", "")),
+            "EventType": before_snap.get("ResourceEventType", ""),
+        }
+        to_meta = {
+            "SnapshotId": after_snap.get("ResourceDescriptionId", ""),
+            "CaptureTime": after_snap.get("ConfigurationCaptureTime", ""),
+            "CaptureTimeLocal": _format_local_time(after_snap.get("ConfigurationCaptureTime", "")),
+            "EventType": after_snap.get("ResourceEventType", ""),
+        }
+    elif snapshot_id:
+        after_snap = _select_snapshot(items, snapshot_id)
+        before_snap = after_snap.get("PreviousConfiguration")
+        from_meta = (
+            {"SnapshotId": "", "CaptureTime": "", "CaptureTimeLocal": "前序快照", "EventType": ""}
+            if before_snap is not None
+            else None
+        )
+        to_meta = {
+            "SnapshotId": after_snap.get("ResourceDescriptionId", ""),
+            "CaptureTime": after_snap.get("ConfigurationCaptureTime", ""),
+            "CaptureTimeLocal": _format_local_time(after_snap.get("ConfigurationCaptureTime", "")),
+            "EventType": after_snap.get("ResourceEventType", ""),
+        }
+    else:
+        if (start_str or end_str or days is not None) and len(items) >= 2:
+            after_snap = items[0]
+            before_snap = items[-1]
+            from_meta = {
+                "SnapshotId": before_snap.get("ResourceDescriptionId", ""),
+                "CaptureTime": before_snap.get("ConfigurationCaptureTime", ""),
+                "CaptureTimeLocal": _format_local_time(before_snap.get("ConfigurationCaptureTime", "")),
+                "EventType": before_snap.get("ResourceEventType", ""),
+            }
+        else:
+            after_snap = items[0]
+            before_snap = after_snap.get("PreviousConfiguration")
+            from_meta = (
+                {"SnapshotId": "", "CaptureTime": "", "CaptureTimeLocal": "前序快照", "EventType": ""}
+                if before_snap is not None
+                else None
+            )
+        to_meta = {
+            "SnapshotId": after_snap.get("ResourceDescriptionId", ""),
+            "CaptureTime": after_snap.get("ConfigurationCaptureTime", ""),
+            "CaptureTimeLocal": _format_local_time(after_snap.get("ConfigurationCaptureTime", "")),
+            "EventType": after_snap.get("ResourceEventType", ""),
+        }
+
+    changes, only_ts = diff_snapshots(before_snap, after_snap)
+    return {
+        "Scope": f"account-group:{group_id}" if group_id else "single-account",
+        "Resource": target,
+        "FromSnapshot": from_meta,
+        "ToSnapshot": to_meta,
+        "ChangeCount": len(changes),
+        "OnlyTimestampChange": only_ts,
+        "AvailableSnapshotCount": len(items),
+        "Changes": changes,
+    }
+
+
+def cmd_resource_search(args):
+    """resource search：按条件检索配置审计已发现的资源（只读）。"""
+    types = _split_csv(args.type)
+    regions = _split_csv(args.region)
+    rids = _split_csv(args.id)
+
+    if args.count_only:
+        if args.group:
+            body = {"AccountGroupId": args.group}
+            if args.account_id:
+                body["ResourceAccountId"] = int(args.account_id)
+            if args.status:
+                body["ResourceStatus"] = args.status
+            if types:
+                body["ResourceTypes"] = types
+            res = ve_config("GetAccountGroupDiscoveredResourceCounts", body)
+        else:
+            body = {}
+            if args.status:
+                body["ResourceStatus"] = args.status
+            if types:
+                body["ResourceTypes"] = types
+            res = ve_config("GetDiscoveredResourceCounts", body)
+        print(
+            json.dumps(
+                {
+                    "Scope": f"account-group:{args.group}" if args.group else "single-account",
+                    "TotalResourceCount": res.get("TotalResourceCount", 0),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+
+    res = search_resources(
+        group_id=args.group,
+        account_id=args.account_id,
+        status=args.status,
+        resource_types=types or None,
+        regions=regions or None,
+        resource_ids=rids or None,
+        name=args.name,
+        keyword=args.keyword,
+        tag=args.tag,
+        compliance=args.compliance,
+        limit=args.limit,
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    _eprint(f"共匹配 {res['TotalMatched']} 个资源，返回 {res['ReturnedCount']} 个。")
+
+
+def cmd_resource_show(args):
+    """resource show：查看单个资源的当前配置与基本属性（只读）。"""
+    target = resolve_resource(
+        args.id,
+        resource_type=args.type,
+        region=args.region,
+        group_id=args.group,
+        account_id=args.account_id,
+    )
+    detail = get_resource_detail(target, group_id=args.group)
+    print(json.dumps(detail, ensure_ascii=False, indent=2))
+
+
+def cmd_resource_timeline(args):
+    """resource timeline：查询资源的配置变更与合规评估时间线（只读）。"""
+    target = resolve_resource(
+        args.id,
+        resource_type=args.type,
+        region=args.region,
+        group_id=args.group,
+        account_id=args.account_id,
+    )
+    start_dt, end_dt = _resolve_time_range(
+        start_str=args.start,
+        end_str=args.end,
+        days=args.days,
+        default_days=30,
+    )
+    res = build_timeline(
+        target,
+        start_dt=start_dt,
+        end_dt=end_dt,
+        event_type=args.event_type,
+        group_id=args.group,
+        limit=args.limit,
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    _eprint(f"时间线共 {res['TotalEvents']} 条事件，返回 {res['ReturnedEvents']} 条。")
+
+
+def cmd_resource_diff(args):
+    """resource diff：对比资源在不同配置快照之间的字段差异（只读）。"""
+    target = resolve_resource(
+        args.id,
+        resource_type=args.type,
+        region=args.region,
+        group_id=args.group,
+        account_id=args.account_id,
+    )
+    res = compare_resource_config(
+        target,
+        group_id=args.group,
+        snapshot_id=args.snapshot,
+        from_ref=args.from_ref,
+        to_ref=args.to_ref,
+        start_str=args.start,
+        end_str=args.end,
+        days=args.days,
+    )
+    if args.format == "markdown":
+        print(render_diff_markdown(res))
+    else:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    _eprint(f"共检测到 {res['ChangeCount']} 项配置差异。")
+
+
 # ------------------------- 子命令入口 -------------------------
 
 
@@ -822,6 +1641,67 @@ def main():
     p_ap.add_argument("--enable-recorder", action="store_true", help="recorder 未启用时一并启用")
     p_ap.add_argument("--confirm", action="store_true", help="真正执行写操作；不加则 dry-run")
     p_ap.set_defaults(func=cmd_apply)
+
+    p_res = sub.add_parser("resource", help="资源检索、详情、时间线查询与配置变更对比（只读）")
+    res_sub = p_res.add_subparsers(dest="resource_command", required=True)
+
+    p_rsearch = res_sub.add_parser("search", help="按条件检索已发现的云资源（只读）")
+    p_rsearch.add_argument("--group", default="", help="账号组 ID（可选，默认查当前账号）")
+    p_rsearch.add_argument("--account-id", default="", help="成员账号 ID（仅账号组查询生效）")
+    p_rsearch.add_argument("--status", default="", choices=["", "Held", "Deleted"],
+                           help="资源状态：Held（保有中）/ Deleted（已删除），默认全部")
+    p_rsearch.add_argument("--type", action="append", default=[],
+                           help="资源类型，可重复传或逗号分隔（如 Volcengine::TLS::Topic）")
+    p_rsearch.add_argument("--region", action="append", default=[],
+                           help="地域，可重复传或逗号分隔（如 cn-beijing,global）")
+    p_rsearch.add_argument("--id", action="append", default=[],
+                           help="资源 ID 或标识，可重复传或逗号分隔")
+    p_rsearch.add_argument("--name", default="", help="精确资源名称")
+    p_rsearch.add_argument("--keyword", default="", help="模糊关键词（匹配 ID、名称或类型）")
+    p_rsearch.add_argument("--tag", default="", help="按标签筛选，格式 key=value 或 key")
+    p_rsearch.add_argument("--compliance", default="", choices=["", "Compliant", "NonCompliant"],
+                           help="按当前合规状态筛选：Compliant / NonCompliant")
+    p_rsearch.add_argument("--count-only", action="store_true", help="只返回资源总数")
+    p_rsearch.add_argument("--limit", type=int, default=50, help="最多返回条数，0 不限（默认 50）")
+    p_rsearch.set_defaults(func=cmd_resource_search)
+
+    p_rshow = res_sub.add_parser("show", help="查看单个资源的当前配置与基本属性（只读）")
+    p_rshow.add_argument("--id", required=True, help="资源 ID 或标识")
+    p_rshow.add_argument("--type", default="", help="资源类型（可选，不填时自动匹配）")
+    p_rshow.add_argument("--region", default="", help="地域（可选，不填时自动匹配）")
+    p_rshow.add_argument("--group", default="", help="账号组 ID（可选）")
+    p_rshow.add_argument("--account-id", default="", help="成员账号 ID（账号组查询时可选，不填自动匹配）")
+    p_rshow.set_defaults(func=cmd_resource_show)
+
+    p_rtl = res_sub.add_parser("timeline", help="查询资源的配置变更与合规评估时间线（只读）")
+    p_rtl.add_argument("--id", required=True, help="资源 ID 或标识")
+    p_rtl.add_argument("--type", default="", help="资源类型（可选，不填时自动匹配）")
+    p_rtl.add_argument("--region", default="", help="地域（可选，不填时自动匹配）")
+    p_rtl.add_argument("--group", default="", help="账号组 ID（可选）")
+    p_rtl.add_argument("--account-id", default="", help="成员账号 ID（账号组查询时可选）")
+    p_rtl.add_argument("--days", type=int, default=None, help="查询最近 N 天（如 1/3/7/30，默认 30）")
+    p_rtl.add_argument("--start", default="", help="开始时间（YYYY-MM-DD 或 ISO 8601）")
+    p_rtl.add_argument("--end", default="", help="结束时间（YYYY-MM-DD 或 ISO 8601）")
+    p_rtl.add_argument("--event-type", default="all", choices=["all", "config", "compliance"],
+                       help="事件类型：all（全部）/ config（仅配置变更）/ compliance（仅合规评估）")
+    p_rtl.add_argument("--limit", type=int, default=50, help="最多返回事件条数，0 不限（默认 50）")
+    p_rtl.set_defaults(func=cmd_resource_timeline)
+
+    p_rdiff = res_sub.add_parser("diff", help="对比资源在不同配置快照之间的字段差异（只读）")
+    p_rdiff.add_argument("--id", required=True, help="资源 ID 或标识")
+    p_rdiff.add_argument("--type", default="", help="资源类型（可选，不填时自动匹配）")
+    p_rdiff.add_argument("--region", default="", help="地域（可选，不填时自动匹配）")
+    p_rdiff.add_argument("--group", default="", help="账号组 ID（可选）")
+    p_rdiff.add_argument("--account-id", default="", help="成员账号 ID（账号组查询时可选）")
+    p_rdiff.add_argument("--snapshot", default="", help="指定单个快照 ID 或索引，与它的前序快照对比")
+    p_rdiff.add_argument("--from", dest="from_ref", default="", help="旧快照 ID 或倒序索引（如 2）")
+    p_rdiff.add_argument("--to", dest="to_ref", default="", help="新快照 ID 或倒序索引（0 表示最新）")
+    p_rdiff.add_argument("--days", type=int, default=None, help="限定最近 N 天内的快照范围")
+    p_rdiff.add_argument("--start", default="", help="开始时间（YYYY-MM-DD 或 ISO 8601）")
+    p_rdiff.add_argument("--end", default="", help="结束时间（YYYY-MM-DD 或 ISO 8601）")
+    p_rdiff.add_argument("--format", default="json", choices=["json", "markdown"],
+                         help="输出格式：json（默认）或 markdown 对比表")
+    p_rdiff.set_defaults(func=cmd_resource_diff)
 
     delivery = sub.add_parser("delivery", help="查看、创建、编辑或删除投递渠道")
     delivery.add_argument("operation", choices=["list", "show", "create", "update", "delete", "enable", "disable"])
