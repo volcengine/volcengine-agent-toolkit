@@ -1,6 +1,6 @@
 {
   "name": "volcengine-video",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Query and manage Volcengine Video on Demand through native VE OpenAPI commands.",
   "author": {
     "name": "Volcengine Team",

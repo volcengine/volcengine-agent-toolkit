@@ -1,6 +1,6 @@
 {
   "name": "volcengine-security",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Investigate customer-reported account security incidents, assess compliance, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
   "author": {
     "name": "Volcengine Team",
