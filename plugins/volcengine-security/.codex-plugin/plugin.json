@@ -1,7 +1,7 @@
 {
   "name": "volcengine-security",
   "version": "1.13.0",
-  "description": "Assess security and compliance posture, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
+  "description": "Investigate customer-reported account security incidents, assess compliance, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
   "author": {
     "name": "Volcengine Team",
     "email": "volcengine@bytedance.com",
@@ -15,6 +15,10 @@
     "cloud",
     "安全",
     "security",
+    "incident",
+    "账号安全事件",
+    "盗号",
+    "AK 泄露",
     "compliance",
     "合规",
     "配置审计",
@@ -31,13 +35,14 @@
     "backfill",
     "补投",
     "volcengine-compliance",
-    "volcengine-cloud-trail"
+    "volcengine-cloud-trail",
+    "volcengine-security"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Volcengine Security",
-    "shortDescription": "Assess compliance and manage CloudTrail audit data",
-    "longDescription": "Assess security and compliance posture, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
+    "shortDescription": "Investigate security incidents, assess compliance and audit",
+    "longDescription": "Investigate customer-reported account security incidents, assess compliance, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
     "developerName": "Volcengine Team",
     "category": "Cloud",
     "capabilities": [
@@ -47,7 +52,8 @@
     ],
     "defaultPrompt": [
       "Review this Volcengine account's compliance posture.",
-      "Investigate these Volcengine audit events and safely manage the relevant CloudTrail."
+      "Investigate these Volcengine audit events and safely manage the relevant CloudTrail.",
+      "Investigate suspicious access to my Volcengine account and trace identity, resource, and cost impact."
     ],
     "websiteURL": "https://github.com/volcengine/volcengine-agent-toolkit",
     "privacyPolicyURL": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",

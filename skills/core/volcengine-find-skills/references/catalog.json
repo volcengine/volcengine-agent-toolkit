@@ -319,12 +319,13 @@
       "domain": "安全",
       "domain_en": "Security",
       "default": false,
-      "description": "Assess security and compliance posture, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
-      "short_description": "Assess compliance and manage CloudTrail audit data",
-      "keywords": ["安全", "security", "compliance", "合规", "配置审计", "配置检查", "巡检", "资源检索", "配置变更", "时间线", "rego", "cloudtrail", "cloud_trail", "操作审计", "审计日志", "backfill", "补投"],
+      "description": "Investigate customer-reported account security incidents, assess compliance, query audit logs, and manage CloudTrail for Volcengine accounts and resources.",
+      "short_description": "Investigate security incidents, assess compliance and audit",
+      "keywords": ["安全", "security", "incident", "账号安全事件", "盗号", "AK 泄露", "compliance", "合规", "配置审计", "配置检查", "巡检", "资源检索", "配置变更", "时间线", "rego", "cloudtrail", "cloud_trail", "操作审计", "审计日志", "backfill", "补投"],
       "default_prompts": [
         "Review this Volcengine account's compliance posture.",
-        "Investigate these Volcengine audit events and safely manage the relevant CloudTrail."
+        "Investigate these Volcengine audit events and safely manage the relevant CloudTrail.",
+        "Investigate suspicious access to my Volcengine account and trace identity, resource, and cost impact."
       ],
       "skills": [
         {
@@ -340,6 +341,13 @@
           "summary": "Query CloudTrail audit logs and manage trails and backfill delivery tasks.",
           "summary_zh": "查询操作审计日志，并管理跟踪和历史补投任务。",
           "keywords": ["cloudtrail", "cloud_trail", "操作审计", "审计日志", "trail", "跟踪", "backfill", "补投", "security"]
+        },
+        {
+          "name": "volcengine-security",
+          "path": "plugins/volcengine-security/skills/volcengine-security",
+          "summary": "Investigate unexplained account activity, assess current access and impact, plan incident response, and verify mitigation effects.",
+          "summary_zh": "调查账号异常活动，核实当前访问能力与影响，制定应对方案并验证措施效果。",
+          "keywords": ["incident", "investigation", "account security", "credential compromise", "账号安全事件", "盗号", "AK 泄露", "未授权操作", "陌生成员", "可疑 IP", "异常费用", "止损"]
         }
       ]
     },

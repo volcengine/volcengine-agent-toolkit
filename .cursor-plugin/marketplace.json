@@ -36,7 +36,7 @@
     {
       "name": "volcengine-security",
       "source": "./plugins/volcengine-security",
-      "description": "Assess security and compliance posture, query audit logs, and manage CloudTrail for Volcengine accounts and resources."
+      "description": "Investigate customer-reported account security incidents, assess compliance, query audit logs, and manage CloudTrail for Volcengine accounts and resources."
     },
     {
       "name": "volcengine-identity-access-control",

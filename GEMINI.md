@@ -31,6 +31,7 @@ Optional catalogued skills:
 - `volcengine-vefaas` — `volcengine-containers-middleware`; Deploy veFaaS applications and MCP servers, and manage functions, sandboxes, and OpenAPI calls through the vefaas CLI.
 - `volcengine-compliance` — `volcengine-security`; Check cloud resource configs, search resources/details/timelines, recommend baselines, author Rego rules, and deliver Config data.
 - `volcengine-cloud-trail` — `volcengine-security`; Query CloudTrail audit logs and manage trails and backfill delivery tasks.
+- `volcengine-security` — `volcengine-security`; Investigate unexplained account activity, assess current access and impact, plan incident response, and verify mitigation effects.
 - `volcengine-landing-zone` — `volcengine-identity-access-control`; Consult, set up, and manage Volcengine landing zones and account baselines, and deploy solutions or blueprints.
 - `volcengine-ecs-diagnosis` — `volcengine-ecs-compute`; Diagnose ECS connectivity, CPU permission gaps, disk history and security-rule drift with bounded evidence; apply a single-rule repair only after explicit plan approval.
 - `volcengine-task-orchestration` — `volcengine-ecs-compute`; Coordinate cross-product cloud changes through explicit plans, approval boundaries, idempotency, resume evidence and compensation; delegate product-specific execution.

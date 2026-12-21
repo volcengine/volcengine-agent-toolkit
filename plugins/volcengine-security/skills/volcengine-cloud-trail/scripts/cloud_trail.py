@@ -47,6 +47,7 @@ LOOKUP_KEYS = {
     "EventID",
     "RequestID",
     "AccessKeyID",
+    "SourceIPAddress",
     "Region",
     "ResourceType",
     "ResourceID",
