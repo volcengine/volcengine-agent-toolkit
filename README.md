@@ -34,6 +34,7 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | `volcengine-service-support` | 服务支持 | `volcengine-force-conference`、`volcengine-sale`、`volcengine-prepare`、`volcengine-deploy`、`volcengine-iac`、`volcengine-api`、`volcengine-sdk-generator` | 否 |
 | `volcengine-network` | 网络 | `volcengine-na-diagnose`、`volcengine-nat-gateway`、`volcengine-nlb-operations`、`volcengine-vpc-quota-capacity`、`volcengine-vpc-network-path` | 否 |
 | `volcengine-video` | 视频 | `volcengine-vod` | 否 |
+| `volcengine-sms` | 通信服务 | `volcengine-sms` | 否 |
 <!-- END GENERATED: plugin-catalog -->
 
 核心插件的 marketplace 策略为 `INSTALLED_BY_DEFAULT`，其他插件均为 `AVAILABLE`。
@@ -86,6 +87,7 @@ Agent 执行 `ve` 时必须注入 `VE_CALLER_TYPE=ai_agent`、`VE_CALLER_NAME=<a
 | [`volcengine-vpc-quota-capacity`](./plugins/volcengine-network/skills/volcengine-vpc-quota-capacity/SKILL.md) | `volcengine-network` | 结合真实资源和网段做VPC扩容预检、容量规划及跨口径/历史用量核对；基础配额查询使用core。 |
 | [`volcengine-vpc-network-path`](./plugins/volcengine-network/skills/volcengine-vpc-network-path/SKILL.md) | `volcengine-network` | 核对VPC有效网络路径与最小放行，校验关联、回程及安全组规则影响面，区分配置与业务可达。 |
 | [`volcengine-vod`](./plugins/volcengine-video/skills/volcengine-vod/SKILL.md) | `volcengine-video` | 使用 VE 原生 OpenAPI 管理视频点播空间、上传、媒资、播放、字幕、编辑、工作流、域名、分发、统计、审核、迁移、AI 翻译和短剧任务。 |
+| [`volcengine-sms`](./plugins/volcengine-sms/skills/volcengine-sms/SKILL.md) | `volcengine-sms` | 办理火山引擎短信资质、签名和模板，查询报备，预览并确认单发、群发或定时发送，排查送达失败。 |
 <!-- END GENERATED: skill-catalog -->
 
 ## 默认安装
@@ -209,6 +211,14 @@ env_http_headers = { "X-Api-Key" = "ARK_API_KEY" }
 ```
 
 12 个工具的入参、素材格式和典型流程见[方舟图片与视频生成工具](./docs/mcp/README.md#方舟图片与视频生成工具)。
+
+#### 火山引擎短信（可选）
+
+只需短信 Skill 时，让 `volcengine-find-skills` 安装 `volcengine-sms`，即可使用随包脚本。单装 Skill 不会注册远程 MCP。
+如需在支持的宿主中使用短信工具和表单，请先按下文添加市场，再安装 `volcengine-sms@volcengine-skills`。
+插件通过 [MCP 配置](./plugins/volcengine-sms/.mcp.json) 连接短信服务，请在宿主中完成火山引擎账号授权。
+可用工具以账号权限和服务返回为准。表单操作需要宿主支持 MCP Apps。发送短信可能产生费用，提交前请核对收件人和内容。
+隐私政策见 [Privacy](https://www.volcengine.com/docs/6256/64902)。
 
 ### 按需发现与安装
 

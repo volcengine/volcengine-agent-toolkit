@@ -40,6 +40,7 @@ For `ve arkcli ...`, `ve` translates the caller metadata. The Agent does not dup
 | `volcengine-service-support` | Service Support | `volcengine-force-conference`, `volcengine-sale`, `volcengine-prepare`, `volcengine-deploy`, `volcengine-iac`, `volcengine-api`, `volcengine-sdk-generator` | No |
 | `volcengine-network` | Network | `volcengine-na-diagnose`, `volcengine-nat-gateway`, `volcengine-nlb-operations`, `volcengine-vpc-quota-capacity`, `volcengine-vpc-network-path` | No |
 | `volcengine-video` | Video | `volcengine-vod` | No |
+| `volcengine-sms` | Communications | `volcengine-sms` | No |
 <!-- END GENERATED: plugin-catalog -->
 
 The core marketplace entry uses `INSTALLED_BY_DEFAULT`; all optional plugins use `AVAILABLE`.
@@ -93,6 +94,7 @@ are maintained in their plugins; the sync script generates the copies.
 | [`volcengine-vpc-quota-capacity`](./plugins/volcengine-network/skills/volcengine-vpc-quota-capacity/SKILL.md) | `volcengine-network` | Precheck VPC expansion and CIDR plans; reconcile scoped resource inventories and historical capacity changes. |
 | [`volcengine-vpc-network-path`](./plugins/volcengine-network/skills/volcengine-vpc-network-path/SKILL.md) | `volcengine-network` | Diagnose effective VPC network paths and review least-privilege changes with association and time-scoped evidence. |
 | [`volcengine-vod`](./plugins/volcengine-video/skills/volcengine-vod/SKILL.md) | `volcengine-video` | Manage Volcengine VOD spaces, uploads, media, playback, subtitles, editing, workflows, domains, delivery, analytics, audit, migration, AI translation, and drama tasks with native VE OpenAPI. |
+| [`volcengine-sms`](./plugins/volcengine-sms/skills/volcengine-sms/SKILL.md) | `volcengine-sms` | Check Volcengine SMS registrations, prepare signatures and templates, send confirmed messages or batches, and investigate delivery failures. |
 <!-- END GENERATED: skill-catalog -->
 
 ## Default Installation
@@ -228,6 +230,14 @@ env_http_headers = { "X-Api-Key" = "ARK_API_KEY" }
 
 See [Ark image and video tools](./docs/mcp/README_en.md#ark-image-and-video-tools) for all twelve tools,
 their inputs, material formats, and the typical workflow.
+
+#### Volcengine SMS (optional)
+
+Ask `volcengine-find-skills` to install `volcengine-sms` for the local scripts alone. This does not register the remote MCP server.
+For remote SMS tools and forms, add the marketplace as described below and install `volcengine-sms@volcengine-skills`.
+The plugin uses the [SMS MCP configuration](./plugins/volcengine-sms/.mcp.json). Authorize your Volcengine account in the host.
+The service and account permissions determine which tools are available. Forms require MCP Apps support.
+Review the recipients and content before confirming a send, which can incur charges. [Privacy](https://www.volcengine.com/docs/6256/64902)
 
 ### Discover and install on demand
 

@@ -64,6 +64,11 @@
       "description": "Query and manage Volcengine Video on Demand through native VE OpenAPI commands."
     },
     {
+      "name": "volcengine-sms",
+      "source": "./plugins/volcengine-sms",
+      "description": "办理火山引擎短信资质、签名和模板，预览并确认发送，管理群发任务，查询运营商报备和送达结果。"
+    },
+    {
       "name": "volcengine-opc",
       "source": "./plugins/volcengine-opc",
       "description": "面向个人开发者的火山引擎创意上云工厂。支持从产品想法或已有代码出发，完成应用开发、云资源部署、应用发布与服务运维。用户明确选择 volcengine-opc 后，按需执行完整流程或其中一个阶段。Volcengine OPC helps solo developers build applications and deploy them to Volcengine."
