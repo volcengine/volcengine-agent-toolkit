@@ -14,8 +14,8 @@
 | `get_api_parameters` | 查询 CLI 所支持 API 的请求参数、类型、必填项和示例。 | 必填 `service`、`api`。 |
 | `call_api` | 使用授权身份执行一次受支持的 OpenAPI 调用。调用受 IAM 和所选模式约束。 | 必填 `service`、`api`。按需传入 `parameters` 对象和 `region`。 |
 | `run_script` | 在托管沙箱中运行 Python，编排多个 OpenAPI 调用，支持循环、分支、分页、结果处理和有限并发。返回脚本结果和逐次调用日志。服务端启用后可用。 | 必填 `code`。可选 `args`、`max_calls`、`max_concurrency`、`timeout_seconds`、`call_timeout_seconds`。 |
-| `search_docs` | 搜索火山引擎公开文档，返回标题、URL、service code 和正文摘要。 | 必填 `query`。可选 `limit`、`service_codes`、`snippet_length`。 |
-| `fetch_docs` | 读取 `search_docs` 返回的文档链接。长文可按 Unicode 字符索引分段获取，使用 `next_start_index` 作为下一段的 `start_index`。 | 必填 `url`。可选 `start_index`、`max_length`。 |
+| `search_docs` | 搜索火山引擎公开文档，返回标题、URL 和相关性摘要。 | 必填 `query`。可选 `limit`（1–50）、`snippet_length`。 |
+| `fetch_docs` | 读取 `search_docs` 返回的文档链接，也支持旧版数字链接。长文可按 Unicode 字符索引分段获取，使用返回的 `url` 和 `next_start_index` 读取下一段。 | 必填 `url`。可选 `start_index`、`max_length`（1–30000）。 |
 
 ### 调用流程
 
