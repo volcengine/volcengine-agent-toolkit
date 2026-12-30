@@ -14,8 +14,8 @@ See [Remote MCP](../../README_en.md#remote-mcp) for the hosted connection, OAuth
 | `get_api_parameters` | Returns request parameters, types, required fields, and an example for a supported API. | Required `service`, `api`. |
 | `call_api` | Executes one supported OpenAPI call as the authorized identity. IAM permissions and the selected mode apply. | Required `service`, `api`. Pass a `parameters` object and `region` as needed. |
 | `run_script` | Runs Python in a hosted sandbox to orchestrate several OpenAPI calls with loops, branching, pagination, data processing, and bounded concurrency. Returns the script result and a per-call log. Available when enabled on the server. | Required `code`. Optional `args`, `max_calls`, `max_concurrency`, `timeout_seconds`, `call_timeout_seconds`. |
-| `search_docs` | Searches public Volcengine documentation and returns titles, URLs, service codes, and snippets. | Required `query`. Optional `limit`, `service_codes`, `snippet_length`. |
-| `fetch_docs` | Reads a document URL returned by `search_docs`. To page through longer articles by Unicode character index, pass `next_start_index` as the next `start_index`. | Required `url`. Optional `start_index`, `max_length`. |
+| `search_docs` | Searches public Volcengine documentation and returns titles, URLs, and relevance snippets. | Required `query`. Optional `limit` (1–50) and `snippet_length`. |
+| `fetch_docs` | Reads a document URL returned by `search_docs`; legacy numeric URLs are also supported. To page through longer articles by Unicode character index, pass the returned `url` and `next_start_index` as the next `start_index`. | Required `url`. Optional `start_index` and `max_length` (1–30000). |
 
 ### Typical workflow
 

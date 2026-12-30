@@ -66,8 +66,8 @@ VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volc
 ## 选择流程
 
 1. **用户提供具体文章链接**：直接 `fetch`，读取与问题相关的正文。
-2. **用户提出问题**：补全产品名和具体方向后 `search`，首次检索不带产品过滤。根据标题、摘要和产品编码判断相关性。
-3. **结果过宽或不相关**：改写 query；只有结果中已确认目标产品的 `ServiceCodes` 时，才使用该编码二次检索。不要把无关命中的编码用作过滤条件。
+2. **用户提出问题**：补全产品名和具体方向后 `search`。根据标题、摘要和 URL 中的产品路径判断相关性。
+3. **结果过宽或不相关**：补全产品全称、能力和具体问题后改写 query。接口不支持按产品编码过滤，不要传 `--service-code`，也不要在 MCP 参数中传 `service_codes`。
 4. **需要完整步骤、限制条件、精确计费规则或全文总结**：对相关结果的 URL 执行 `fetch`，按需续读；用户要求全文时，读到没有续读提示或 `has_more=false`。
 
 ## search：检索文档
@@ -77,12 +77,11 @@ VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volc
   ve docs search "对象存储 TOS 如何计费" --limit 3 --output text
 ```
 
-搜索文本是**位置参数**，用引号包住完整问题。用 `--output text` 获取可直接阅读的 Markdown：每条包含标题、纯净 URL、`ServiceCodes` 和正文摘要。CLI 默认输出 JSON；需要程序化处理时显式用 `--output json`，结果在 `documents` 数组中，字段为 `title`、`url`、`service_codes`、`snippet`。
+搜索文本是**位置参数**，用引号包住完整问题。用 `--output text` 获取可直接阅读的 Markdown：每条包含标题、URL 和相关性摘要。CLI 默认输出 JSON；需要程序化处理时显式用 `--output json`，结果在 `documents` 数组中，字段为 `title`、`url`、`snippet`。
 
 | 参数 | 用途 |
 | --- | --- |
-| `--limit N` | 返回文档数，正整数；一般先取 3 条 |
-| `--service-code CODE` | 限定产品，编码取自已确认相关的结果；多个产品重复传此选项 |
+| `--limit N` | 返回文档数，范围 1–50；一般先取 3 条 |
 | `--snippet-length N` | 每条摘要的最大 Unicode 字符数，正整数；用它控制上下文体积 |
 
 ### 改写 query
@@ -94,20 +93,18 @@ VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volc
   ve docs search "火山方舟 Coding Plan AI 编程订阅套餐如何计费" --limit 3 --output text
 ```
 
-先宽搜，确认相关结果的 `ServiceCodes` 为 `tos` 后，按产品精搜：
+首搜结果偏宽时，保留产品全称并补上具体能力后重搜；不要依赖产品过滤参数：
 
 ```bash
 VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volcengine-skill>" \
   ve docs search "跨区域复制如何配置" --limit 5 --snippet-length 300 --output text
 VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volcengine-skill>" \
-  ve docs search "对象存储 TOS 跨区域复制如何配置" --limit 3 --service-code tos --output text
+  ve docs search "对象存储 TOS 跨区域复制如何配置" --limit 3 --output text
 ```
-
-多个产品编码使用 `--service-code <code-a> --service-code <code-b>`，每个编码单独传递。
 
 ## fetch：获取正文
 
-支持 `https://www.volcengine.com/docs/...` 和 `https://docs.volcengine.com/docs/...`。CLI 会去掉 URL 的 query 和 fragment，text 输出依次为标题、纯净 URL、当前页正文及续读提示。
+支持 `https://www.volcengine.com/docs/...` 和 `https://docs.volcengine.com/docs/...`。CLI 会去掉 URL 的 query 和 fragment，text 输出依次为标题、URL、当前页正文及续读提示。旧版数字链接（如 `/docs/6349/162514`）会先自动解析为规范英文路径，无需手工改写；返回结果中的 `url` 是实际读取使用的链接，续读时优先复用它，避免重复解析。
 
 ```bash
 VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volcengine-skill>" \
@@ -117,9 +114,9 @@ VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volc
 | 参数 | 用途 |
 | --- | --- |
 | `--start-index N` | 从第 N 个 Unicode 字符开始，索引从 0 起 |
-| `--max-length N` | 当前页最多返回的 Unicode 字符数，正整数；默认 5000 |
+| `--max-length N` | 当前页最多返回的 Unicode 字符数，范围 1–30000；默认 5000 |
 
-长文末尾会提示下一页的 `--start-index`。用**同一个 URL 和返回的索引**继续读，避免漏读或重复。以下示例先取 300 字，若续读提示为 `--start-index 300`，再读取下一页：
+长文末尾会提示下一页的 `--start-index`。用**返回的 `url` 和索引**继续读，避免漏读、重复或重复解析数字链接。以下示例先取 300 字，若续读提示为 `--start-index 300`，再读取下一页；第二次调用也可以继续使用原数字链接，但会多一次跳转解析：
 
 ```bash
 VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volcengine-skill>" \
@@ -141,6 +138,6 @@ VE_CALLER_TYPE=ai_agent VE_CALLER_NAME="<agent-id>" VE_SKILL_NAME="<current-volc
 - **按证据回答**：摘要足以支撑的概念问题可以直接回答；精确规则和完整步骤先取正文。部分页面不能表述为已读完整篇。
 - **引用来源**：使用 CLI 返回的纯净 URL，格式为 `[文档标题](URL)`。优先展示最多 3 条最相关来源，每个结论都能对应到已读取的内容。
 - **控制输出**：search 用 `--limit` 和 `--snippet-length`，fetch 用 `--max-length` 和 `--start-index`。CLI 不提供旧脚本的临时文件预览机制，续读依赖分页参数。
-- **正常空结果**：退出码为 0 且 `documents` 为空时，改写 query 或放宽产品过滤；这不代表服务故障。
-- **参数错误**：按对应子命令的 `--help` 修正参数；数量和长度必须为正数，起始索引非负。
-- **请求失败**：非零退出时读取 stderr，区分网络问题和上游业务错误。超时或 `DownstreamError` 等暂时性故障可重试一两次；持续失败时说明失败原因，不把失败当成无结果。公开文档请求失败无需补充云账号凭据。
+- **正常空结果**：退出码为 0 且 `documents` 为空时，改写 query 或补充产品名；这不代表服务故障。
+- **参数错误**：按对应子命令的 `--help` 修正参数；`limit` 范围为 1–50，`max-length` 范围为 1–30000，起始索引非负。
+- **请求失败**：非零退出时读取 stderr，区分网络问题和上游业务错误。超时、`downstream_error` 等暂时性故障可重试一两次；持续失败时说明失败原因，不把失败当成无结果。公开文档请求失败无需补充云账号凭据。

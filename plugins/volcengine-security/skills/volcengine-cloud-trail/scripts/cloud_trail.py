@@ -818,7 +818,6 @@ def cmd_events_resolve(args: argparse.Namespace) -> dict[str, Any]:
                 {
                     "Title": doc.get("title"),
                     "Url": doc.get("url"),
-                    "ServiceCodes": doc.get("service_codes"),
                     "Snippet": (doc.get("snippet") or "")[:280],
                 }
                 for doc in documents
